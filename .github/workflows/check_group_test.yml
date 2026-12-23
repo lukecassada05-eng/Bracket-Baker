@@ -1,0 +1,92 @@
+name: Check-group stacking test
+
+# Explicit request: structure the check/filter sweep's qualifying (non-vacuous,
+# non-redundant, not-already-shipped) candidates into three labeled groups --
+# positive (734, overall accuracy delta > 0), neutral/shaky (1, delta == 0,
+# same meaning as this page's 9 existing SHAKY checks), and negative (665,
+# delta < 0) -- then test three stacks against the Golden model: the current
+# 402 shipped checks alone, 402 + positive + neutral (735 additions), and
+# 402 + all 1,400 qualifying candidates (negative ones included). For each
+# stack, measure both Golden-model round-by-round/overall accuracy AND how
+# much the stack shrinks the space of possible brackets ("universe
+# minimization"), via direct unweighted/fair-coin sampling rather than
+# retry-until-pass (stacking up to 1,400 extra ANDed conditions onto the real
+# three-layer retry engine would be computationally infeasible -- see
+# ci/check_group_test.mjs's header for the full methodology and honesty
+# caveats, including why the fair-coin "joint" survival rate is usually an
+# unmeasurable near-zero and why each stack's added-candidates-alone rate is
+# reported instead).
+#
+# ci/candidate_groups.json (committed) holds the three groups' exact
+# membership, extracted once from docs/output/check_filter_sweep_results.json
+# -- this workflow does not regenerate it. If the sweep is re-run and its
+# candidate scoring changes, candidate_groups.json should be regenerated too
+# (see Phase notes in ci/check_filter_sweep.mjs).
+on:
+  workflow_dispatch:
+    inputs:
+      golden_trials_per_season:
+        description: "Golden-model Monte Carlo trials per season (23 seasons total), for the discard-only accuracy proxy. Default validated to run in ~4 min and ~4GB RAM; going much higher risks OOM on a standard runner -- see ci/check_group_test.mjs's memory note."
+        required: false
+        default: "4000"
+      fair_coin_trials_per_season:
+        description: "Raw, unweighted 50/50-coin-flip trials per season, for the universe-minimization metric (no model, no retry). Same memory caveat as golden_trials_per_season -- the two scale together against the same RAM budget."
+        required: false
+        default: "1500"
+  schedule:
+    - cron: "41 11 * * 3" # Wednesdays, off the hour (see create_trigger's own jitter guidance)
+
+permissions:
+  contents: write
+
+jobs:
+  group-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run check-group stacking test
+        run: |
+          node ci/check_group_test.mjs \
+            "${{ github.event.inputs.golden_trials_per_season || '4000' }}" \
+            "${{ github.event.inputs.fair_coin_trials_per_season || '1500' }}" \
+            check_group_test_results.json \
+            check_group_test_report.pdf \
+            docs/simulator.html \
+            ci/candidate_groups.json
+
+      - name: Upload results as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-group-test
+          path: |
+            check_group_test_report.pdf
+            check_group_test_results.json
+
+      - name: Commit report into docs/output
+        if: always()
+        run: |
+          mkdir -p docs/output
+          [ -f check_group_test_report.pdf ] && cp check_group_test_report.pdf docs/output/check_group_test_report.pdf
+          [ -f check_group_test_results.json ] && cp check_group_test_results.json docs/output/check_group_test_results.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/output/check_group_test_report.pdf docs/output/check_group_test_results.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update check-group stacking test report [skip ci]"
+            git push
+          fi
