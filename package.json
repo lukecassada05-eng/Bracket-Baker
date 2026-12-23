@@ -1,0 +1,14 @@
+{
+  "name": "bracket-baker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NCAA bracket Monte Carlo simulator + bracket-realism check research",
+  "type": "module",
+  "scripts": {
+    "tbc-check": "node ci/tbc_check.mjs",
+    "backtest:season": "node ci/per_season_backtest.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
