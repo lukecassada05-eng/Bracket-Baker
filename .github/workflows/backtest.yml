@@ -1,15 +1,5 @@
 name: Matrix round-by-round backtest
 
-# Runs the project's standard live backtest (Golden model, full realism
-# filter on), but as one parallel job PER SEASON instead of one process
-# looping through all of them sequentially. On a 2-core sandbox, running
-# the whole 23-season sweep sequentially takes 15-20 minutes; here each
-# matrix job only does its own one season, so the whole run finishes in
-# roughly the time of the SLOWEST single season, not the sum of all of
-# them. Trigger manually (Actions tab -> this workflow -> Run workflow) and
-# set the trial count -- defaults to the project's standard 10,000/season
-# (230,000 total), same scale as every backtest in research/'s reports.
-
 on:
   workflow_dispatch:
     inputs:
@@ -72,10 +62,21 @@ jobs:
 
   aggregate:
     needs: backtest
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
           path: ci-artifacts
-      - run: node ci/aggregate.mjs ci-artifacts "${{ inputs.model }}" "${{ inputs.fast_preview }}"
+      - run: node ci/aggregate.mjs ci-artifacts "${{ inputs.model }}" "${{ inputs.fast_preview }}" backtest_report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backtest-report
+          path: backtest_report.pdf
