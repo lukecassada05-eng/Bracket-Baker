@@ -26,13 +26,13 @@ on:
   workflow_dispatch:
     inputs:
       golden_trials_per_season:
-        description: "Golden-model Monte Carlo trials per season (23 seasons total), for the discard-only accuracy proxy. Default validated to run in ~4 min and ~4GB RAM; going much higher risks OOM on a standard runner -- see ci/check_group_test.mjs's memory note."
+        description: "Golden-model Monte Carlo trials per season (23 seasons total), for the discard-only accuracy proxy. Default validated to run in ~4 min and ~4GB RAM; going much higher risks OOM on a standard runner -- the golden bank is still retained in full for re-filtering by all 3 stacks (see ci/check_group_test.mjs's memory note)."
         required: false
         default: "4000"
       fair_coin_trials_per_season:
-        description: "Raw, unweighted 50/50-coin-flip trials per season, for the universe-minimization metric (no model, no retry). Same memory caveat as golden_trials_per_season -- the two scale together against the same RAM budget."
+        description: "Raw, unweighted 50/50-coin-flip trials per season, for the universe-minimization metric (no model, no retry). Scored online and never retained, so this is bounded by wall-clock time, not RAM -- safe to raise well beyond golden_trials_per_season. Default raised from 1,500 to 50,000/season (the validated 1,500/season run found only ~1 raw bracket out of 34,500 clearing the existing 402 checks at all, too thin to estimate that base rate precisely; ~50,000/season should land roughly 25-35 such survivors)."
         required: false
-        default: "1500"
+        default: "50000"
   schedule:
     - cron: "41 11 * * 3" # Wednesdays, off the hour (see create_trigger's own jitter guidance)
 
@@ -60,7 +60,7 @@ jobs:
         run: |
           node ci/check_group_test.mjs \
             "${{ github.event.inputs.golden_trials_per_season || '4000' }}" \
-            "${{ github.event.inputs.fair_coin_trials_per_season || '1500' }}" \
+            "${{ github.event.inputs.fair_coin_trials_per_season || '50000' }}" \
             check_group_test_results.json \
             check_group_test_report.pdf \
             docs/simulator.html \
