@@ -1,0 +1,128 @@
+name: Custom routing search (neighborhood / restricted-pair)
+
+# Searches for a per-round routing that beats Golden's current one, without
+# the ~1,000,000-combination full brute force (10 pluggable models ^ 6
+# rounds), which isn't plausible at any trial count worth trusting -- see
+# README for the math. Two tractable modes instead:
+#
+#   neighborhood    -- for each of the 6 rounds, try all 9 non-redundant
+#                       models ("Hybrid 2.0 Recalibrated" is excluded: it's
+#                       identical to Hybrid 2.0 at 4 of 6 rounds, so it
+#                       never adds a combination this search wouldn't
+#                       already reach) in just that one round, holding the
+#                       other 5 at Golden's current pick. 6x9 = 54
+#                       combinations, +1 explicit Golden-baseline reference
+#                       row = 55 total.
+#   restricted_pair -- fully cross every model against every model for TWO
+#                       chosen rounds (round_a x round_b), holding the other
+#                       4 fixed at Golden's current pick. 9x9 = 81
+#                       combinations, +1 baseline = 82 total.
+#
+# Both fit comfortably under GitHub Actions' 256-job matrix cap, with the
+# matrix spread over COMBOS (not seasons) -- each job runs its one routing
+# across every season in a single browser session, so a combo that happens
+# to land on a slow season (2005/2014) only costs that one job, not the
+# whole run. The Golden-baseline combo is always included and run in this
+# SAME workflow run, so every delta is measured against a number from this
+# run, never a stale one from somewhere else.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Search mode"
+        required: true
+        default: "neighborhood"
+        type: choice
+        options: ["neighborhood", "restricted_pair"]
+      round_a:
+        description: "First round to sweep (restricted_pair mode only)"
+        required: true
+        default: "finalfour"
+        type: choice
+        options: ["round64", "round32", "sweet16", "elite8", "finalfour", "championship"]
+      round_b:
+        description: "Second round to sweep (restricted_pair mode only, must differ from round_a)"
+        required: true
+        default: "elite8"
+        type: choice
+        options: ["round64", "round32", "sweet16", "elite8", "finalfour", "championship"]
+      trials:
+        description: "Trials per season per combo (keep modest -- this multiplies by ~55-82 combos)"
+        required: true
+        default: "1000"
+        type: choice
+        options: ["1000", "10000", "100000"]
+      fast_preview:
+        description: "Fast preview: exclude 2005 & 2014 for speed. Non-official -- for iteration only."
+        required: true
+        default: false
+        type: boolean
+
+jobs:
+  list-seasons:
+    runs-on: ubuntu-latest
+    outputs:
+      seasons: ${{ steps.list.outputs.seasons }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - id: list
+        run: |
+          EXCLUDE=""
+          if [ "${{ inputs.fast_preview }}" = "true" ]; then EXCLUDE="2005,2014"; fi
+          echo "seasons=$(node ci/list_seasons.mjs docs/simulator.html "$EXCLUDE")" >> "$GITHUB_OUTPUT"
+
+  list-combos:
+    runs-on: ubuntu-latest
+    outputs:
+      combos: ${{ steps.list.outputs.combos }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: list
+        run: |
+          N=$(node ci/generate_combos.mjs "${{ inputs.mode }}" "${{ inputs.round_a }}" "${{ inputs.round_b }}" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).length))")
+          echo "count=$N" >> "$GITHUB_OUTPUT"
+          echo "combos=$(node -e "console.log(JSON.stringify(Array.from({length:$N},(_,i)=>i)))")" >> "$GITHUB_OUTPUT"
+
+  search:
+    needs: [list-seasons, list-combos]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        combo_index: ${{ fromJson(needs.list-combos.outputs.combos) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: >
+          node ci/custom_routing_backtest.mjs
+          "${{ inputs.mode }}" "${{ inputs.round_a }}" "${{ inputs.round_b }}" ${{ matrix.combo_index }}
+          "${{ inputs.trials }}" result.json docs/simulator.html
+          '${{ needs.list-seasons.outputs.seasons }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combo-${{ matrix.combo_index }}
+          path: result.json
+
+  aggregate:
+    needs: search
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci-artifacts
+      - run: node ci/aggregate_custom.mjs ci-artifacts "${{ inputs.fast_preview }}"
