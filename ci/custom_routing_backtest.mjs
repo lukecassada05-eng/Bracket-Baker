@@ -87,10 +87,14 @@ async function readRoundTable(page) {
     await page.selectOption('#yearSelect', { value: String(seasonLabel) });
     await page.click('#loadYearBtn');
     await page.click('#runBatchBtn');
+    // Same reasoning as ci/per_season_backtest.mjs: 2003/2005/2014 are known
+    // to run much slower under the full realism filter than other seasons,
+    // and GitHub's own per-job cap (6h default, no override in this workflow)
+    // leaves plenty of room to raise this well past 5 minutes.
     await page.waitForFunction(() => {
       const b = document.getElementById('runBatchBtn');
       return b && !b.disabled;
-    }, null, { timeout: 300000 });
+    }, null, { timeout: 1800000 }); // 30 minutes (was 5)
     const rows = await readRoundTable(page);
     perSeason.push({
       season: seasonLabel,

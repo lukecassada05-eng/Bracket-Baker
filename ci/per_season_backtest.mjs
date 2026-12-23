@@ -72,10 +72,19 @@ async function readRoundTable(page) {
   await page.click('#loadYearBtn');
   await page.check('#profileFilterToggle');
   await page.click('#runBatchBtn');
+  // 2003, 2005, and 2014 are known to have a much higher champion-profile
+  // give-up rate under the full realism filter than every other season (the
+  // project's own "3-5x slower" retry-cost finding -- see CHECK_INVENTORY.md
+  // and the fast_preview toggle in this same repo), so a flat 5-minute cap
+  // that was fine for most seasons at 10,000+ trials can time out specifically
+  // on those three. GitHub Actions' own per-job cap defaults to 6 hours on
+  // hosted runners (no `timeout-minutes` override in backtest.yml), so there
+  // is plenty of headroom to raise this in-script wait well past 5 minutes
+  // without risking the job itself getting killed.
   await page.waitForFunction(() => {
     const b = document.getElementById('runBatchBtn');
     return b && !b.disabled;
-  }, null, { timeout: 300000 });
+  }, null, { timeout: 1800000 }); // 30 minutes (was 5)
 
   const rows = await readRoundTable(page);
   const result = {
