@@ -1,0 +1,32 @@
+name: True-by-construction check
+
+# Fast sanity check: does every check currently on the page still accept
+# every one of the 23 real historical brackets? Runs on every push/PR that
+# touches the simulator, finishes in well under a minute. This is the
+# project's core guarantee -- a check is only allowed to ship if it never
+# rejects a real bracket -- enforced automatically instead of by hand.
+
+on:
+  push:
+    paths:
+      - "docs/simulator.html"
+      - "docs/index.html"
+      - "ci/tbc_check.mjs"
+  pull_request:
+    paths:
+      - "docs/simulator.html"
+      - "docs/index.html"
+      - "ci/tbc_check.mjs"
+  workflow_dispatch: {}
+
+jobs:
+  tbc-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ci/tbc_check.mjs docs/simulator.html
