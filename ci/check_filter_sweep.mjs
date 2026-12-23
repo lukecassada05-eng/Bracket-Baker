@@ -526,7 +526,7 @@ function buildHarnessCopy(pagePath) {
   // =================================================================== PDF
   const scored = candidates.filter(c => c.roundAccDelta != null && !c.vacuous);
   scored.sort((a, b) => Math.abs(b.overallAccDelta || 0) - Math.abs(a.overallAccDelta || 0));
-  const top = scored.slice(0, 80);
+  const top = scored.slice(0, 600);
 
   const byCategory = {}, byKind = {};
   candidates.forEach(c => { byCategory[c.category] = (byCategory[c.category] || 0) + 1; byKind[c.kind] = (byKind[c.kind] || 0) + 1; });
@@ -542,6 +542,26 @@ function buildHarnessCopy(pagePath) {
     if (c.kind === 'path') return `Champion path &middot; ${esc(c.stat)} ${esc(c.band)}`;
     return esc(c.kind);
   }
+
+  // "See the other candidates like Elo variants" -- quality_elo, clutch_elo,
+  // and recent_quality_elo (the three Elo VARIANTS this dataset carries
+  // alongside plain Elo) plus plain volatility are all in STATS/scored like
+  // every other stat, but none of the 5 Phase-29 checks that shipped uses
+  // any of them (they aren't wired into this page's live rank-map
+  // infrastructure yet at any cohort level, so a candidate here isn't
+  // actually enforceable without new plumbing first) -- easy to miss inside
+  // one 600-row table dominated by already-wired stats. This pulls them into
+  // their own ranked section so they're visible without hunting.
+  const VARIANT_STATS = new Set(['quality_elo', 'clutch_elo', 'recent_quality_elo', 'volatility']);
+  function usesVariantStat(c) {
+    if (c.kind === 'single' || c.kind === 'path') return VARIANT_STATS.has(c.stat);
+    if (c.kind === 'pair' || c.kind === 'triple') {
+      return [c.a, c.b, c.c].some(i => i != null && VARIANT_STATS.has(STATS[i]));
+    }
+    return false;
+  }
+  const variantScored = scored.filter(usesVariantStat);
+  const variantTop = variantScored.slice(0, 200);
 
   const summaryHtml = `
     <p class="section-note">Candidate universe: <strong>${candidates.length.toLocaleString()}</strong> -- singles
@@ -567,6 +587,20 @@ function buildHarnessCopy(pagePath) {
     <td class="${(c.overallAccDelta || 0) >= 0 ? 'ok' : 'fail'}">${c.overallAccDelta != null ? (c.overallAccDelta >= 0 ? '+' : '') + c.overallAccDelta.toFixed(3) + 'pp' : 'n/a'}</td>
     <td>${c.alreadyShipped ? 'shipped' : 'new'}</td>
   </tr>`).join('');
+
+  const variantRows = variantTop.map(c => `<tr>
+    <td>${candLabel(c)}</td><td>${esc(c.direction)}</td><td>${esc(c.category)}</td>
+    <td>${c.cutoff.toFixed(3)}</td><td>${c.incrementalRejectPct.toFixed(2)}%</td>
+    <td class="${(c.overallAccDelta || 0) >= 0 ? 'ok' : 'fail'}">${c.overallAccDelta != null ? (c.overallAccDelta >= 0 ? '+' : '') + c.overallAccDelta.toFixed(3) + 'pp' : 'n/a'}</td>
+    <td>${c.alreadyShipped ? 'shipped' : 'new'}</td>
+  </tr>`).join('');
+  const variantHtml = `
+    <p class="section-note">${variantScored.length.toLocaleString()} non-vacuous candidates touch <code>quality_elo</code>,
+    <code>clutch_elo</code>, <code>recent_quality_elo</code>, or plain <code>volatility</code> -- none of which any
+    currently-shipped check (the 5 from this phase included) depends on, since none of the four is wired into this
+    page's live rank-map infrastructure at any cohort level yet. Shipping any of these would need that plumbing built
+    first, not just a cutoff picked from this table.</p>
+  `;
 
   const methodologyHtml = `
     <p class="section-note">1. Six cohort levels: the original four region-pooled stages, Champion, a new pooled
@@ -596,6 +630,10 @@ function buildHarnessCopy(pagePath) {
       <h2>Top ${top.length} candidates by |overall accuracy impact| (non-vacuous)</h2>
       <table><tr><th>Candidate</th><th>Direction</th><th>Category</th><th>Cutoff</th><th>Incr. reject %</th><th>Overall &Delta;</th><th>Status</th></tr>
       ${topRows}</table>
+      <h2>Top ${variantTop.length} Elo-variant / Volatility candidates (quality_elo, clutch_elo, recent_quality_elo, volatility)</h2>
+      ${variantHtml}
+      <table><tr><th>Candidate</th><th>Direction</th><th>Category</th><th>Cutoff</th><th>Incr. reject %</th><th>Overall &Delta;</th><th>Status</th></tr>
+      ${variantRows}</table>
       <h2>Methodology &amp; scope</h2>${methodologyHtml}
     `,
     footer: `Full ${candidates.length.toLocaleString()}-candidate data: ${path.basename(OUT_JSON)} (uploaded alongside this PDF). Console errors during generation: ${consoleErrors.length}.`,
