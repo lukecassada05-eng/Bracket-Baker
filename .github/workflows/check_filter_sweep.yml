@@ -1,0 +1,73 @@
+name: Exhaustive check/filter sweep
+
+# Explicit request: "find every possible checks or filters anti-chalk,
+# pro-chalk, or other, find every possible cutoffs, every way of looking at
+# it and then tests every single check/filter... use golden as the model to
+# test how checks affect the round by round and overall accuracy."
+#
+# This is the most expensive workflow in the repo by a wide margin (one
+# Golden-model Monte Carlo bank across all 23 real seasons, then ~450
+# candidate checks scored against it) -- manual trigger by default, plus a
+# weekly schedule since this repo is public (free Actions minutes), so drift
+# against future simulator changes gets caught automatically too.
+on:
+  workflow_dispatch:
+    inputs:
+      trials_per_season:
+        description: "Monte Carlo trials per season (23 seasons total). 2000 takes roughly 40 minutes; scale accordingly."
+        required: false
+        default: "2000"
+  schedule:
+    - cron: "17 9 * * 1" # Mondays, off the hour (see create_trigger's own jitter guidance)
+
+permissions:
+  contents: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run exhaustive check/filter sweep
+        run: |
+          node ci/check_filter_sweep.mjs \
+            "${{ github.event.inputs.trials_per_season || '2000' }}" \
+            check_filter_sweep_results.json \
+            check_filter_sweep_report.pdf
+
+      - name: Upload results as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-filter-sweep
+          path: |
+            check_filter_sweep_report.pdf
+            check_filter_sweep_results.json
+
+      - name: Commit report into docs/output
+        if: always()
+        run: |
+          mkdir -p docs/output
+          [ -f check_filter_sweep_report.pdf ] && cp check_filter_sweep_report.pdf docs/output/check_filter_sweep_report.pdf
+          [ -f check_filter_sweep_results.json ] && cp check_filter_sweep_results.json docs/output/check_filter_sweep_results.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/output/check_filter_sweep_report.pdf docs/output/check_filter_sweep_results.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update exhaustive check/filter sweep report [skip ci]"
+            git push
+          fi
