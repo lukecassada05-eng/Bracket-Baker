@@ -89,12 +89,16 @@ async function readRoundTable(page) {
     await page.click('#runBatchBtn');
     // Same reasoning as ci/per_season_backtest.mjs: 2003/2005/2014 are known
     // to run much slower under the full realism filter than other seasons,
-    // and GitHub's own per-job cap (6h default, no override in this workflow)
-    // leaves plenty of room to raise this well past 5 minutes.
+    // and 2003 specifically still timed out at 30 minutes in a real 10,000-
+    // trial run even after the first bump (30 min was fine for 2005/2014).
+    // This job loops EVERY season in one browser session, so the cumulative
+    // worst case across all three slow seasons is worth watching at high
+    // trial counts, but GitHub's own per-job cap (6h default, no override in
+    // this workflow) still leaves plenty of room per individual season wait.
     await page.waitForFunction(() => {
       const b = document.getElementById('runBatchBtn');
       return b && !b.disabled;
-    }, null, { timeout: 1800000 }); // 30 minutes (was 5)
+    }, null, { timeout: 5400000 }); // 90 minutes (was 30, was 5)
     const rows = await readRoundTable(page);
     perSeason.push({
       season: seasonLabel,
