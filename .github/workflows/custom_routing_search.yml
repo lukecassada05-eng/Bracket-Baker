@@ -1,31 +1,5 @@
 name: Custom routing search (neighborhood / restricted-pair)
 
-# Searches for a per-round routing that beats Golden's current one, without
-# the ~1,000,000-combination full brute force (10 pluggable models ^ 6
-# rounds), which isn't plausible at any trial count worth trusting -- see
-# README for the math. Two tractable modes instead:
-#
-#   neighborhood    -- for each of the 6 rounds, try all 9 non-redundant
-#                       models ("Hybrid 2.0 Recalibrated" is excluded: it's
-#                       identical to Hybrid 2.0 at 4 of 6 rounds, so it
-#                       never adds a combination this search wouldn't
-#                       already reach) in just that one round, holding the
-#                       other 5 at Golden's current pick. 6x9 = 54
-#                       combinations, +1 explicit Golden-baseline reference
-#                       row = 55 total.
-#   restricted_pair -- fully cross every model against every model for TWO
-#                       chosen rounds (round_a x round_b), holding the other
-#                       4 fixed at Golden's current pick. 9x9 = 81
-#                       combinations, +1 baseline = 82 total.
-#
-# Both fit comfortably under GitHub Actions' 256-job matrix cap, with the
-# matrix spread over COMBOS (not seasons) -- each job runs its one routing
-# across every season in a single browser session, so a combo that happens
-# to land on a slow season (2005/2014) only costs that one job, not the
-# whole run. The Golden-baseline combo is always included and run in this
-# SAME workflow run, so every delta is measured against a number from this
-# run, never a stale one from somewhere else.
-
 on:
   workflow_dispatch:
     inputs:
@@ -118,11 +92,24 @@ jobs:
           path: result.json
 
   aggregate:
-    needs: search
+    needs: [list-combos, search]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
           path: ci-artifacts
-      - run: node ci/aggregate_custom.mjs ci-artifacts "${{ inputs.fast_preview }}"
+      - run: >
+          node ci/aggregate_custom.mjs ci-artifacts "${{ inputs.fast_preview }}"
+          "${{ needs.list-combos.outputs.count }}" custom_routing_report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custom-routing-report
+          path: custom_routing_report.pdf
