@@ -3,20 +3,26 @@ name: Exhaustive check/filter sweep
 # Explicit request: "find every possible checks or filters anti-chalk,
 # pro-chalk, or other, find every possible cutoffs, every way of looking at
 # it and then tests every single check/filter... use golden as the model to
-# test how checks affect the round by round and overall accuracy."
+# test how checks affect the round by round and overall accuracy" --
+# followed by "I want the workflow to look at every stat... up to 3-way
+# interactions... cohort, average, difference, pathway, round by round,
+# bracket averages, every way should be looked at."
 #
 # This is the most expensive workflow in the repo by a wide margin (one
-# Golden-model Monte Carlo bank across all 23 real seasons, then ~450
-# candidate checks scored against it) -- manual trigger by default, plus a
-# weekly schedule since this repo is public (free Actions minutes), so drift
-# against future simulator changes gets caught automatically too.
+# Golden-model Monte Carlo bank across all 23 real seasons, then roughly
+# 10,000 candidate checks -- every stat singly, every pair, every triple,
+# seed counts, and champion-path checks, each at a pooled Round-of-32/
+# Sweet-16/Elite-Eight/Final-Four/Champion/whole-Bracket level -- scored
+# against it) -- manual trigger by default, plus a weekly schedule since this
+# repo is public (free Actions minutes), so drift against future simulator
+# changes gets caught automatically too.
 on:
   workflow_dispatch:
     inputs:
       trials_per_season:
-        description: "Monte Carlo trials per season (23 seasons total). 2000 takes roughly 40 minutes; scale accordingly."
+        description: "Monte Carlo trials per season (23 seasons total). 1500 takes roughly 30-35 minutes; scale accordingly."
         required: false
-        default: "2000"
+        default: "1500"
   schedule:
     - cron: "17 9 * * 1" # Mondays, off the hour (see create_trigger's own jitter guidance)
 
@@ -43,7 +49,7 @@ jobs:
       - name: Run exhaustive check/filter sweep
         run: |
           node ci/check_filter_sweep.mjs \
-            "${{ github.event.inputs.trials_per_season || '2000' }}" \
+            "${{ github.event.inputs.trials_per_season || '1500' }}" \
             check_filter_sweep_results.json \
             check_filter_sweep_report.pdf
 
