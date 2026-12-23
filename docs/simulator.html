@@ -273,6 +273,10 @@
   .cond-badge.good { color: var(--good); background: color-mix(in srgb, var(--good) 16%, transparent); }
   .cond-badge.warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 18%, transparent); }
   .reversal-derived-tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); cursor: help; margin-left: 2px; }
+  .lock-precision-tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.01em; padding: 1px 6px; border-radius: 4px; cursor: help; margin-left: 2px; font-variant-numeric: tabular-nums; }
+  .lock-precision-tag.good { color: var(--good); background: color-mix(in srgb, var(--good) 16%, transparent); }
+  .lock-precision-tag.warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 18%, transparent); }
+  .lock-precision-tag.critical { color: var(--critical); background: rgba(214,69,69,0.14); }
 
   .ff-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; margin-top: 6px; }
   @media (max-width: 900px) { .ff-grid { grid-template-columns: 1fr; } }
@@ -424,7 +428,7 @@
 
     <div class="card pad" style="margin-top:16px;">
       <div class="chart-title">How many valid brackets are there?</div>
-      <p class="section-note" style="margin:0 0 10px;">Of all 2<sup>63</sup> equally-likely ways this bracket could play out (every one of the 63 games as a 50/50 coin flip, independent of seed or stats), how many satisfy every one of the 397 checks above at once &mdash; the champion's 16-check profile, the 5 champion-path checks, and all 135 structural checks &mdash; for whatever teams, stats, and research boxes are currently filled in? This runs the same fair-coin methodology as the companion PDF, live in this tab, against this specific bracket instead of a fixed historical field. It needs a complete bracket (all four regions filled in) and at least one team clearing the full champion profile, or every trial will fail and the answer will read zero. It's independent of the model-driven trial runs above &mdash; no model, no retrying, no duplicate-bracket failsafe, just a plain count of how many of the 2<sup>63</sup> raw outcomes survive. Can take a while at the larger trial counts; the page stays responsive while it runs and can be stopped early.</p>
+      <p class="section-note" style="margin:0 0 10px;">Of all 2<sup>63</sup> equally-likely ways this bracket could play out (every one of the 63 games as a 50/50 coin flip, independent of seed or stats), how many satisfy every one of the 402 checks above at once &mdash; the champion's 18-check profile, the 5 champion-path checks, and all 379 structural checks &mdash; for whatever teams, stats, and research boxes are currently filled in? This runs the same fair-coin methodology as the companion PDF, live in this tab, against this specific bracket instead of a fixed historical field. It needs a complete bracket (all four regions filled in) and at least one team clearing the full champion profile, or every trial will fail and the answer will read zero. It's independent of the model-driven trial runs above &mdash; no model, no retrying, no duplicate-bracket failsafe, just a plain count of how many of the 2<sup>63</sup> raw outcomes survive. Can take a while at the larger trial counts; the page stays responsive while it runs and can be stopped early.</p>
       <div class="run-panel">
         <select id="fcTrialTarget">
           <option value="1000000">1,000,000 trials</option>
@@ -464,7 +468,7 @@
       </div>
       <label class="format-note" style="display:flex;align-items:center;gap:7px;margin:10px 0 0;cursor:pointer;">
         <input type="checkbox" id="profileFilterToggle">
-        Only count trials that pass the full <a href="#champProfileWrap" style="text-decoration:underline;">bracket-realism filter</a> &mdash; the champion's 16-check profile plus 5 champion-path checks plus 376 structural, whole-bracket checks &mdash; re-rolls a trial until it passes all of them, or gives up after 50 tries; affects the by-region breakdown too, not just the champion tally.
+        Only count trials that pass the full <a href="#champProfileWrap" style="text-decoration:underline;">bracket-realism filter</a> &mdash; the champion's 18-check profile plus 5 champion-path checks plus 379 structural, whole-bracket checks &mdash; re-rolls a trial until it passes all of them, or gives up after 50 tries; affects the by-region breakdown too, not just the champion tally.
       </label>
       <div id="profileFilterStatus" class="section-note" style="margin-top:4px;"></div>
 
@@ -567,6 +571,7 @@
         Resolved both ways this project's TBC methodology already uses elsewhere: the 12 automated champion-profile checks and 5 champion-path checks had every cutoff <strong>recomputed fresh</strong> from the corrected, properly-loaded data across all 23 real champions (same margin-past-the-single-worst-real-value construction used everywhere on this page) -- <code>seedMax</code> 4&rarr;8, <code>adjemRankMax</code> 20&rarr;28, <code>eloRankMax</code> 17&rarr;36, <code>adjoeRankMax</code> 17&rarr;36, <code>luckAdjemProductMax</code> 1009&rarr;1005, <code>eloRsProductMax</code> 156&rarr;716, <code>adjoeRsProductMax</code> 189&rarr;853, <code>sosRankMax</code> 40&rarr;41, <code>momentumRankMax</code> 59&rarr;57 (tighter -- the old value was already safe, just looser than the true margin), <code>momentumLuckProductMax</code> 2236&rarr;2473 (<code>adjdeRankMax</code> and <code>volPosRankMax</code> unchanged, already correct); path-side <code>momentumLoOppMax</code> 3&rarr;5, <code>luckLoOppMax</code> 4&rarr;5, <code>tempoMomDeProductMax</code> 18&rarr;24 (<code>volPosLoOppMax</code> and <code>weakAdjemOppMax</code> unchanged). The manual-check's strict AND-of-4 gate, by contrast, cannot be "loosened" the same numeric way -- <strong>changed to require at least 3 of 4 true</strong> instead of all 4, the smallest change that admits 2003 Syracuse and 2014 UConn's one genuine real failure each while changing nothing for every other researched champion (all of which already clear 4 of 4). Flagging this one explicitly as a design judgment call, not a mechanical recomputation, since it changes what the check means rather than just where its numeric line sits.<br><br>
         Re-verified true by construction after all of the above: <strong>0 violations across all 397 checks and all 23 real distinct seasons</strong>, 0 console errors. Redid the accuracy backtest properly for the first time all project -- Golden model, full 397-check filter, real per-season data -- and found a second, independent problem along the way: <strong>two seasons (2005 and 2014) make it extremely difficult for the model to find ANY simulated champion clearing every champion-profile/path check</strong>, driving profile-stage give-up rates far above every other season and making a full 10,000-trials/season run impractically slow for this environment (one season alone took 30+ minutes and was still running when killed). This is a graceful-degrade behavior, not a crash or a TBC violation -- a give-up just means the page keeps the last-drawn bracket rather than ever finding one that clears every check -- but it's a real performance finding that needs its own follow-up (is it intrinsic to these two seasons' specific team pool, or a symptom of the champion-level stack having grown too restrictive for certain rosters?) rather than something resolved here. Final numbers, run at a reduced-but-still-substantial 1,000 trials/season (23,000 total) with a 500-trial/season confirmation batch on an independent seed landing within Monte Carlo noise of each other: <strong>Round of 64 ~70.5%, Round of 32 ~58.0%, Sweet 16 ~47.2%, Elite Eight ~35.9%, Final Four ~32.3%, Championship ~32.7%, overall ~60.3-60.4%</strong> -- this supersedes every round-by-round and overall number this entire project has ever reported, including the 64.93%/65.1%/65.15% figures from Phases twenty-five and twenty-six above, both of which inherited the same season-loading bug. Reproducibility: <code>test_harness_sim.html</code> (the canonical fixed harness), <code>178_extract_champ_values.mjs</code> (real-champion value extraction for the cutoff recomputation), <code>179_tbc_reverify.mjs</code> (the clean re-verification), <code>180_full_accuracy_backtest.mjs</code> (the corrected backtest), <code>181_diag_2014.mjs</code> (the give-up-rate diagnostic that found the 2005/2014 performance issue).</li>
         <li><strong>Phase twenty-eight, 2026, explicit request: "could we wire this into github so it can figure it out faster? update github" -- followed by "make an action workflow that it will try every combination for each season."</strong> Repeated sandbox-side attempts to re-confirm the 12-model comparison kept producing disagreeing numbers across different scratch harness copies, so the backtest infrastructure moved to GitHub Actions: one canonical page (<code>docs/simulator.html</code>), one script, every job driving the real UI end to end, nothing scratch left to drift. A true full per-round combination search was checked for feasibility first: of the 12 selectable models, 2 (Golden, Round-Optimized) are themselves routers rather than single formulas, and 1 of the remaining 10 ("Hybrid 2.0 Recalibrated") is identical to Hybrid 2.0 at 4 of its 6 rounds (only Elite Eight and Final Four differ, swapped to Baseline) -- fully reproducible by a free search over the other 9, so excluded as redundant. That leaves 9 genuinely distinct per-round models; 9&#8310; = 531,441 combinations, requiring a live full-bracket simulation per combination (round-level accuracy isn't modular -- see the Golden model note above), which at any trial count worth trusting is tens of billions of simulated trials -- not plausible at any realistic compute budget, GitHub Actions included (256-job matrix cap). Built two tractable searches instead: a <strong>neighborhood swap search</strong> (54 combinations -- each of the 6 rounds swapped through all 9 models, one round at a time, holding the rest at Golden's current routing) and a <strong>restricted-pair brute force</strong> (81 combinations -- 9&times;9 over any 2 chosen rounds, holding the other 4 fixed), both plus an explicit Golden-baseline reference combination run in the same workflow trigger so every delta is measured against a number from that same run. Added a genuine, permanent custom-routing capability to the production simulator itself to drive this (<code>CUSTOM_ROUTING</code>/<code>winProbCustom</code>/<code>window.setCustomRouting()</code>, a 13th <code>data-model="custom"</code> button) rather than reimplementing routing dispatch in a scratch copy again -- mirrors <code>winProbGolden</code>'s own dispatch shape exactly, defaults to Golden's own routing until changed. New workflow: <code>custom_routing_search.yml</code>, matrixed over combinations (not seasons, so one slow combination only costs its own job), each job looping every season in a single browser session via <code>ci/custom_routing_backtest.mjs</code>; combination lists come from <code>ci/combos_lib.mjs</code>, shared by the matrix-sizing step and every per-combination job so they can't disagree; results rank into one table via <code>ci/aggregate_custom.mjs</code>. Verified directly before shipping: the new custom-routing hook smoke-tested live (default routing confirmed to match <code>GOLDEN_ROUTING</code> exactly, override confirmed to stick, a real batch run through the "custom" button with 0 console errors), and the full pipeline -- combo generation, per-combination browser-driven backtest, ranked aggregation -- run end to end locally on 2 combinations before committing. This sandbox has no valid GitHub credentials (confirmed via <code>gh auth status</code>), so pushing this to github.com and triggering an actual Actions run is on the user.</li>
+        <li><strong>Phase twenty-nine, 2026, explicit request: "find every possible checks or filters anti-chalk, pro-chalk, or other, find every possible cutoffs, every way of looking at it and then tests every single check/filter" -- followed by "I want the workflow to look at every stat... up to 3-way interactions... cohort, average, difference, pathway, round by round, bracket averages, every way should be looked at" -- followed by "update the simulator with the new checks that was discovered."</strong> Built a new GitHub Actions workflow (<code>check_filter_sweep.yml</code>/<code>ci/check_filter_sweep.mjs</code>) that screens roughly 10,177 candidate checks at once -- every stat singly, every pair (rank-product AND a new oriented-z-score DIFFERENCE operation, the "difference" ask), every triple (rank-product), every seed count, and a new champion-PATH opponent-count candidate type -- each at six cohort levels: the four existing region-pooled stages, the champion, and a new pooled whole-Bracket level (the "bracket averages" ask) combining all four region stages' cohorts into one 60-team pool. Scoring this many candidates against a many-thousand-trial Monte Carlo bank required a genuine architecture change: an early object-property-keyed version didn't finish scoring a comparable candidate count within 6.5 minutes in local benchmarking (V8's inline caches can't stay monomorphic across that many different stat-name keys at one code site); rewriting the hot path around flat <code>Float64Array</code> buffers indexed by a fixed numeric stat position scored the same shape of problem in 56 seconds -- see the long comment at the top of <code>check_filter_sweep.mjs</code>. A real run (1500 trials/season &times; 23 seasons = 34,500 Golden-model trials) found 8,916 of the 10,177 candidates non-vacuous and scoreable; baseline accuracy (60.33% overall, round-by-round 70.53/57.88/47.29/35.79/32.06/32.18) matched this page's own documented Phase-27 baseline almost exactly, independent confirmation the sweep's harness (a scratch copy of this exact page with one <code>window.__sweepHarness</code> line injected before its closing IIFE, re-derived fresh every run rather than reusing any static or stale research copy) is faithful to the real page. From the candidates that cleared this project's own established "ship it" bar -- true by construction, non-vacuous, every one of the 6 rounds improved or flat, not already shipped -- 5 were chosen to ship for real, deliberately a small, diverse, low-redundancy subset rather than all ~180 qualifying candidates (the same overfitting-risk judgment call Phase fifteen made rather than shipping all 24 of its own qualifying champion candidates): two new champion-level ANTI-CHALK FLOORS (the first floor-direction checks this page has ever had at the champion level -- see <code>momentumRankMin</code>/<code>momentumAdjtempoProductMin</code> above CHAMP_PROFILE_THRESHOLDS), and three new region-stage checks (an Elite-Eight Momentum&times;Luck floor reusing the existing <code>luckxmomentum</code> pair, a Final-Four SOS&times;AdjTempo&times;Luck triple floor -- the single strongest finding in the whole sweep, +0.76pp overall with every round improved -- and a Round-of-32 AdjOE&times;AdjTempo ceiling, an ordinary pro-chalk check that slotted directly into the existing <code>R32_INTERACTION_CUTOFFS</code> mechanism with no new code at all). Several other strong candidates were deliberately left unshipped for now, same reasoning as every prior phase's curation: a cluster of champion-level Momentum/AdjTempo-adjacent triples that looked like restatements of the two champion checks that did ship, and several candidates built on <code>quality_elo</code>/<code>clutch_elo</code>/<code>recent_quality_elo</code> or a Round-of-32 Volatility triple that would have needed brand-new field-wide plumbing this page doesn't carry yet at every cohort level. All 5 new checks were verified true-by-construction against all 23 real seasons (<code>ci/tbc_check.mjs</code>, 0 violations, plus a separate direct Playwright check of the 2 champion-level floors specifically, 0 failures across all 23 real champions) and smoke-tested live (0 console errors) before shipping. Page total: 402 checks (379 structural + 18 champion + 5 champion-path), up from 397. <strong>Retry cost was then measured directly against this page's own live three-layer retry mechanism, not inferred from the sweep's discard-only proxy</strong> -- the exact Phase-thirteen/fourteen lesson (a two-stage proxy underestimated real retry cost by 3-5x) applied here too: calling <code>simulateFilteredBracket()</code> directly, hundreds of trials per season, before vs. after this phase's 5 additions. Four of the five seasons sampled (2005, 2010, 2026, and the already-known-hardest 2014) moved only modestly or were already governed by a pre-existing, unrelated condition -- 2014's ~98% give-up rate under the Golden model (2181 avg extra tries/trial, 397-check baseline) predates this session entirely and was unchanged in kind by these additions (2807 avg extra tries/trial, 402-check, still ~93-98% give-ups at this sample size) -- but 2023 rose from 139 to 793 avg extra tries/trial (giveups stayed at 0-0.7%, i.e. the filter still basically works, just costs more). Isolating each addition on 2023 directly (150-200 trials each): the 3 region-stage checks alone added a modest ~1.5x (139&rarr;206); the 2 champion-level anti-chalk floors are the real driver, and don't simply add -- Momentum-floor alone costs ~275 (~2.0x), the Momentum&times;AdjTempo-product floor alone costs ~434 (~3.1x), but BOTH together cost ~702 (~5.0x) at the champion layer alone, meaningfully more than either individually or their naive sum, because an outer profile retry can only find a champion who clears BOTH ANDed gates at once, and 2023's Golden-model contender pool apparently has few teams that do. This mirrors Phase 26's own naive-sum-vs-real-combined finding, just working against retry cost instead of accuracy. Reported honestly rather than smoothed over, same as Phase fourteen: both champion floors individually passed every one of this project's established bars (true by construction, non-vacuous, independently cross-validated backtest lift), give-ups remain near-zero even in the worst sampled case, and the worst-case cost (2023, ~793) stays well under the pre-existing, unrelated 2014 worst case (~2807) that this page already ships with -- so both shipped as calibrated, but this paragraph exists so a future season that makes 2023's case typical rather than exceptional is visible immediately instead of needing another investigation to find, the same purpose Phase fourteen's retry-reporting status line serves live. <strong>A full live round-by-round backtest with all 5 new checks active (<code>ci/per_season_backtest.mjs</code> &times; 23 seasons via the matrix pattern, Golden model, full 402-check realism filter on, 1,000 trials/season = 23,000 total, 0 console errors)</strong> confirms the combined real effect rather than a naive sum of the individual discard-only deltas above: <strong>70.64% / 58.11% / 48.29% / 37.81% / 34.57% / 37.57%, overall 60.86%</strong> -- every single round improved over the pre-Phase-29 baseline (70.53/57.88/47.29/35.79/32.06/32.18, overall 60.33%), with the largest gains concentrated late (Elite Eight +2.02pp, Final Four +2.51pp, Championship +5.39pp), consistent with 4 of the 5 new checks living at the Final-Four/champion layer. Reproducibility: <code>ci/check_filter_sweep.mjs</code>, <code>check_filter_sweep_report.pdf</code>, <code>check_filter_sweep_results.json</code> (the full 10,177-candidate data this curation was drawn from).</li>
       </ul>
     </details>
   </section>
@@ -615,6 +620,8 @@
     <div class="card pad" style="margin-top:16px;">
       <div class="chart-title">How often each team reaches each round, by region</div>
       <p class="section-note" style="margin:0 0 12px;">Percent of all trials run so far in which that team was still alive going into the given round &mdash; not just the 60 browsable brackets below, the whole run. Pick a region to see its 16 teams.</p>
+      <div class="section-note" style="margin:0 0 6px; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); font-weight:600;">Regions at a glance</div>
+      <div id="regionsGlanceWrap" style="margin:0 0 16px;"></div>
       <div class="region-toggle" id="regionReachToggle">
         <button type="button" class="active" data-region="0">Region 1</button>
         <button type="button" data-region="1">Region 2</button>
@@ -1727,7 +1734,34 @@
   // non-redundant bar -- the best, R32 x Volatility x Momentum x AdjTempo,
   // only reached 12.96% against the required 15%. Honest null result, no new
   // cohort checks shipped this phase.
-  const CHAMP_PROFILE_THRESHOLDS = { seedMax: 8, adjemRankMax: 28, eloRankMax: 36, adjoeRankMax: 36, adjdeRankMax: 33, luckAdjemProductMax: 1005, eloRsProductMax: 716, adjoeRsProductMax: 853, sosRankMax: 41, momentumRankMax: 57, volPosRankMax: 60, momentumLuckProductMax: 2473 };
+  // momentumRankMin/momentumAdjtempoProductMin, added "Phase twenty-nine"
+  // 2026, from this session's exhaustive check/filter sweep (ci/
+  // check_filter_sweep.mjs, see check_filter_sweep_report.pdf): the first
+  // champion-level FLOOR checks this page has ever shipped -- every
+  // automated champion check above this point is a CEILING (the champion
+  // can't look too bad on a stat); these instead say the champion can't look
+  // TOO CHALKY on Momentum, an "anti-chalk" floor, same true-by-construction
+  // bar as every other cutoff on this page (worst-of-23 real champions,
+  // margin-pushed one real step past it). Momentum rank already has a
+  // CEILING check above (momentumRankMax=57, "can't have a terrible
+  // Momentum rank") -- this is the OPPOSITE tail, "can't have an elite one
+  // either," confirmed independently in two separate sweep runs (500
+  // trials/season and 1500 trials/season) at the identical cutoff (rank
+  // &ge;5), +0.32-0.33pp overall accuracy, every one of the 6 rounds
+  // improved, neither run finding it even close to redundant with the
+  // existing 12 checks (4.3-4.7% raw rejection). momentumAdjtempoProductMin
+  // is new: a champion-level Momentum-rank&times;AdjTempo-rank product floor
+  // (AdjTempo had never been used as its OWN champion-level check before --
+  // the sweep found a champion-level single-stat AdjTempo check is
+  // structurally vacuous, same way a Round-of-32 seed ceiling is, since the
+  // worst-ever champion's AdjTempo rank is already near the bottom of the
+  // field -- but paired with Momentum as a product, it isn't), the single
+  // strongest NEW champion-level finding in the 1500-trials/season sweep:
+  // +0.56pp overall, every round improved, 9.74% incremental rejection.
+  // Both are anti-chalk floors (sum/count &ge; cutoff to PASS, the opposite
+  // comparison from every ceiling check above) -- see momFloorOk/
+  // momAdjtempoOk below and championProfileRows()'s new adjtempoRank map.
+  const CHAMP_PROFILE_THRESHOLDS = { seedMax: 8, adjemRankMax: 28, eloRankMax: 36, adjoeRankMax: 36, adjdeRankMax: 33, luckAdjemProductMax: 1005, eloRsProductMax: 716, adjoeRsProductMax: 853, sosRankMax: 41, momentumRankMax: 57, volPosRankMax: 60, momentumLuckProductMax: 2473, momentumRankMin: 5, momentumAdjtempoProductMin: 42 };
 
   function championProfileField() {
     // Every concretely-known team across all 4 regions. In 76-team mode, a
@@ -1785,7 +1819,16 @@
     // a Volatility+ value, same data-gap convention as Luck/RS/SOS/Momentum.
     const volPosField = field.filter(t => isFinite(t.volatility_pos));
     const byVolPos = volPosField.slice().sort((a, b) => b.volatility_pos - a.volatility_pos);
-    const adjemRank = new Map(), eloRank = new Map(), adjoeRank = new Map(), adjdeRank = new Map(), luckRank = new Map(), rsRank = new Map(), sosRank = new Map(), momRank = new Map(), volPosRank = new Map();
+    // AdjTempo rank, added "Phase twenty-nine" 2026 alongside the new
+    // momentumAdjtempoProductMin check -- faster AdjTempo = better = rank 1,
+    // the same direction confirmed everywhere else on this page (see
+    // groupFilterRanks.adjtempo's own comment). Never used as a standalone
+    // champion-level check (the sweep found it vacuous on its own at this
+    // level -- see the comment above CHAMP_PROFILE_THRESHOLDS), only as one
+    // leg of the new Momentum x AdjTempo product floor.
+    const adjtempoField = field.filter(t => isFinite(t.adjtempo));
+    const byAdjtempo = adjtempoField.slice().sort((a, b) => b.adjtempo - a.adjtempo);
+    const adjemRank = new Map(), eloRank = new Map(), adjoeRank = new Map(), adjdeRank = new Map(), luckRank = new Map(), rsRank = new Map(), sosRank = new Map(), momRank = new Map(), volPosRank = new Map(), adjtempoRank = new Map();
     byAdjem.forEach((t, i) => adjemRank.set(t, i + 1));
     byElo.forEach((t, i) => eloRank.set(t, i + 1));
     byAdjoe.forEach((t, i) => adjoeRank.set(t, i + 1));
@@ -1795,10 +1838,11 @@
     bySos.forEach((t, i) => sosRank.set(t, i + 1));
     byMom.forEach((t, i) => momRank.set(t, i + 1));
     byVolPos.forEach((t, i) => volPosRank.set(t, i + 1));
+    byAdjtempo.forEach((t, i) => adjtempoRank.set(t, i + 1));
     const T = CHAMP_PROFILE_THRESHOLDS;
     return field.map(t => {
       const ar = adjemRank.get(t), er = eloRank.get(t), oer = adjoeRank.get(t), der = adjdeRank.get(t), lr = luckRank.get(t), rsr = rsRank.get(t);
-      const sr = sosRank.get(t), mr = momRank.get(t), vpr = volPosRank.get(t);
+      const sr = sosRank.get(t), mr = momRank.get(t), vpr = volPosRank.get(t), atr = adjtempoRank.get(t);
       const seedOk = t.seed <= T.seedMax, adjemOk = ar <= T.adjemRankMax, eloOk = er <= T.eloRankMax,
         adjoeOk = oer <= T.adjoeRankMax, adjdeOk = der <= T.adjdeRankMax;
       const luckAdjemProduct = (lr === undefined) ? null : lr * ar;
@@ -1817,16 +1861,25 @@
       const volPosOk = (vpr === undefined) ? true : (vpr <= T.volPosRankMax);
       const momentumLuckProduct = (mr === undefined || lr === undefined) ? null : mr * lr;
       const momentumLuckOk = (mr === undefined || lr === undefined) ? true : (momentumLuckProduct <= T.momentumLuckProductMax);
+      // Momentum-rank FLOOR and Momentum x AdjTempo product FLOOR, added
+      // "Phase twenty-nine" 2026 -- see the long comment above
+      // CHAMP_PROFILE_THRESHOLDS. Both are ANTI-CHALK floors (value must be
+      // &ge; cutoff to pass), the opposite comparison from every other
+      // automated champion check above.
+      const momFloorOk = (mr === undefined) ? true : (mr >= T.momentumRankMin);
+      const momentumAdjtempoProduct = (mr === undefined || atr === undefined) ? null : mr * atr;
+      const momAdjtempoOk = (momentumAdjtempoProduct === null) ? true : (momentumAdjtempoProduct >= T.momentumAdjtempoProductMin);
       const manual = getManualCheck(t.name);
       const manualCount = MANUAL_CHECK_FIELDS.reduce((n, f) => n + (manual[f.key] ? 1 : 0), 0);
       const autoScore = (seedOk ? 1 : 0) + (adjemOk ? 1 : 0) + (eloOk ? 1 : 0) + (adjoeOk ? 1 : 0) + (adjdeOk ? 1 : 0) +
         (luckAdjemOk ? 1 : 0) + (eloRsOk ? 1 : 0) + (adjoeRsOk ? 1 : 0) + (sosOk ? 1 : 0) + (momOk ? 1 : 0) +
-        (volPosOk ? 1 : 0) + (momentumLuckOk ? 1 : 0);
+        (volPosOk ? 1 : 0) + (momentumLuckOk ? 1 : 0) + (momFloorOk ? 1 : 0) + (momAdjtempoOk ? 1 : 0);
       return Object.assign({}, t, {
-        adjemRank: ar, eloRank: er, adjoeRank: oer, adjdeRank: der, luckRank: lr, rsRank: rsr, sosRank: sr, momentumRank: mr, volPosRank: vpr,
+        adjemRank: ar, eloRank: er, adjoeRank: oer, adjdeRank: der, luckRank: lr, rsRank: rsr, sosRank: sr, momentumRank: mr, volPosRank: vpr, adjtempoRank: atr,
         seedOk, adjemOk, eloOk, adjoeOk, adjdeOk,
         luckAdjemProduct, luckAdjemOk, eloRsProduct, eloRsOk, adjoeRsProduct, adjoeRsOk, sosOk, momOk,
-        volPosOk, momentumLuckProduct, momentumLuckOk, manual,
+        volPosOk, momentumLuckProduct, momentumLuckOk,
+        momFloorOk, momentumAdjtempoProduct, momAdjtempoOk, manual,
         autoScore, score: autoScore + manualCount,
       });
     }).sort((a, b) => b.score - a.score || a.seed - b.seed || a.adjemRank - b.adjemRank);
@@ -1841,7 +1894,7 @@
   let autoPassByName = {};
   function recomputeAutoPassByName() {
     autoPassByName = {};
-    championProfileRows().forEach(r => { autoPassByName[r.name] = r.autoScore === 12; });
+    championProfileRows().forEach(r => { autoPassByName[r.name] = r.autoScore === 14; });
   }
   // The actual filter predicate used by the Monte Carlo trial loop: a
   // simulated champion only "survives" if it clears the 12 automated checks
@@ -2038,7 +2091,16 @@
   // Momentum-rank checks added 2026 -- see the comment above
   // CHAMP_PROFILE_THRESHOLDS) -- 146 checks as of that pass, 150 since
   // Phase eighteen 2026 added 4 champion-PATH checks on top (see the
-  // comment above championPathOpponents()). The bar for every
+  // comment above championPathOpponents()). [Later: Phase twenty-six 2026's
+  // combined-229 backlog block pushed structural to 376, for a page total of
+  // 397 (376 structural + 16 champion + 5 champion-path); Phase twenty-nine
+  // 2026's exhaustive check/filter sweep added 3 more structural checks
+  // (passesE8InteractionFloors, passesFFTripleFloors, R32's new
+  // adjoexadjtempo ceiling) and 2 more champion checks (momFloorOk,
+  // momAdjtempoOk) -- current page total is 402 (379 structural + 18
+  // champion + 5 champion-path). See the long comment above
+  // groupInteractionFloorOk() for the Phase-29 checks themselves.] The bar
+  // for every
   // single one is the same: true BY CONSTRUCTION, never having rejected a
   // real bracket that actually happened -- usefulness to the backtest
   // numbers is a bonus, not a requirement (see the note right below this
@@ -2376,6 +2438,13 @@
     volnegxadjtempo: ["volnegLo", "adjtempo"],
     volnegxmomentum: ["volnegLo", "momentum"],
     volnegxluck: ["volnegLo", "luck"],
+    // adjoexadjtempo, added "Phase twenty-nine" 2026 from this session's
+    // exhaustive check/filter sweep (ci/check_filter_sweep.mjs -- see
+    // check_filter_sweep_report.pdf): AdjOE had never been paired with
+    // AdjTempo before. Ships as a CEILING at Round of 32
+    // (R32_INTERACTION_CUTOFFS below -- an ordinary pro-chalk check, no new
+    // evaluator needed).
+    adjoexadjtempo: ["adjoe", "adjtempo"],
   };
   // Every interaction pair involves >=1 of elo/rs/sos/momentum, so all 20 of
   // these were re-derived 2026 against the pretourney_v2 refresh (same
@@ -2383,7 +2452,13 @@
   // The 9 luckx* cutoffs per cohort (36 total) are new in that same 2026 pass.
   const R32_INTERACTION_CUTOFFS = { adjoexrs: 949.031, adjemxsos: 960.5, adjdexmomentum: 985.156, adjdexsos: 828.75, rsxmomentum: 996.75,
     luckxadjem: 1134.531, luckxelo: 951.312, luckxadjoe: 1258.75, luckxadjde: 1033.969, luckxrs: 914.562, luckxsos: 1097.219, luckxmomentum: 1183.656, luckxadjtempo: 1276.969, luckxseed: 918.688,
-    volhixadjoe: 962.6562, volnegxadjtempo: 1298.0 };
+    volhixadjoe: 962.6562, volnegxadjtempo: 1298.0,
+    // adjoexadjtempo, added "Phase twenty-nine" 2026 from this session's
+    // exhaustive check/filter sweep -- AdjOE had never been paired with
+    // AdjTempo at Round of 32 before (true by construction against all 23
+    // real seasons, +0.12pp overall accuracy, every round flat-or-improved,
+    // 3.4% incremental rejection -- see check_filter_sweep_report.pdf).
+    adjoexadjtempo: 947.188 };
   const S16_INTERACTION_CUTOFFS = { adjoexrs: 621.688, adjemxsos: 724.5, adjdexmomentum: 895.062, adjdexsos: 1011.625, rsxmomentum: 677.375,
     luckxadjem: 811.0, luckxelo: 753.938, luckxadjoe: 929.688, luckxadjde: 1116.75, luckxrs: 658.062, luckxsos: 1031.125, luckxmomentum: 1201.625, luckxadjtempo: 1410.188, luckxseed: 695.812,
     volhixadjtempo: 1355.25 };
@@ -2651,6 +2726,11 @@
   const TRIPLE_INTERACTIONS = {
     vollo_qualityelolo_recentqelohi: ["volLo", "qualityEloLo", "recentQEloHi"],
     luck_vollo_recentqelohi: ["luck", "volLo", "recentQEloHi"],
+    // sos_adjtempo_luck, added "Phase twenty-nine" 2026 from this session's
+    // exhaustive check/filter sweep -- the single strongest finding in that
+    // sweep (see FF_TRIPLE_FLOOR_CUTOFFS below): SOS x AdjTempo x Luck had
+    // never been tried together at any cohort before.
+    sos_adjtempo_luck: ["sos", "adjtempo", "luck"],
   };
   function groupTripleInteractionOk(teams, cutoffs) {
     if (!groupFilterRanks) return true;
@@ -2680,6 +2760,69 @@
   const FF_TRIPLE_CUTOFFS = { luck_vollo_recentqelohi: 27750.500 };
   function passesE8Triples(e8Teams) { return groupTripleInteractionOk(e8Teams, E8_TRIPLE_CUTOFFS); }
   function passesFFTriples(ffTeams) { return groupTripleInteractionOk(ffTeams, FF_TRIPLE_CUTOFFS); }
+  // ---------------------------------------------------------------------
+  // FLOOR-direction interaction/triple checks, added "Phase twenty-nine"
+  // 2026 from this session's exhaustive check/filter sweep (explicit
+  // request: "find every possible checks or filters anti-chalk, pro-chalk,
+  // or other... up to 3-way interactions... bracket averages, every way
+  // should be looked at" -- see ci/check_filter_sweep.mjs and
+  // check_filter_sweep_report.pdf for the full methodology and candidate
+  // list). Every interaction/triple check above this point is a CEILING (a
+  // cohort can't look too chalky on average); these are the opposite
+  // comparison -- a cohort can't look TOO chalky either, an "anti-chalk"
+  // floor -- reusing the exact same INTERACTION_PAIRS/TRIPLE_INTERACTIONS
+  // lookup dicts and groupFilterRanks maps, just flipping the final
+  // comparison from "> cutoff fails" to "< cutoff fails". Same true-by-
+  // construction bar as every other check on this page (margin-pushed one
+  // real step past the single worst real cohort value on record, confirmed
+  // against all 23 real seasons).
+  // ---------------------------------------------------------------------
+  function groupInteractionFloorOk(teams, cutoffs) {
+    if (!groupFilterRanks) return true;
+    for (const key in cutoffs) {
+      const [a, b] = INTERACTION_PAIRS[key];
+      const flagA = COVERAGE_FLAG[a], flagB = COVERAGE_FLAG[b];
+      if (flagA && !groupFilterRanks[flagA]) continue;
+      if (flagB && !groupFilterRanks[flagB]) continue;
+      let sum = 0, count = 0;
+      for (const t of teams) {
+        const ra = groupFilterRanks[a].get(t.name), rb = groupFilterRanks[b].get(t.name);
+        if (ra === undefined || rb === undefined) continue;
+        sum += ra * rb; count++;
+      }
+      if (count === 0) continue;
+      if ((sum / count) < cutoffs[key]) return false;
+    }
+    return true;
+  }
+  function groupTripleInteractionFloorOk(teams, cutoffs) {
+    if (!groupFilterRanks) return true;
+    for (const key in cutoffs) {
+      const [a, b, c] = TRIPLE_INTERACTIONS[key];
+      const flagA = COVERAGE_FLAG[a], flagB = COVERAGE_FLAG[b], flagC = COVERAGE_FLAG[c];
+      if (flagA && !groupFilterRanks[flagA]) continue;
+      if (flagB && !groupFilterRanks[flagB]) continue;
+      if (flagC && !groupFilterRanks[flagC]) continue;
+      let sum = 0, count = 0;
+      for (const t of teams) {
+        const ra = groupFilterRanks[a].get(t.name), rb = groupFilterRanks[b].get(t.name), rc = groupFilterRanks[c].get(t.name);
+        if (ra === undefined || rb === undefined || rc === undefined) continue;
+        sum += ra * rb * rc; count++;
+      }
+      if (count === 0) continue;
+      if ((sum / count) < cutoffs[key]) return false;
+    }
+    return true;
+  }
+  // E8 Momentum x Luck floor (reuses the existing luckxmomentum pair lookup)
+  // -- +0.13pp overall, every round flat-or-improved, 2.96% incremental
+  // rejection. FF SOS x AdjTempo x Luck floor -- the single strongest finding
+  // in the whole 10,177-candidate sweep: +0.76pp overall, every one of the 6
+  // rounds improved, 20.71% incremental rejection.
+  const E8_INTERACTION_FLOOR_CUTOFFS = { luckxmomentum: 525.125 };
+  const FF_TRIPLE_FLOOR_CUTOFFS = { sos_adjtempo_luck: 8375.500 };
+  function passesE8InteractionFloors(e8Teams) { return groupInteractionFloorOk(e8Teams, E8_INTERACTION_FLOOR_CUTOFFS); }
+  function passesFFTripleFloors(ffTeams) { return groupTripleInteractionFloorOk(ffTeams, FF_TRIPLE_FLOOR_CUTOFFS); }
   // Extracts one region's Final-Four team's 4 path opponents directly from
   // that region's own game log (regionOut[ri].games) -- simpler than
   // championPathOpponents() below since it never needs to cross into
@@ -3335,6 +3478,11 @@
     if (!passesE8Triples(e8Teams)) return false;
     if (!passesFFTriples(ffTeams)) return false;
     if (!passesS16CrossRegionTriples(regionOut)) return false;
+    // "Phase twenty-nine" 2026 additions, from this session's exhaustive
+    // check/filter sweep -- see the long comment above
+    // groupInteractionFloorOk() for the full story.
+    if (!passesE8InteractionFloors(e8Teams)) return false;
+    if (!passesFFTripleFloors(ffTeams)) return false;
     // Phase twenty-four SHAKY checks -- see the long comment above this
     // function for why these ship despite trading round-by-round accuracy.
     if (!passesR32AdjTempoZ(r64Teams)) return false;
@@ -3393,32 +3541,33 @@
     if (rows.length === 0) {
       return '<div class="empty-note">Fill in AdjEM and Elo for the teams in this bracket to run the championship-profile check &mdash; it needs both, for every team, to rank the field.</div>';
     }
-    const full = rows.filter(r => r.score === 16);
+    const full = rows.filter(r => r.score === 18);
     let html = '<div class="fine-print" style="margin:0 0 8px;">Checked against ' + rows.length + ' filled-in team' + (rows.length === 1 ? '' : 's') +
       (bracketFormat === "76" ? ' (opening-round seed lines are left out until that game is decided)' : '') +
-      '. The first 12 columns are computed automatically from this bracket\'s own AdjEM/Elo/AdjOE/AdjDE/Luck/Resume-Score/SOS/Momentum/Volatility+ and the seed line (seed &le; ' + T.seedMax +
+      '. The first 14 columns are computed automatically from this bracket\'s own AdjEM/Elo/AdjOE/AdjDE/Luck/Resume-Score/SOS/Momentum/AdjTempo/Volatility+ and the seed line (seed &le; ' + T.seedMax +
       ', AdjEM rank &le; ' + T.adjemRankMax + ', Elo rank &le; ' + T.eloRankMax + ', AdjOE rank &le; ' + T.adjoeRankMax + ', AdjDE rank &le; ' + T.adjdeRankMax +
       ', Luck-rank&times;AdjEM-rank &le; ' + T.luckAdjemProductMax + ', Elo-rank&times;RS-rank &le; ' + T.eloRsProductMax + ', AdjOE-rank&times;RS-rank &le; ' + T.adjoeRsProductMax +
       ', SOS rank &le; ' + T.sosRankMax + ', Momentum rank &le; ' + T.momentumRankMax + ', Volatility+ rank &le; ' + T.volPosRankMax +
       ', Momentum-rank&times;Luck-rank &le; ' + T.momentumLuckProductMax +
+      ', Momentum rank &ge; ' + T.momentumRankMin + ', Momentum-rank&times;AdjTempo-rank &ge; ' + T.momentumAdjtempoProductMin +
       ' &mdash; all ranked within this bracket\'s own field) &mdash; ' +
       '22 of 23 champions since 2003 cleared all ten pre-Phase-fifteen checks (95.7%), the lone exception 2014 UConn (the Luck&times;AdjEM, Elo&times;RS, AdjOE&times;RS, SOS, and Momentum checks added ' +
-      '2026 are each true by construction against the other 22, so none of them drops anyone the original five didn\'t already drop -- see 64_champion_sos_momentum_checks.py for the SOS/Momentum verification; the Volatility+ and Momentum&times;Luck checks added later the same year are true by construction against all 23, see 95_new_checks_sweep.py). The other 4 columns need ' +
+      '2026 are each true by construction against the other 22, so none of them drops anyone the original five didn\'t already drop -- see 64_champion_sos_momentum_checks.py for the SOS/Momentum verification; the Volatility+ and Momentum&times;Luck checks added later the same year are true by construction against all 23, see 95_new_checks_sweep.py). The last two -- Momentum rank floor and Momentum&times;AdjTempo product floor, added "Phase twenty-nine" 2026 from this session\'s exhaustive check/filter sweep -- are ANTI-CHALK floors (the opposite comparison from every other automated check here) and are likewise true by construction against all 23 real champions, since every cutoff on this page is derived as one real step of margin past the single worst real value on record. The other 4 columns need ' +
       'real-time information this page doesn\'t have (AP poll position, conference-tournament opener, late-season record, conference-tournament semifinal) &mdash; ' +
-      'for any real year 2006&ndash;2026 (except 2014) these come pre-filled from research done on every team that already clears the first 12; edit them yourself ' +
+      'for any real year 2006&ndash;2026 (except 2014) these come pre-filled from research done on every team that already clears the first 14; edit them yourself ' +
       'for a team we haven\'t researched, or a hypothetical future bracket. Across the 19 champions in that researched window, <strong>all 19 clear every one ' +
-      'of the 16</strong> &mdash; 2003 Syracuse and 2014 UConn (the two historical exceptions) both fall outside it, deliberately, since neither has ' +
+      'of the 18</strong> &mdash; 2003 Syracuse and 2014 UConn (the two historical exceptions) both fall outside it, deliberately, since neither has ' +
       'researched data here. Two national-KenPom-rank rules were also tried and dropped entirely: KenPom’s historical archive blocks automated ' +
       'access, so they could never be checked at the scale this needed &mdash; see the companion PDF if you want them as a manual, standalone reference.' +
       (rows.length < 32 ? ' <strong>Ranks are only meaningful once most of the bracket is filled in</strong> &mdash; right now they\'re relative to just these ' + rows.length + ' teams, not a full field.' : '') +
       '</div>';
     if (full.length) {
-      html += '<div style="margin-bottom:10px;"><strong>Clears all 16 right now (' + full.length + '):</strong><br>' +
+      html += '<div style="margin-bottom:10px;"><strong>Clears all 18 right now (' + full.length + '):</strong><br>' +
         full.map(r => '<span class="agree-badge agree" style="padding:2px 7px;border-radius:4px;background:rgba(128,128,128,0.12);margin:3px 4px 0 0;display:inline-block;">' +
           escapeHtml(r.name) + ' (' + r.seed + ')</span>').join('') + '</div>';
     }
     const mark = ok => ok ? '<span class="agree-badge agree">&#10003;</span>' : '<span class="agree-badge disagree">&#10007;</span>';
-    html += '<div style="overflow-x:auto;"><table class="mc-table"><thead><tr><th>Team</th><th>Seed</th><th title="AdjEM rank in this bracket\'s field, auto">EM rk</th><th title="Elo rank in this bracket\'s field, auto">Elo rk</th><th title="AdjOE rank in this bracket\'s field, auto">OE rk</th><th title="AdjDE rank in this bracket\'s field, auto (lower AdjDE = better)">DE rk</th><th title="Luck rank x AdjEM rank in this bracket\'s field, auto -- added 2026, see the methodology note">Luck&times;EM</th><th title="Elo rank x Resume-Score rank in this bracket\'s field, auto -- added 2026, see the methodology note">Elo&times;RS</th><th title="AdjOE rank x Resume-Score rank in this bracket\'s field, auto -- added 2026, see the methodology note">OE&times;RS</th><th title="SOS rank in this bracket\'s field, auto -- added 2026, see 64_champion_sos_momentum_checks.py">SOS rk</th><th title="Momentum rank in this bracket\'s field, auto -- lower Momentum = better here, same direction as the round-cohort check -- added 2026, see 64_champion_sos_momentum_checks.py">Mom rk</th><th title="Volatility+ rank in this bracket\'s field, auto -- higher Volatility+ = better here, the opposite direction from the cohort-level Volatility+ checks -- added 2026 (Phase fifteen), see 95_new_checks_sweep.py">Vol+ rk</th><th title="Momentum rank x Luck rank in this bracket\'s field, auto -- added 2026 (Phase fifteen), see 95_new_checks_sweep.py">Mom&times;Luck</th>' +
+    html += '<div style="overflow-x:auto;"><table class="mc-table"><thead><tr><th>Team</th><th>Seed</th><th title="AdjEM rank in this bracket\'s field, auto">EM rk</th><th title="Elo rank in this bracket\'s field, auto">Elo rk</th><th title="AdjOE rank in this bracket\'s field, auto">OE rk</th><th title="AdjDE rank in this bracket\'s field, auto (lower AdjDE = better)">DE rk</th><th title="Luck rank x AdjEM rank in this bracket\'s field, auto -- added 2026, see the methodology note">Luck&times;EM</th><th title="Elo rank x Resume-Score rank in this bracket\'s field, auto -- added 2026, see the methodology note">Elo&times;RS</th><th title="AdjOE rank x Resume-Score rank in this bracket\'s field, auto -- added 2026, see the methodology note">OE&times;RS</th><th title="SOS rank in this bracket\'s field, auto -- added 2026, see 64_champion_sos_momentum_checks.py">SOS rk</th><th title="Momentum rank in this bracket\'s field, auto -- lower Momentum = better here, same direction as the round-cohort check -- added 2026, see 64_champion_sos_momentum_checks.py">Mom rk</th><th title="Volatility+ rank in this bracket\'s field, auto -- higher Volatility+ = better here, the opposite direction from the cohort-level Volatility+ checks -- added 2026 (Phase fifteen), see 95_new_checks_sweep.py">Vol+ rk</th><th title="Momentum rank x Luck rank in this bracket\'s field, auto -- added 2026 (Phase fifteen), see 95_new_checks_sweep.py">Mom&times;Luck</th><th title="Momentum rank must be AT LEAST this (an anti-chalk FLOOR, opposite direction from Mom rk\'s ceiling) -- added 2026 (Phase twenty-nine), from this session\'s exhaustive check/filter sweep">Mom&ge;</th><th title="Momentum rank x AdjTempo rank must be AT LEAST this (an anti-chalk FLOOR) -- added 2026 (Phase twenty-nine), from this session\'s exhaustive check/filter sweep">Mom&times;Tempo&ge;</th>' +
       MANUAL_CHECK_FIELDS.map(f => '<th title="' + escapeHtml(f.title) + ' (manual, pre-filled where researched)">' + f.label + '</th>').join('') +
       '<th>Score</th></tr></thead><tbody>' +
       rows.map(r => {
@@ -3432,9 +3581,11 @@
         const momCell = (r.momentumRank === undefined) ? '<span class="agree-badge agree" title="no Momentum data for this team -- skipped, counts as pass">n/a</span>' : (r.momentumRank + ' ' + mark(r.momOk));
         const volPosCell = (r.volPosRank === undefined) ? '<span class="agree-badge agree" title="no Volatility+ data for this team -- skipped, counts as pass">n/a</span>' : (r.volPosRank + ' ' + mark(r.volPosOk));
         const momLuckCell = (r.momentumLuckProduct === null) ? '<span class="agree-badge agree" title="no Momentum or Luck data for this team -- skipped, counts as pass">n/a</span>' : (r.momentumLuckProduct + ' ' + mark(r.momentumLuckOk));
+        const momFloorCell = (r.momentumRank === undefined) ? '<span class="agree-badge agree" title="no Momentum data for this team -- skipped, counts as pass">n/a</span>' : (r.momentumRank + ' ' + mark(r.momFloorOk));
+        const momTempoCell = (r.momentumAdjtempoProduct === null) ? '<span class="agree-badge agree" title="no Momentum or AdjTempo data for this team -- skipped, counts as pass">n/a</span>' : (r.momentumAdjtempoProduct + ' ' + mark(r.momAdjtempoOk));
         return '<tr><td>' + escapeHtml(r.name) + '</td><td>' + r.seed + ' ' + mark(r.seedOk) + '</td><td>' + r.adjemRank + ' ' + mark(r.adjemOk) +
           '</td><td>' + r.eloRank + ' ' + mark(r.eloOk) + '</td><td>' + r.adjoeRank + ' ' + mark(r.adjoeOk) + '</td><td>' + r.adjdeRank + ' ' + mark(r.adjdeOk) +
-          '</td><td>' + luckCell + '</td><td>' + eloRsCell + '</td><td>' + adjoeRsCell + '</td><td>' + sosCell + '</td><td>' + momCell + '</td><td>' + volPosCell + '</td><td>' + momLuckCell + '</td>' + cells + '<td><strong>' + r.score + ' / 16</strong></td></tr>';
+          '</td><td>' + luckCell + '</td><td>' + eloRsCell + '</td><td>' + adjoeRsCell + '</td><td>' + sosCell + '</td><td>' + momCell + '</td><td>' + volPosCell + '</td><td>' + momLuckCell + '</td><td>' + momFloorCell + '</td><td>' + momTempoCell + '</td>' + cells + '<td><strong>' + r.score + ' / 18</strong></td></tr>';
       }).join('') + '</tbody></table></div>';
     return html;
   }
@@ -3558,7 +3709,8 @@
     const items = forcedPicks.map((p, i) =>
       '<li>Forcing <strong>' + escapeHtml(p.teamName) + '</strong> (' + escapeHtml(regionNames[p.regionIndex]) +
       ') to reach the <strong>' + FORCE_STAGE_LABELS[p.stage] + '</strong>' +
-      (p.reversalDerived ? ' <span class="reversal-derived-tag" title="This team was locked in by elimination: the originally-favored team was independently confirmed, by the R64 reversal tier, to have never won this exact first-round matchup historically (n=17/736). Not a Safe-tier pick on its own -- see &sect;7.14.">reversal-derived underdog lock</span>' : '') + ' ' +
+      (p.reversalDerived ? ' <span class="reversal-derived-tag" title="This team was locked in by elimination: the originally-favored team was independently confirmed, by the R64 reversal tier, to have never won this exact first-round matchup historically (n=17/736). Not a Safe-tier pick on its own -- see &sect;7.14.">reversal-derived underdog lock</span>' : '') +
+      lockPrecisionBadgeHtml(p.lockMeta) + ' ' +
       '<button type="button" class="ghost forced-pick-remove" data-idx="' + i + '">Remove</button></li>'
     ).join('');
     el.innerHTML = '<ul class="forced-pick-list">' + items +
@@ -4321,6 +4473,56 @@
     }
     return out;
   }
+
+  // "Regions at a glance" (explicit request: "look into locks and region
+  // analysis... see if we could improve"): every badge above already exists
+  // per-region, but the page only ever showed ONE region at a time (whichever
+  // the regionReachToggle buttons below have selected) -- comparing all 4
+  // meant clicking through each one and remembering the numbers. This pulls
+  // the same already-computed, already-validated chaos-risk and Elite-Eight
+  // half-winner reads for all 4 regions into one row, purely a display
+  // aggregation -- no new math, no new model, nothing that touches a single
+  // trial's outcome.
+  function computeAllRegionsGlance() {
+    const out = [];
+    for (let ri = 0; ri < 4; ri++) {
+      out.push({ ri, name: regionNames[ri], chaos: computeRegionChaosRisk(ri), e8: computeRegionE8Safe(ri) });
+    }
+    return out;
+  }
+  function renderRegionsGlance() {
+    const wrap = document.getElementById("regionsGlanceWrap");
+    if (!wrap) return;
+    const glance = computeAllRegionsGlance();
+    if (glance.every(g => !g.chaos && !g.e8)) {
+      wrap.innerHTML = '<div class="empty-note">Fill in AdjOE/AdjDE/Resume Score for every team in a region (plus AdjTempo/Elo/SOS/Momentum for the chaos-risk read) to compare all 4 regions here.</div>';
+      return;
+    }
+    let html = '<div class="e8-grid">';
+    glance.forEach(g => {
+      let cls = "e8-card";
+      if (g.chaos) { if (g.chaos.tier === "low") cls += " safe"; else if (g.chaos.tier === "high") cls += " reversal-risk"; }
+      html += '<div class="' + cls + '">';
+      html += '<div class="e8-card-label">' + escapeHtml(g.name) + '</div>';
+      if (g.chaos) {
+        const tierTag = g.chaos.tier === "low" ? '<span class="e8-card-tag">LOW CHAOS</span>'
+          : g.chaos.tier === "high" ? '<span class="e8-card-tag reversal">HIGH CHAOS</span>' : "";
+        html += '<div class="e8-card-pick" title="Favorite to win the region, calibrated against 80 real regions. LOW/HIGH tiers are cross-confirmed by at least one other model independently agreeing (see the chaos-risk badge below once this region is selected).">' +
+          escapeHtml(g.chaos.topTeam.name) + ' <span class="mono">' + fmtPct(g.chaos.topP) + '</span>' + tierTag + '</div>';
+      } else {
+        html += '<div class="e8-card-pick" style="color:var(--ink-muted);">Needs more stats for a chaos read</div>';
+      }
+      if (g.e8) {
+        const safeCount = g.e8.filter(h => h.safe).length;
+        const riskCount = g.e8.filter(h => h.reversalRisk).length;
+        html += '<div class="e8-card-pick" style="margin-top:5px; font-size:11px;" title="How many of this region\'s 2 Elite-Eight halves have a Safe-tier (100% in-sample, 57.14% measured out-of-sample -- the weakest Safe tier on this page) favorite.">' +
+          'Elite Eight: ' + safeCount + '/2 halves Safe' + (riskCount ? ', ' + riskCount + ' upset risk' : '') + '</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+    wrap.innerHTML = html;
+  }
   function computeRegionPodConfidence(ri) {
     if (!regionComplete(ri) || !regionSearchReady(ri)) return null;
     const pods = computeRegionPodDistributions(ri, winProbGolden);
@@ -5053,12 +5255,37 @@
   // otherwise applies the pick -- replacing any existing pick on the SAME
   // team in this region (an upgrade/change of stage), and dropping any
   // other existing pick this one actually contradicts -- and returns null.
-  function addForcedPick(ri, teamName, stage, reversalDerived) {
+  // Real leave-one-season-out out-of-sample precision for each auto-lock
+  // tier (&sect;7.19), surfaced next to each locked pick instead of only in
+  // the "Lock Safe picks" button's own title tooltip -- explicit request:
+  // "look into locks... see if we could improve." The tiers span a wide
+  // range (57.14% to 92.59%), and burying that spread in one shared tooltip
+  // made every locked pick look equally trustworthy at a glance, when they
+  // plainly are not. inSample-only entries (no OOS figure exists yet) are
+  // labeled as such rather than implying a validated number.
+  const LOCK_TIER_PRECISION = {
+    r32: { label: "R64 first-round-only Safe", oos: 92.59 },
+    s16_safe: { label: "Pod Safe (12-model union)", oos: 91.89 },
+    s16_leaningSafe: { label: "Pod Leaning-safe", inSample: 73.3 },
+    e8: { label: "Elite-Eight half-winner Safe", oos: 57.14 },
+    ff: { label: "Low-chaos-risk region favorite", oos: 69.23 },
+  };
+  function lockPrecisionBadgeHtml(meta) {
+    if (!meta) return "";
+    const oos = meta.oos != null;
+    const pct = oos ? meta.oos : meta.inSample;
+    const cls = pct >= 85 ? "good" : (pct >= 65 ? "warning" : "critical");
+    const title = oos
+      ? meta.label + ": measured " + pct.toFixed(2) + "% true forward precision, leave-one-season-out (&sect;7.19) -- how often this tier's forced pick has actually been right on a season it wasn't fit on."
+      : meta.label + ": " + pct.toFixed(1) + "% in-sample precision -- no leave-one-season-out figure has been validated for this tier yet, so treat this number as optimistic.";
+    return ' <span class="lock-precision-tag ' + cls + '" title="' + title + '">' + pct.toFixed(1) + (oos ? "% OOS" : "% in-sample") + '</span>';
+  }
+  function addForcedPick(ri, teamName, stage, reversalDerived, lockMeta) {
     const slot = slotIndexForTeam(ri, teamName);
     if (slot === -1) return "Couldn't find that team in this region.";
     const natlErr = validateForcedPick(ri, stage);
     if (natlErr) return natlErr;
-    const newPick = { regionIndex: ri, teamName, stage, reversalDerived: !!reversalDerived };
+    const newPick = { regionIndex: ri, teamName, stage, reversalDerived: !!reversalDerived, lockMeta: lockMeta || null };
     forcedPicks = forcedPicks.filter(p => {
       if (p.regionIndex !== ri) return true;
       if (p.teamName === teamName) return false; // superseded by this new stage for the same team
@@ -5109,30 +5336,29 @@
     // ever added back.
     const reversalDerivedNames = new Set();
     for (let ri = 0; ri < 4; ri++) {
-      const candidates = {}; // teamName -> strongest stage qualified for
-      const consider = (teamName, stage) => {
+      const candidates = {}; // teamName -> { stage, tierKey } for the strongest stage qualified for
+      const consider = (teamName, stage, tierKey) => {
         const cur = candidates[teamName];
-        if (!cur || STAGE_STRENGTH[stage] > STAGE_STRENGTH[cur]) candidates[teamName] = stage;
+        if (!cur || STAGE_STRENGTH[stage] > STAGE_STRENGTH[cur.stage]) candidates[teamName] = { stage, tierKey };
       };
 
       const pods = computeRegionPodConfidence(ri);
       if (pods) {
         anyRegionReady = true;
         pods.forEach(p => {
-          if (p.tier === "safe" || (mode === "safeLean" && p.tier === "leaningSafe")) {
-            consider(p.team.name, "s16");
-          }
+          if (p.tier === "safe") consider(p.team.name, "s16", "s16_safe");
+          else if (mode === "safeLean" && p.tier === "leaningSafe") consider(p.team.name, "s16", "s16_leaningSafe");
         });
       }
       const e8 = computeRegionE8Safe(ri);
       if (e8) {
         anyRegionReady = true;
-        e8.forEach(h => { if (h.safe) consider(h.team.name, "e8"); });
+        e8.forEach(h => { if (h.safe) consider(h.team.name, "e8", "e8"); });
       }
       const chaos = computeRegionChaosRisk(ri);
       if (chaos) {
         anyRegionReady = true;
-        if (chaos.tier === "low") consider(chaos.topTeam.name, "ff");
+        if (chaos.tier === "low") consider(chaos.topTeam.name, "ff", "ff");
       }
       const r64 = computeRegionR64Safe(ri);
       if (r64) {
@@ -5152,7 +5378,7 @@
         // these slots (see computeRegionR64Safe/the live HTML render) --
         // only the auto-lock forcing is disabled.
         r64.forEach(slot => {
-          if (slot.safe && !slot.reversal) consider(slot.team.name, "r32");
+          if (slot.safe && !slot.reversal) consider(slot.team.name, "r32", "r32");
         });
       }
 
@@ -5160,8 +5386,11 @@
       // against OTHER teams' picks (picksConflict, inside addForcedPick)
       // always see the strongest claims already in place.
       Object.keys(candidates)
-        .sort((a, b) => STAGE_STRENGTH[candidates[b]] - STAGE_STRENGTH[candidates[a]])
-        .forEach(teamName => addForcedPick(ri, teamName, candidates[teamName], reversalDerivedNames.has(teamName)));
+        .sort((a, b) => STAGE_STRENGTH[candidates[b].stage] - STAGE_STRENGTH[candidates[a].stage])
+        .forEach(teamName => {
+          const c = candidates[teamName];
+          addForcedPick(ri, teamName, c.stage, reversalDerivedNames.has(teamName), LOCK_TIER_PRECISION[c.tierKey]);
+        });
     }
     const nLocked = forcedPicks.length; // final distinct picks -- one per team, at its strongest qualifying stage
     const nReversal = forcedPicks.filter(p => p.reversalDerived).length;
@@ -5991,9 +6220,9 @@
     if (!allRegionsComplete()) { fcMsg("Fill in all four regions (name, AdjOE, AdjDE, RS" + (bracketFormat === "76" ? ", and the opening-round games" : "") + ") before estimating."); return; }
     recomputeAutoPassByName();
     recomputeGroupFilterRanks();
-    const eligible = championProfileRows().filter(r => r.score === 16).length;
+    const eligible = championProfileRows().filter(r => r.score === 18).length;
     if (eligible === 0) {
-      fcMsg("No team in this bracket currently clears the full 16-check champion profile (check the 4 manual research boxes above for at least your realistic title contenders) &mdash; every trial will fail until at least one team can pass, so this will read zero no matter how many trials run. Running anyway will confirm that; fix the checkboxes above first if that's not what you expect.");
+      fcMsg("No team in this bracket currently clears the full 18-check champion profile (check the 4 manual research boxes above for at least your realistic title contenders) &mdash; every trial will fail until at least one team can pass, so this will read zero no matter how many trials run. Running anyway will confirm that; fix the checkboxes above first if that's not what you expect.");
     } else {
       fcMsg("");
     }
@@ -6338,6 +6567,8 @@
     // browser's region headers do -- refreshed here rather than pushed live
     // on every keystroke.
     regionReachBtns.forEach(b => { b.textContent = regionNames[Number(b.dataset.region)]; });
+
+    renderRegionsGlance();
 
     const chaosWrap = document.getElementById("regionChaosWrap");
     if (chaosWrap) chaosWrap.innerHTML = chaosRiskHtml(computeRegionChaosRisk(regionReachSelected));
