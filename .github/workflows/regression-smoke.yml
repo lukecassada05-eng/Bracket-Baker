@@ -1,0 +1,39 @@
+name: Regression smoke test
+
+# Fast end-to-end UI regression test, same trigger pattern as
+# tbc-check.yml (runs on every push/PR that touches the simulator,
+# finishes in well under a couple minutes). tbc-check.yml guards every
+# check's true-by-construction property; this guards that the page's
+# actual UI flows still work: a standard batch run, the champion-check
+# fragility table (Phase thirty-six), and -- most importantly -- the
+# exact rejection-free bracket sampler's champion-purity invariant. That
+# invariant (every bracket generated under a champion-conditioning stack
+# must have a champion that's actually eligible) silently broke once
+# already (Phase thirty-four shipped it broken at 86% purity; Phase
+# thirty-five fixed it) with no automated test catching it -- this
+# workflow exists so that can't happen silently again.
+
+on:
+  push:
+    paths:
+      - "docs/simulator.html"
+      - "docs/index.html"
+      - "ci/regression_smoke_test.mjs"
+  pull_request:
+    paths:
+      - "docs/simulator.html"
+      - "docs/index.html"
+      - "ci/regression_smoke_test.mjs"
+  workflow_dispatch: {}
+
+jobs:
+  regression-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ci/regression_smoke_test.mjs docs/simulator.html

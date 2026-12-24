@@ -22,17 +22,34 @@ name: Check-group stacking test
 # -- this workflow does not regenerate it. If the sweep is re-run and its
 # candidate scoring changes, candidate_groups.json should be regenerated too
 # (see Phase notes in ci/check_filter_sweep.mjs).
+#
+# Phase thirty addition: the `models` input lets this same three-stack test
+# run for more than one win-probability model in a single pass (e.g.
+# "golden,golden_v2"), sharing the model-independent fair-coin universe
+# measurement across all of them -- see ci/check_group_test.mjs's header.
+#
+# Phase thirty-one addition: golden trials are now scored ONLINE (same idea
+# as fair-coin trials already were), removing the typed-array retention that
+# previously capped golden_trials_per_season well below what a GitHub-hosted
+# runner's 6-hour job ceiling would otherwise allow -- see that input's own
+# description for the real numbers this unlocks, and what it still can't
+# reach (OLD+ALL's ~0.1% keep rate makes 1,000 survivors/season impractical
+# regardless of memory, since it's purely a wall-clock problem at that point).
 on:
   workflow_dispatch:
     inputs:
       golden_trials_per_season:
-        description: "Golden-model Monte Carlo trials per season (23 seasons total), for the discard-only accuracy proxy. Default validated to run in ~4 min and ~4GB RAM; going much higher risks OOM on a standard runner -- the golden bank is still retained in full for re-filtering by all 3 stacks (see ci/check_group_test.mjs's memory note)."
+        description: "Golden-model Monte Carlo trials per season (23 seasons total), for the discard-only accuracy proxy. Scored ONLINE now (O(1) memory per model, not retained -- see ci/check_group_test.mjs's ONLINE GOLDEN SCORING note), so this is bounded by wall-clock time, not RAM, same as fair_coin_trials_per_season. REALITY CHECK before raising this a lot: a GitHub-hosted runner job is hard-capped at 6 hours and this cannot be extended (confirmed against GitHub's own docs) or resumed across runs. At this sandbox's measured throughput (~14-15 trials/sec/model), one 6-hour run fits roughly 290,000 total golden trials divided across however many `models` you pass -- about 12,500/season for one model, or ~6,250/season each for two. At that scale expect roughly 100-230 survivors/season for the OLD+POS+NEUTRAL stack (~1.7-1.8% keep rate) and only ~6-12/season for OLD+ALL (~0.1% keep rate, dominated by the 665 negative candidates) -- useful improvements over the ~36/season average this page has reported, but nowhere near 1,000/season: that would need ~55,000-59,000 trials/season/model for OLD+POS+NEUTRAL (4-5 runs' worth, not supported in one go) and over 1,000,000/season/model for OLD+ALL (not practical at any number of runs). Default kept modest since the weekly schedule below has no workflow_dispatch inputs and always falls through to these defaults."
         required: false
         default: "4000"
       fair_coin_trials_per_season:
         description: "Raw, unweighted 50/50-coin-flip trials per season, for the universe-minimization metric (no model, no retry). Scored online and never retained, so this is bounded by wall-clock time, not RAM -- safe to raise well beyond golden_trials_per_season. Default raised from 1,500 to 50,000/season (the validated 1,500/season run found only ~1 raw bracket out of 34,500 clearing the existing 402 checks at all, too thin to estimate that base rate precisely; ~50,000/season should land roughly 25-35 such survivors)."
         required: false
         default: "50000"
+      models:
+        description: "Comma-separated model ids to compare, each run through all 3 check stacks (Phase thirty). The golden-trial accuracy bank is built separately per model (roughly linear in model count); the fair-coin universe-minimization measurement is model-independent and is NOT duplicated. Default stays 'golden' alone for the weekly schedule below; pass 'golden,golden_v2' to compare Golden against the Round-of-64/32-swapped experimental model from Model_Comparison_and_Proposed_Routing.pdf Section 6."
+        required: false
+        default: "golden"
   schedule:
     - cron: "41 11 * * 3" # Wednesdays, off the hour (see create_trigger's own jitter guidance)
 
@@ -42,7 +59,11 @@ permissions:
 jobs:
   group-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    # 360 = 6 hours, the hard per-job ceiling GitHub enforces on hosted
+    # runners (confirmed against GitHub's own docs; not extendable even via
+    # a higher timeout-minutes or a support ticket). Raised from 300 so a
+    # high-trial-count run gets the full ceiling, not 40 minutes less of it.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +85,8 @@ jobs:
             check_group_test_results.json \
             check_group_test_report.pdf \
             docs/simulator.html \
-            ci/candidate_groups.json
+            ci/candidate_groups.json \
+            "${{ github.event.inputs.models || 'golden' }}"
 
       - name: Upload results as a workflow artifact
         if: always()
@@ -83,7 +105,15 @@ jobs:
           [ -f check_group_test_results.json ] && cp check_group_test_results.json docs/output/check_group_test_results.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/output/check_group_test_report.pdf docs/output/check_group_test_results.json
+          # Guard each add individually -- if the run step above failed (crash,
+          # OOM, timeout) neither output file exists, and an unconditional
+          # `git add` on a missing pathspec fails with exit 128, masking the
+          # real failure under a confusing second error. This step runs under
+          # if: always() specifically so a failed run still gets *this* step's
+          # own error surfaced cleanly instead.
+          for f in docs/output/check_group_test_report.pdf docs/output/check_group_test_results.json; do
+            [ -f "$f" ] && git add "$f"
+          done
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
