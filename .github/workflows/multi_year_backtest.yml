@@ -1,0 +1,74 @@
+name: Multi-year, multi-stack backtest + PDF
+
+# "Phase thirty-eight". Explicit request, verbatim: "after you fix the
+# simulator make me a workflow for github I want it to run this analyze
+# and bracket making method for 2015-2026 3 times with each stack of
+# checks once 1000 times each, so 1000 3(for each check) times a year
+# form 2015-2026, format the pdf it makes one column for each check stack
+# used, I want to know the accuracy for each year, the round by round
+# accuracy, the highest score, and the estimated number possiblities in
+# round from sweet 16 to final 4, also the overall total accuracy."
+#
+# One matrix job PER SEASON (2015-2026, 2020 excluded -- no tournament
+# that year), same "slowest single year, not the sum of all of them"
+# parallelization backtest.yml already uses. Each job runs all 3 check
+# stacks for its one year: Analyze once per stack (confirmed: "the
+# analyze should be run once per year and stack so 3 times a year"), then
+# the exact rejection-free sampler for 1,000 brackets (OLD, + Positive &
+# Neutral) or 50 brackets (+ ALL qualifying -- explicit, measured
+# exception: this stack's own checks are the bottleneck, averaging ~20s/
+# bracket even with the exact sampler, so 1,000/year here alone would be
+# ~5.5 hours and would not fit safely in one job; 50 keeps each year's job
+# to roughly an hour total across all 3 stacks -- see ci/multi_year_backtest.mjs
+# for the measured numbers behind this).
+#
+# A final job downloads every year's result and builds one PDF with one
+# column per check stack, per the explicit formatting request.
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180 # measured ~70-90 min/year across all 3 stacks; generous margin under GitHub's 360-min hard cap
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --out=ci/output/results_${{ matrix.year }}.json docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}
+          path: ci/output/results_${{ matrix.year }}.json
+          if-no-files-found: ignore
+
+  build-pdf:
+    needs: backtest
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci-artifacts
+          pattern: results-*
+      - run: node ci/build_multi_year_pdf.mjs ci-artifacts multi_year_backtest_report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-year-backtest-report
+          path: multi_year_backtest_report.pdf
