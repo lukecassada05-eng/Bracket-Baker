@@ -622,6 +622,7 @@
         <li><strong>Phase thirty-five, 2026, bug caught live by the user immediately after Phase thirty-four shipped: a real 1,000-bracket run under "+ Positive &amp; Neutral" came back with only 86% Michigan champions (Duke, Arizona, Connecticut, and six others splitting the other 14%), even though Michigan was the only champion-eligible team under that stack -- the user also asked for a loading bar on Analyze and a full review of the feature.</strong> Root cause: the first shipped version of <code>sampleOneExactBracket()</code> retried the semifinal/championship draw up to <code>MAX_PROFILE_RETRIES</code> times and, if the champion still hadn't landed on an eligible team, kept that LAST failing draw anyway -- the same graceful-degrade convention <code>simulateFilteredBracket()</code> already uses elsewhere on this page, but wrong specifically here: the whole premise of champion-conditioning is that the real champion MUST be a member of the eligible set, so a non-eligible champion isn't a rare case to tolerate, it's a failed draw. <strong>Fix:</strong> a national-round miss that survives a small inner retry budget (25 tries) now falls through to the OUTER attempt loop (raised from 200 to 400 attempts), which redraws the whole chain -- a fresh champion-scenario mass draw included, giving a fresh semifinal matchup too, not just a fresh coin flip against the same one -- so <code>sampleOneExactBracket()</code> now either returns a fully passing bracket or <code>null</code> (one plain-random fallback trial), never a non-passing champion. Re-verified live: a fresh 1,000-bracket run came back <strong>100.0% Michigan</strong>, zero fallbacks, 108.4s (vs. 98.8s before the fix -- the extra attempts cost very little since each one is cheap). <strong>Loading bars:</strong> both Analyze and the new Generate button now show a real progress bar, not just status text. Analyze's is weighted, not a guess -- <code>buildCohortRegionTables()</code>/<code>buildFFRegionTables()</code> compute each of the (up to) 6 sub-searches' region-table-size product upfront (cheap, and exactly proportional to that search's real iteration count), <code>reverseStageSearch()</code>/<code>reverseStageSearchFF()</code> now report their own fractional progress through that specific call, and <code>runReverseStageAnalysis()</code> combines completed-call weight plus the in-flight call's own fraction over the total, so the bar moves smoothly across all six sub-searches instead of jumping stage to stage. Generate's bar is simpler and exact, not estimated: 10% for the (normally sub-second) precompute, then 90% tracking bracket count directly. Verified live: Analyze's bar climbed smoothly from 5% to 37% through the first 48 seconds of its dominant Sweet-16-stage baseline call and the full run still completed in 215.0s with 0 console errors and the same validated numbers (Final Four/Elite Eight/Sweet 16 baseline and Michigan-conditioned rates unchanged from Phase thirty-three); Generate's bar was confirmed visible and moving (10.7% at 0.6 seconds into a 1,000-bracket run). Also re-ran the existing regression smoke test and the OLD-stack fallback test -- both still pass, 0 console errors.</li>
         <li><strong>Phase thirty-six, 2026, explicit request: "yea test them, also with all these check what are the chances one of them will be broken with the next year bracket" -- followed by "ok add the new checks to the simulator as a shaky check, also flag the checks that are violatial for the breaking future brackets."</strong> Two changes. <strong>(1) Shipped the 3 strongest remaining backlog candidates as SHAKY</strong> (402 &rarr; 405 checks; 379 &rarr; 382 structural): <strong>Round-of-32 per-region AdjDE</strong> (cohort average ceiling 35.5), <strong>Round-of-32 cross-region SOS</strong> (ceiling 11.7917), and <strong>Elite-Eight cross-region AdjDE</strong> (ceiling 27.0) -- see the long comment above these functions (just above <code>regionStageOk()</code>) for the SHAKY convention this follows (same as Phase twenty-four). Live-tested together against the actual current (post-Phase-35) baseline, not a stale proxy: 200 trials/season &times; 23 real seasons, Golden model, full realism filter. Overall accuracy improved (+0.111pp, 60.846% &rarr; 60.958%), true by construction (0 violations, all 23 real seasons), non-vacuous, but NOT clean like the Phase-25 trio -- Sweet 16 dipped 0.427pp and Final Four dipped 0.098pp while Elite Eight gained 0.353pp and Championship gained 0.891pp, a genuine round-for-round trade. Individual incremental rejection against the 402-check baseline: R32 AdjDE 8.28%, R32 SOS 5.07%, E8 AdjDE 2.80%, combined (any-fails) 14.35% -- just under this project's own 15% non-redundant bar, with only modest mutual overlap (16.15% naive sum vs. 14.35% actual, so these three are mostly independent of each other). Shipped anyway by explicit user decision, exactly the Phase-24 reasoning: a true-by-construction check that narrows the realistic bracket universe has standalone value even when it trades one round's accuracy for another's. Reproducibility: <code>research/196_backlog3_live_test.mjs</code> (the live comparison), <code>research/test_harness_sim_backlog3.html</code> (the isolated test harness it drives). <strong>(2) Added a "champion-check fragility" table</strong> to the Champion Profile section, flagging which of the 19 numeric champion-profile/champion-path checks have little or no safety margin against a genuinely new, unseen future season. Every cutoff on this page is set as "the single worst value among all 23 real champions on file, plus a pad" -- which means 22 of the 23 seasons contribute nothing to where a cutoff sits, only the single most extreme one does, and a new 24th season has no guaranteed reason to fall inside the historical range. Computed via leave-one-season-out analysis on the real 23-season champion dataset (<code>research/196_loso_fragility.py</code>, built on <code>178_champ_values.json</code>): <strong>6 of the 19 checks ship with literally zero padding beyond the historical worst case</strong> (AdjDE rank, Momentum rank -- both the ceiling and the anti-chalk floor version, and 2 of the 5 champion-path counts), meaning the next real champion only has to tie the current most extreme case on file to break them outright -- two of those six already have two different seasons tied exactly at that boundary. Treating the 23 seasons as exchangeable gives a standard back-of-envelope estimate: roughly a 1-in-24 (4.2%) chance any single check becomes the new extreme in a given future season, which for a zero-margin check means breaking it, and roughly a 22% chance that at least one of the 6 zero-margin checks breaks in a given season (1 - (23/24)^6). Not hypothetical: this project's own Phase twenty-seven fix already found 7 real violations of this kind once a season-loading test-harness bug was corrected (2003 Syracuse and 2014 UConn both failed several champion-level checks by real margins before their cutoffs were loosened). The new table lists every check's cutoff, the real worst-of-23 value (team + season), the real second-worst value, and the resulting slack, sorted most-fragile first, with a FRAGILE badge on the 6 zero-slack checks and a THIN badge on the next tier (slack of 1-3 units).</li>
         <li><strong>Phase thirty-seven, 2026, explicit request: "could we work on getting the last bit of the simulator done? lets do the 64 round done, so after I finish it, will the analyze take a long time?"</strong> Two investigations, one fix shipped, one deliberately not. <strong>(1) Analyze's Round-of-32-stage number, investigated and NOT added.</strong> Measured directly rather than estimated: with today's 23 active R32-stage research candidates, every leaf's check-relevant values came out distinct (0 collapsing possible on the pooled 32-team cohort, confirmed by actually building the reduced-key table and finding it exactly as large as the identity-keyed one), so an exact search needs the full 256<sup>4</sup> = 4,294,967,296 combinations with no shortcut. Timed on a real bounded slice of the actual check loop: roughly <strong>10 hours</strong> for the unconditioned baseline, consistent with the 80-minute figure already documented for a champion-conditioned run (which only shrinks one of the four region tables). Explicit user decision after being shown these numbers: leave Analyze exactly as it is (Final Four / Elite Eight / Sweet 16 only, all three exact) rather than add a fourth number that is either a many-hour wait or a Monte Carlo estimate on a page whose whole premise is "exact, not sampled." <strong>(2) The exact-sampler scope gap flagged at Phase thirty-four ship time, closed.</strong> That gap turned out broader on inspection than just "Round-of-64/R32-stage checks": the per-stage drivers (<code>ffStageNonPathChecksOk</code>/<code>e8StageCheckOk</code>/<code>s16StageCheckOk</code>) were each a hand-picked subset of what <code>regionStageOk()</code> -- the real gate every other generation path runs -- actually requires. Also missing: the Round-of-64-level built-ins (upset envelope, 3 seed-survival floors), the R32-level built-ins (group/interactions/AdjTempoZ/AdjDEZ/AdjTempoPerRegion/AdjDEPerRegion/CrossRegionSOS), any active R32-stage AND BRACKET-stage research candidates, the whole-bracket cross-cutting aggregates (combined-229, trajectory delta, path-strength ceiling, chalk total/spread), and one E8-stage built-in <code>e8StageCheckOk()</code> itself never carried (<code>passesE8CrossRegionAdjDE</code>). Fixed by calling <code>regionStageOk()</code> directly inside <code>sampleOneExactBracket()</code> right after each candidate region draw is assembled, rather than patching each stage driver to individually match it -- the same authoritative function every other path already trusts, so this can never again silently diverge from it. A miss here redraws from the top via the existing outer attempt loop, exactly like an E8/S16-stage miss already did; the existing fallback-to-one-random-trial behavior is unchanged for the rare case the budget is exhausted. On-page copy (the Generate-exact section note and its results footer) and the Phase thirty-four scope-gap code comment updated to match. Verified: <code>node --check</code> on the extracted script, and a live Playwright pass confirming the existing exact-generation flow (old_pos_neutral stack, 100 brackets) still runs clean with 0 console errors and unchanged champion purity.</li>
+        <li><strong>Phase thirty-nine, 2026, explicit request (follow-up to the multi-year/multi-stack backtest workflow): "could you estimate the number of possible bracket combinations ... for each year after each check stack. or will this add too much in the workflow."</strong> Added for free: <code>reverseStageSearch()</code> and <code>reverseStageSearchFF()</code> (the Final Four/Elite Eight/Sweet 16 searches behind Analyze) already walk every candidate combination in their stage's search space to compute a probability-weighted pass rate (<code>passMass</code>/<code>totalMass</code>); they now also count the literal number of combinations visited and how many of them clear the active check stack (<code>passCount</code>/<code>totalCount</code>) &mdash; one more integer increment per iteration of a loop that was already running, no new search, no extra wall time. Surfaced on the Analyze results table as, e.g., "72.9% (4,341 / 26,364 combinations)" for both the baseline and champion-conditioned numbers. This answers the "will this add too much to the workflow" half of the request directly: no, since the CI driver already runs Analyze once per year/stack, these counts come along in the same call for free. Deliberately per-stage, not one whole-bracket total &mdash; a true whole-bracket count would need the same Round-of-32-stage search Phase thirty-seven already measured at ~10 hours unconditioned with no shortcut, which is exactly why Analyze still only reports Sweet 16/Elite Eight/Final Four. Verified: <code>node --check</code> on the extracted script, the existing CI regression smoke test still passes all 10 checks unchanged, and a live Playwright read of the rendered Analyze table confirmed real combination counts at genuinely bracket-scale sizes (hundreds of millions at the Sweet 16 stage).</li>
 
       </ul>
     </details>
@@ -7782,6 +7783,19 @@
     const candList = stack ? stack.regionCandidates.filter(c => c.stage === candGroupStage) : [];
     const regionTables = buildCohortRegionTables(cohortField, conditionRegion, conditionTeam);
     let passMass = 0, totalMass = 0;
+    // "Phase thirty-nine" addition, explicit request: "could you estimate
+    // the number of possible bracket combinations ... for each year after
+    // each check stack". passMass/totalMass above are PROBABILITY mass
+    // (products of per-game win probabilities), not literal counts -- the
+    // rate they produce is a real probability, not "X out of Y surviving."
+    // passCount/totalCount track the same loop's literal iteration counts
+    // instead: totalCount is the exact size of this stage's combinatorial
+    // search space (the same number the progress-bar weight function
+    // above already computes and discards), and passCount is exactly how
+    // many of those combinations this stack's checks let through. Free to
+    // add -- same loop, one more integer increment each iteration, no
+    // extra search or wall time.
+    let passCount = 0, totalCount = 0;
     let sliceStart = performance.now();
     const n0 = regionTables[0].length;
     for (let i0 = 0; i0 < n0; i0++) {
@@ -7789,6 +7803,7 @@
       for (const c1 of regionTables[1]) for (const c2 of regionTables[2]) for (const c3 of regionTables[3]) {
         const mass = c0.prob * c1.prob * c2.prob * c3.prob;
         totalMass += mass;
+        totalCount++;
         const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
         const regionOutLike = [{ [cohortField]: c0.teams }, { [cohortField]: c1.teams }, { [cohortField]: c2.teams }, { [cohortField]: c3.teams }];
         if (!checkFn(cohort, regionOutLike)) continue;
@@ -7797,6 +7812,7 @@
           if (!candGroupTrialPassesGroup(candList, cohorts)) continue;
         }
         passMass += mass;
+        passCount++;
       }
       if (performance.now() - sliceStart > 40) {
         if (onCallProgress) onCallProgress((i0 + 1) / n0);
@@ -7805,7 +7821,7 @@
       }
     }
     if (onCallProgress) onCallProgress(1);
-    return { passMass, totalMass, rate: totalMass ? passMass / totalMass : null };
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null };
   }
 
   // Final Four is its own driver: passesFFPathCheck depends on the SPECIFIC
@@ -7836,6 +7852,10 @@
     const candList = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
     const regionTables = buildFFRegionTables(conditionRegion, conditionTeam);
     let passMass = 0, totalMass = 0;
+    // "Phase thirty-nine": see the matching comment in reverseStageSearch()
+    // above -- same free addition, raw combinatorial counts alongside the
+    // existing probability mass.
+    let passCount = 0, totalCount = 0;
     let sliceStart = performance.now();
     const n0 = regionTables[0].length;
     for (let i0 = 0; i0 < n0; i0++) {
@@ -7843,10 +7863,12 @@
       for (const c1 of regionTables[1]) for (const c2 of regionTables[2]) for (const c3 of regionTables[3]) {
         const mass = c0.totalProb * c1.totalProb * c2.totalProb * c3.totalProb;
         totalMass += mass;
+        totalCount++;
         const ffTeams = [c0.team, c1.team, c2.team, c3.team];
         if (!ffStageNonPathChecksOk(ffTeams)) continue;
         if (candList.length && !candGroupTrialPassesGroup(candList, { FF: ffTeams })) continue;
         passMass += c0.pathPassProb * c1.pathPassProb * c2.pathPassProb * c3.pathPassProb;
+        passCount++;
       }
       if (performance.now() - sliceStart > 40) {
         if (onCallProgress) onCallProgress((i0 + 1) / n0);
@@ -7855,7 +7877,7 @@
       }
     }
     if (onCallProgress) onCallProgress(1);
-    return { passMass, totalMass, rate: totalMass ? passMass / totalMass : null };
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null };
   }
 
   // Progress bar for Analyze: weights each of the (up to) 6 sub-searches --
@@ -7900,7 +7922,7 @@
       });
       if (!results[call.spec.key]) results[call.spec.key] = { baseline: null, perScenario: [] };
       if (call.cr === null) results[call.spec.key].baseline = r;
-      else results[call.spec.key].perScenario.push({ team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate });
+      else results[call.spec.key].perScenario.push({ team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate, passCount: r.passCount, totalCount: r.totalCount });
       completedWeight += call.weight;
     }
     if (onProgress) onProgress("Done.", 1);
@@ -7910,7 +7932,13 @@
       if (scenarios.length) {
         const aggPass = res.perScenario.reduce((s, r) => s + r.passMass, 0);
         const aggTotal = res.perScenario.reduce((s, r) => s + r.totalMass, 0);
-        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, perScenario: res.perScenario };
+        // "Phase thirty-nine": same disjoint-scenario summing the mass
+        // aggregation above already does (each scenario conditions on a
+        // different, mutually exclusive champion) -- the literal
+        // combination counts add up the same way.
+        const aggPassCount = res.perScenario.reduce((s, r) => s + r.passCount, 0);
+        const aggTotalCount = res.perScenario.reduce((s, r) => s + r.totalCount, 0);
+        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, passCount: aggPassCount, totalCount: aggTotalCount, perScenario: res.perScenario };
       }
       out.stages[spec.key] = { label: spec.label, baseline: res.baseline, conditioned };
     }
@@ -7929,10 +7957,19 @@
         result.scenarios.map(s => escapeHtml(s.name) + ' (region ' + (s.region + 1) + ')').join(', ') +
         '. Each conditioned number below forces that team to win every game in its own region (the same rule for 1, 2, or more eligible teams); summed scenario mass is a free correctness check against each team\'s own known champion-marginal probability.</div>';
     }
+    // "Phase thirty-nine" explicit request: "could you estimate the number
+    // of possible bracket combinations ... after each check stack" --
+    // passCount/totalCount (added alongside the existing probability mass
+    // in reverseStageSearch()/reverseStageSearchFF()) are the literal size
+    // of this stage's combinatorial search space and how many of those
+    // combinations this stack's checks actually let through -- free,
+    // since the same search already walks every one of them.
+    const cnt = (p, t) => (p == null || t == null) ? '' : ' <span class="fine-print">(' + fmtInt(p) + ' / ' + fmtInt(t) + ' combinations)</span>';
     html += '<table class="mc-table"><thead><tr><th>Stage</th><th>Baseline (unconditioned)</th><th>Champion-conditioned</th></tr></thead><tbody>';
     for (const key of ['ff', 'e8', 's16']) {
       const s = result.stages[key];
-      html += '<tr><td>' + escapeHtml(s.label) + '</td><td>' + pct(s.baseline.rate) + '</td><td>' + (s.conditioned ? pct(s.conditioned.rate) : 'n/a') + '</td></tr>';
+      html += '<tr><td>' + escapeHtml(s.label) + '</td><td>' + pct(s.baseline.rate) + cnt(s.baseline.passCount, s.baseline.totalCount) + '</td><td>' +
+        (s.conditioned ? pct(s.conditioned.rate) + cnt(s.conditioned.passCount, s.conditioned.totalCount) : 'n/a') + '</td></tr>';
     }
     html += '</tbody></table>';
     if (result.scenarios.length) {
