@@ -151,11 +151,23 @@ function emptyResult(extra) {
     result.feasibilityText = (await page.textContent('#checkStackFeasibility').catch(() => '')) || '';
 
     // --- 1. Analyze -------------------------------------------------
+    // "Phase forty-one" fix, found from a real CI failure: a 2016/old_all
+    // run hit this wait's old 15-minute cap and died with "Timeout 900000ms
+    // exceeded" -- that cap was left over from before the Phase-thirty-eight
+    // revision gave this job its own full per-(year,stack) timeout budget;
+    // the exact-gen wait right below got widened to match (5 hours) but
+    // this one was missed. Not a CI fluke: timed live in this sandbox for
+    // the exact failing case (2016/old_all) and Analyze alone took 910.4s --
+    // already past the old 900s cap even here, so a slightly slower CI
+    // runner was always going to trip it. Matched to the same 5-hour
+    // constant as the exact-gen wait below for the same reason: this job
+    // now owns its own full timeout budget, so there's no shared pool to
+    // protect by keeping this tight.
     await page.click('#reverseAnalyzeBtn', { noWaitAfter: true });
     await page.waitForFunction(() => {
       const b = document.getElementById('reverseAnalyzeBtn');
       return b && !b.disabled;
-    }, null, { timeout: 15 * 60 * 1000 });
+    }, null, { timeout: 5 * 60 * 60 * 1000 });
     // NOTE: must be the FIRST <table> in document order specifically, not
     // `table:first-of-type` -- when champion-conditioned scenarios exist,
     // renderReverseAnalysisResults() appends a SECOND per-scenario detail
