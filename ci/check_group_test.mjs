@@ -41,15 +41,20 @@
 // 793 avg extra tries/trial for just 5 checks); nothing here is a
 // recommendation to actually ship any of these 1,400 candidates.
 //
-// MEMORY NOTE: an earlier version of this script kept every trial's full
-// ~121-team, 16-stat cohort breakdown in a per-trial JS object, for every
-// trial, for all 23 seasons, before building typed rank/z arrays at the
-// end. That grew Node's RSS by roughly 450MB/season in testing (projected
-// ~10GB+ by season 23 -- more than this sandbox's, and a default
-// ubuntu-latest GitHub Actions runner's, available RAM). Fixed for the
-// GOLDEN bank by building its typed rank/z/seed arrays INCREMENTALLY, one
-// season at a time, into pre-sized global buffers (the golden bank must
-// still be RETAINED, since all 3 stacks re-filter the same bank).
+// MEMORY NOTE (superseded by the ONLINE GOLDEN SCORING note further down,
+// kept here for history): an earlier version of this script kept every
+// trial's full ~121-team, 16-stat cohort breakdown in a per-trial JS object,
+// for every trial, for all 23 seasons, before building typed rank/z arrays
+// at the end. That grew Node's RSS by roughly 450MB/season in testing
+// (projected ~10GB+ by season 23). A later version fixed this for the
+// GOLDEN bank by building typed rank/z/seed arrays INCREMENTALLY into
+// pre-sized global buffers instead -- but that still RETAINED the whole
+// bank (needed, at the time, so all 3 stacks could re-filter the same
+// trials), which itself became the memory ceiling once the model-comparison
+// change (below) doubled the retained data and an expanded-trial-count
+// request pushed GOLDEN_TRIALS_PER_SEASON far higher. Golden trials are now
+// scored ONLINE instead, exactly like fair-coin trials already were -- see
+// the ONLINE GOLDEN SCORING note near the per-model accumulators below.
 //
 // FAIR-COIN trials don't need that retention at all -- they're only ever
 // used to produce a handful of running counts (how many pass the existing
@@ -63,7 +68,21 @@
 // it can be scaled up for a tighter universe-size estimate without the
 // quadratic-in-trial-count RAM growth the old typed-array approach had.
 //
-// Usage: node ci/check_group_test.mjs <goldenTrialsPerSeason> <fairCoinTrialsPerSeason> <outJson> <outPdf> [page.html] [groupsJson]
+// MODEL COMPARISON (Phase thirty): generalized to drive an arbitrary list of
+// models through the same three stacks in one run, instead of being hardcoded
+// to "golden" alone. The accuracy-measuring "golden bank" (confusingly named
+// after its original single-model use -- kept for backward compat with
+// existing result-JSON readers) is now built PER MODEL, each requiring its
+// own model-button click and its own typed rank/z/seed buffers. The
+// fair-coin universe-minimization measurement is NOT duplicated per model --
+// it's model-independent by construction (raw 50/50 coin flips, no
+// win-probability model involved at all), so it's generated exactly once
+// per season and shared across every model's stack results. This was built
+// specifically to answer "is there a real benefit to Golden v2's Round of
+// 64/32 swap" with a real multi-stack comparison, not just the single-model
+// baseline the original version of this script measured.
+//
+// Usage: node ci/check_group_test.mjs <goldenTrialsPerSeason> <fairCoinTrialsPerSeason> <outJson> <outPdf> [page.html] [groupsJson] [modelsCsv]
 import { chromium } from 'playwright';
 import fs from 'fs';
 import os from 'os';
@@ -88,6 +107,10 @@ const OUT_JSON = process.argv[4] || 'check_group_test_results.json';
 const OUT_PDF = process.argv[5] || 'check_group_test_report.pdf';
 const PAGE_PATH = process.argv[6] || path.join(__dirname, '..', 'docs', 'simulator.html');
 const GROUPS_PATH = process.argv[7] || path.join(__dirname, 'candidate_groups.json');
+// Default stays exactly "golden" for backward compatibility with every prior
+// invocation of this script (manual runs, the GitHub Actions workflow).
+// Pass e.g. "golden,golden_v2" to compare models in one run.
+const MODELS = (process.argv[8] || 'golden').split(',').map(s => s.trim()).filter(Boolean);
 
 const STATS = ['seed', 'adjem', 'elo', 'adjoe', 'adjde', 'rs', 'sos', 'momentum', 'adjtempo', 'luck',
   'volatility', 'volatility_pos', 'volatility_neg', 'quality_elo', 'clutch_elo', 'recent_quality_elo'];
@@ -162,7 +185,10 @@ const COHORT_EVAL_HELPERS = `
   const harnessPath = buildHarnessCopy(PAGE_PATH);
   await page.goto('file://' + path.resolve(harnessPath));
   await page.waitForSelector('#runBatchBtn');
-  await page.click('button[data-model="golden"]');
+  // Model buttons are now clicked per-model inside the season loop below
+  // (MODEL COMPARISON change) -- but the profile-filter checkbox is a
+  // separate, model-independent toggle (`filterChampionProfile`), so it's
+  // still checked exactly once here, before any model is even selected.
   // BUG FIX: every other CI script in this repo (check_filter_sweep.mjs,
   // per_season_backtest.mjs, custom_routing_backtest.mjs) checks this box
   // right after picking the model -- it gates `filterChampionProfile`
@@ -187,33 +213,43 @@ const COHORT_EVAL_HELPERS = `
   const GOLDEN_CHUNK = 200;
   const FAIRCOIN_CHUNK = 500;
 
-  // ---------------------------------------------------- pre-sized buffers
-  // Upper bound: GOLDEN_TRIALS_PER_SEASON may drop a few null-score trials,
-  // so golden* arrays are allocated at the upper bound and trimmed to the
-  // actual fill count (goldenCount) at the end. Fair-coin trials are scored
-  // online (see MEMORY NOTE above) and need no array allocation at all.
-  const goldenCap = GOLDEN_TRIALS_PER_SEASON * nSeasons;
-
-  function allocTyped(cap) {
-    const typedRank = {}, typedZ = {}, typedSeed = {};
-    STAGES.forEach(stage => {
-      const n = cap * STAGE_SIZES[stage] * NSTATS;
-      typedRank[stage] = new Float64Array(n).fill(NaN);
-      typedZ[stage] = new Float64Array(n).fill(NaN);
-    });
-    // seedcount/pooledAntiChalk candidates among the current 1,400 only
-    // target BRACKET, but every stage is covered here defensively in case
-    // a future candidate_groups.json adds one at another stage -- the
-    // extra Float64Arrays are tiny next to the rank/z buffers above.
-    STAGES.forEach(stage => {
-      typedSeed[stage] = new Float64Array(cap * STAGE_SIZES[stage]).fill(NaN);
-    });
-    return { typedRank, typedZ, typedSeed };
+  // ---------------------------------------------- per-model O(1) accumulators
+  //
+  // ONLINE GOLDEN SCORING (expanded-trial-count change): the original version
+  // of this script retained every golden trial's full rank/z/seed data in
+  // typed arrays, sized to GOLDEN_TRIALS_PER_SEASON * nSeasons, specifically
+  // so all 3 stacks could re-filter the exact same underlying bank after the
+  // fact. That's what the old MEMORY NOTE above describes, and it's what
+  // capped how high GOLDEN_TRIALS_PER_SEASON could safely go -- doubling the
+  // model count (for the Golden-vs-Golden-v2 comparison) already pushed this
+  // into an OOM kill in this sandbox at a modest 2,000/season. Explicit
+  // follow-up request: push toward 1,000 SURVIVING trials/season on the
+  // thinner stacks, which (see the trial-count math in this script's commit
+  // message / the chat that drove this change) needs tens of thousands to
+  // over a million raw trials/season depending on the stack -- completely
+  // incompatible with retaining every trial.
+  //
+  // Fix: apply the exact same online-scoring idea already used for fair-coin
+  // trials below (scoreFairCoinTrialOnline) to golden trials too, via the
+  // SAME candidatePassesDirect/trialPassesGroupDirect functions (they don't
+  // care whether a trial came from the golden model or a fair coin -- they
+  // just take cohorts + this season's rank/z Maps). Each golden trial is
+  // scored against all 3 (nested) stacks immediately upon generation, its
+  // correct/total counts folded into a few running Float64Array(6)
+  // accumulators per model per stack, and then the trial's own data is
+  // dropped. Nothing about an individual trial is ever retained, so
+  // GOLDEN_TRIALS_PER_SEASON's memory cost is now O(1) per model regardless
+  // of size -- bounded by wall-clock time only, exactly like fair-coin
+  // trials already were. See candidatePassesDirect/trialPassesGroupDirect
+  // and scoreGoldenTrialOnline below (defined after those direct evaluators,
+  // which this now depends on for golden trials too, not just fair-coin).
+  const modelAcc = {};
+  for (const modelId of MODELS) {
+    modelAcc[modelId] = {
+      count: 0, // total golden trials scored so far, this model
+      stacks: STACKS.map(() => ({ kept: 0, correct: new Float64Array(6), total: new Float64Array(6) })),
+    };
   }
-  const goldenTyped = allocTyped(goldenCap);
-  const goldenScoreCorrect = new Float64Array(goldenCap * 6);
-  const goldenScoreTotal = new Float64Array(goldenCap * 6);
-  let goldenCount = 0;
 
   // ---------------------------------------- fair-coin running counters
   // One set of counters shared across the whole run (not per-season) --
@@ -290,32 +326,25 @@ const COHORT_EVAL_HELPERS = `
     }
   }
 
-  // Fold one trial's minimal cohort data into the global typed arrays at
-  // global index `t`, using THIS season's rank/z maps (built from the
-  // season's full-field stats, not per-trial).
-  function foldCohortsIntoTyped(typed, t, cohorts, rankMapsSeason, zMapsSeason) {
-    STAGES.forEach(stage => {
-      const size = STAGE_SIZES[stage];
-      const cohort = cohorts[stage];
-      const rArr = typed.typedRank[stage], zArr = typed.typedZ[stage];
-      const base = t * size * NSTATS;
-      const n = Math.min(size, cohort.length);
-      for (let i = 0; i < n; i++) {
-        const name = cohort[i].name;
-        for (let s = 0; s < NSTATS; s++) {
-          const stat = STATS[s];
-          const rv = rankMapsSeason[stat].get(name);
-          const zv = zMapsSeason[stat].get(name);
-          if (rv != null) rArr[base + i * NSTATS + s] = rv;
-          if (zv != null) zArr[base + i * NSTATS + s] = zv;
-        }
-      }
-      if (typed.typedSeed[stage]) {
-        const sArr = typed.typedSeed[stage];
-        const sbase = t * size;
-        for (let i = 0; i < n; i++) sArr[sbase + i] = cohort[i].seed;
-      }
-    });
+  // Golden-trial counterpart to scoreFairCoinTrialOnline above -- same
+  // nested-stack short-circuit idea, but folding in a SCORE (correct/total
+  // per round) for every stack the trial survives, instead of just a
+  // pass/fail count. `scoreObj` is computeTrialScore()'s return value
+  // ({correct: number[6], total: number[6]}); cohorts/rankMapsSeason/
+  // zMapsSeason are the same shapes scoreFairCoinTrialOnline already uses.
+  function scoreGoldenTrialOnline(modelId, scoreObj, cohorts, rankMapsSeason, zMapsSeason) {
+    const acc = modelAcc[modelId];
+    acc.count++;
+    let failedAlready = false;
+    for (let i = 0; i < STACKS.length; i++) {
+      const candidates = STACKS[i].candidates;
+      const passes = failedAlready ? false
+        : (candidates.length === 0 ? true : trialPassesGroupDirect(candidates, cohorts, rankMapsSeason, zMapsSeason));
+      if (!passes) { failedAlready = true; continue; }
+      const st = acc.stacks[i];
+      st.kept++;
+      for (let r = 0; r < 6; r++) { st.correct[r] += scoreObj.correct[r]; st.total[r] += scoreObj.total[r]; }
+    }
   }
 
   for (const yearVal of years) {
@@ -340,30 +369,33 @@ const COHORT_EVAL_HELPERS = `
       zMapsSeason[stat] = zMap;
     });
 
-    let seasonGolden = 0, seasonFc = 0;
-    for (let done = 0; done < GOLDEN_TRIALS_PER_SEASON; done += GOLDEN_CHUNK) {
-      const n = Math.min(GOLDEN_CHUNK, GOLDEN_TRIALS_PER_SEASON - done);
-      const chunk = await page.evaluate(({ n, helpers }) => {
-        eval(helpers); // defines pickMini/cohortsFromSim
-        const h = window.__groupHarness;
-        const goldenProbFn = h.currentProbFn();
-        const out = [];
-        for (let i = 0; i < n; i++) {
-          const sim = h.simulateFilteredSim(goldenProbFn); // already passes the shipped 402
-          const record = h.buildTrialRecord(0, sim.regionOut, sim.ffTeams, sim.sf1Winner, sim.sf2Winner, sim.champion, null, null, goldenProbFn);
-          const score = h.computeTrialScore(record);
-          if (!score) continue;
-          out.push({ score, cohorts: cohortsFromSim(sim) });
+    let seasonFc = 0;
+    const seasonGoldenByModel = {};
+    for (const modelId of MODELS) {
+      await page.click(`button[data-model="${modelId}"]`);
+      let seasonGolden = 0;
+      for (let done = 0; done < GOLDEN_TRIALS_PER_SEASON; done += GOLDEN_CHUNK) {
+        const n = Math.min(GOLDEN_CHUNK, GOLDEN_TRIALS_PER_SEASON - done);
+        const chunk = await page.evaluate(({ n, helpers }) => {
+          eval(helpers); // defines pickMini/cohortsFromSim
+          const h = window.__groupHarness;
+          const goldenProbFn = h.currentProbFn();
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            const sim = h.simulateFilteredSim(goldenProbFn); // already passes the shipped 402
+            const record = h.buildTrialRecord(0, sim.regionOut, sim.ffTeams, sim.sf1Winner, sim.sf2Winner, sim.champion, null, null, goldenProbFn);
+            const score = h.computeTrialScore(record);
+            if (!score) continue;
+            out.push({ score, cohorts: cohortsFromSim(sim) });
+          }
+          return out;
+        }, { n, helpers: COHORT_EVAL_HELPERS });
+        for (const trial of chunk) {
+          scoreGoldenTrialOnline(modelId, trial.score, trial.cohorts, rankMapsSeason, zMapsSeason);
+          seasonGolden++;
         }
-        return out;
-      }, { n, helpers: COHORT_EVAL_HELPERS });
-      for (const trial of chunk) {
-        const t = goldenCount;
-        foldCohortsIntoTyped(goldenTyped, t, trial.cohorts, rankMapsSeason, zMapsSeason);
-        for (let r = 0; r < 6; r++) { goldenScoreCorrect[t * 6 + r] = trial.score.correct[r]; goldenScoreTotal[t * 6 + r] = trial.score.total[r]; }
-        goldenCount++;
-        seasonGolden++;
       }
+      seasonGoldenByModel[modelId] = seasonGolden;
     }
 
     for (let done = 0; done < FAIRCOIN_TRIALS_PER_SEASON; done += FAIRCOIN_CHUNK) {
@@ -386,101 +418,45 @@ const COHORT_EVAL_HELPERS = `
       }
     }
 
-    console.log(`season ${yearVal}: ${seasonGolden} golden trials, ${seasonFc} fair-coin trials (cumulative ${goldenCount}/${goldenCap} golden, ${fcCount} fair-coin, ${fcBaseSurvivors} existing-402 survivors so far)`);
-  }
-
-  // candidate -> single-trial boolean pass/fail (short-circuit AND caller)
-  function candidatePasses(c, typed, t) {
-    if (c.kind === 'single' || c.kind === 'pair' || c.kind === 'triple') {
-      const size = STAGE_SIZES[c.stage], stride = size * NSTATS;
-      const rArr = typed.typedRank[c.stage], zArr = typed.typedZ[c.stage];
-      const base = t * stride;
-      let sum = 0, cnt = 0;
-      if (c.kind === 'single') {
-        const arr = c.transform === 'rank' ? rArr : zArr;
-        for (let i = 0; i < size; i++) { const v = arr[base + i * NSTATS + c.si]; if (!isNaN(v)) { sum += v; cnt++; } }
-      } else if (c.kind === 'pair') {
-        if (c.op === 'product') {
-          for (let i = 0; i < size; i++) { const o = base + i * NSTATS; const x = rArr[o + c.a], y = rArr[o + c.b]; if (!isNaN(x) && !isNaN(y)) { sum += x * y; cnt++; } }
-        } else {
-          for (let i = 0; i < size; i++) { const o = base + i * NSTATS; const x = zArr[o + c.a], y = zArr[o + c.b]; if (!isNaN(x) && !isNaN(y)) { sum += x - y; cnt++; } }
-        }
-      } else {
-        for (let i = 0; i < size; i++) { const o = base + i * NSTATS; const x = rArr[o + c.a], y = rArr[o + c.b], z = rArr[o + c.c]; if (!isNaN(x) && !isNaN(y) && !isNaN(z)) { sum += x * y * z; cnt++; } }
-      }
-      const m = cnt ? sum / cnt : null;
-      return m == null ? true : (c.direction === 'ceiling' ? m <= c.cutoff : m >= c.cutoff);
-    }
-    if (c.kind === 'seedcount') {
-      const size = STAGE_SIZES[c.stage];
-      const sArr = typed.typedSeed[c.stage];
-      const base = t * size;
-      let count = 0;
-      for (let i = 0; i < size; i++) { if (sArr[base + i] === c.seed) count++; }
-      return c.direction === 'ceiling' ? count <= c.cutoff : count >= c.cutoff;
-    }
-    if (c.kind === 'pooledAntiChalk') {
-      let count = 0;
-      for (const stage of ANTI_CHALK_STAGES) {
-        const size = STAGE_SIZES[stage];
-        const sArr = typed.typedSeed[stage];
-        const base = t * size;
-        for (let i = 0; i < size; i++) { if (sArr[base + i] >= 10) count++; }
-      }
-      return count >= c.cutoff;
-    }
-    if (c.kind === 'path') {
-      // PATH candidates need the champion's walked-opponent list, which
-      // this script's lighter cohort extraction doesn't carry (see
-      // check_filter_sweep.mjs for the full path-reconstruction) -- treated
-      // as vacuously-true here rather than silently mis-scored. Only 8 of
-      // the 1,400 qualifying candidates are PATH-kind (all negative), so
-      // this undercounts their contribution slightly; flagged in the report.
-      return true;
-    }
-    return true;
-  }
-  function trialPassesGroup(candidates, typed, t) {
-    for (let i = 0; i < candidates.length; i++) {
-      if (!candidatePasses(candidates[i], typed, t)) return false;
-    }
-    return true;
+    const modelSummary = MODELS.map(m => `${m}: ${seasonGoldenByModel[m]} (cum ${modelAcc[m].count} generated, ${STACKS.map((s, i) => `${s.key}=${modelAcc[m].stacks[i].kept}`).join('/')} kept)`).join(', ');
+    console.log(`season ${yearVal}: golden [${modelSummary}], ${seasonFc} fair-coin trials (cumulative ${fcCount} fair-coin, ${fcBaseSurvivors} existing-402 survivors so far)`);
   }
 
   // ---------------------------------------------- score each stack: golden
+  //
+  // ONLINE GOLDEN SCORING change: the typed-array-based candidatePasses/
+  // trialPassesGroup pair (and the matching allocTyped/foldCohortsIntoTyped
+  // this script used to build) are gone -- golden trials are now scored
+  // immediately upon generation via scoreGoldenTrialOnline above, using the
+  // same candidatePassesDirect/trialPassesGroupDirect evaluators fair-coin
+  // trials already used. What's left here just reads the accumulated
+  // running totals out of modelAcc.
   function acc(c, tt) { return tt > 0 ? 100 * c / tt : null; }
 
-  const stackResults = STACKS.map((stack, stackIdx) => {
-    const filtCorrect = new Float64Array(6), filtTotal = new Float64Array(6);
-    let kept = 0;
-    for (let t = 0; t < goldenCount; t++) {
-      if (trialPassesGroup(stack.candidates, goldenTyped, t)) {
-        kept++;
-        for (let r = 0; r < 6; r++) { filtCorrect[r] += goldenScoreCorrect[t * 6 + r]; filtTotal[r] += goldenScoreTotal[t * 6 + r]; }
-      }
-    }
-    const roundAcc = ROUND_LABELS.map((l, i) => acc(filtCorrect[i], filtTotal[i]));
-    const totC = Array.from(filtCorrect).reduce((a, b) => a + b, 0), totT = Array.from(filtTotal).reduce((a, b) => a + b, 0);
-    const overall = acc(totC, totT);
-
-    // -------------------------------------------- universe minimization
-    //
-    // A raw, unweighted (fair-coin) bracket almost never survives the
-    // existing 402-check stack on its own -- seed/elo/rank-based structural
-    // checks are calibrated against realistic (favorite-leaning) outcomes,
-    // so a 50/50-coin bracket fails most of them at once. This makes the
-    // JOINT ("passes existing 402 AND this stack's additions") rate hard to
-    // pin down precisely even at a much larger sample -- reported below
-    // anyway, honestly, with its own thin-sample note when it applies.
-    //
-    // The number that's reliably measurable regardless of sample size, and
-    // that directly answers "how much do these added candidates alone
-    // shrink the space of possible brackets": each stack's ADDITIONAL
-    // candidates checked alone against the full raw universe, independent
-    // of whether the existing 402 also holds. Both numbers were accumulated
-    // ONLINE during the season loop above (scoreFairCoinTrialOnline) --
-    // nothing to recompute here, just read the running totals for this
-    // stack's index.
+  // -------------------------------------------- universe minimization
+  //
+  // MODEL COMPARISON change: this whole block moved OUTSIDE the per-model
+  // loop below, since it's entirely model-independent (fair-coin trials
+  // never call any win-probability model) -- computed exactly once here and
+  // shared by every model's stack results.
+  //
+  // A raw, unweighted (fair-coin) bracket almost never survives the
+  // existing 402-check stack on its own -- seed/elo/rank-based structural
+  // checks are calibrated against realistic (favorite-leaning) outcomes,
+  // so a 50/50-coin bracket fails most of them at once. This makes the
+  // JOINT ("passes existing 402 AND this stack's additions") rate hard to
+  // pin down precisely even at a much larger sample -- reported below
+  // anyway, honestly, with its own thin-sample note when it applies.
+  //
+  // The number that's reliably measurable regardless of sample size, and
+  // that directly answers "how much do these added candidates alone
+  // shrink the space of possible brackets": each stack's ADDITIONAL
+  // candidates checked alone against the full raw universe, independent
+  // of whether the existing 402 also holds. Both numbers were accumulated
+  // ONLINE during the season loop above (scoreFairCoinTrialOnline) --
+  // nothing to recompute here, just read the running totals for this
+  // stack's index.
+  const universeByStack = STACKS.map((stack, stackIdx) => {
     const fcAddedAlone = fcAddedAloneSurvivors[stackIdx];
     const fcJoint = fcJointSurvivors[stackIdx];
 
@@ -508,43 +484,64 @@ const COHORT_EVAL_HELPERS = `
 
     return {
       key: stack.key, label: stack.label, nCandidatesAdded: stack.candidates.length,
-      golden: {
-        bankSize: goldenCount, kept, keptPct: +(100 * kept / goldenCount).toFixed(3), roundAcc, overall,
-        note: kept < 100 ? `only ${kept} trials survived this stack's additions on top of the existing 402 -- accuracy figure has high sample-size variance; treat as directional, not precise` : null,
-      },
-      universe: {
-        fairCoinBankSize: fcCount,
-        passesExisting402: fcBaseSurvivors,
-        passesExisting402Pct: +(100 * fcBaseSurvivors / fcCount).toFixed(6),
-        addedCandidatesAloneSurvivors: fcAddedAlone,
-        addedCandidatesAloneSurvivalPct: +(100 * fcAddedAlone / fcCount).toFixed(6),
-        jointSurvivors: fcJoint,
-        jointSurvivalPctOfAllBrackets: +(100 * fcJoint / fcCount).toFixed(8),
-        jointSurvivalPctOfExisting402Survivors: fcBaseSurvivors ? +(100 * fcJoint / fcBaseSurvivors).toFixed(4) : null,
-        note: fcBaseSurvivors < 50 ? `existing-402 base-rate sample thin (n=${fcBaseSurvivors} of ${fcCount.toLocaleString()} raw trials) -- joint figures above are directional; addedCandidatesAlone* and the 2^63 estimate below are the more reliable numbers here` : null,
-        estimatedOf2to63: {
-          totalBrackets: TOTAL_BRACKETS,
-          estimatedSurvivalPct: pEstJoint * 100,
-          estimatedRemaining: estRemaining,
-          method: 'independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above',
-        },
+      fairCoinBankSize: fcCount,
+      passesExisting402: fcBaseSurvivors,
+      passesExisting402Pct: +(100 * fcBaseSurvivors / fcCount).toFixed(6),
+      addedCandidatesAloneSurvivors: fcAddedAlone,
+      addedCandidatesAloneSurvivalPct: +(100 * fcAddedAlone / fcCount).toFixed(6),
+      jointSurvivors: fcJoint,
+      jointSurvivalPctOfAllBrackets: +(100 * fcJoint / fcCount).toFixed(8),
+      jointSurvivalPctOfExisting402Survivors: fcBaseSurvivors ? +(100 * fcJoint / fcBaseSurvivors).toFixed(4) : null,
+      note: fcBaseSurvivors < 50 ? `existing-402 base-rate sample thin (n=${fcBaseSurvivors} of ${fcCount.toLocaleString()} raw trials) -- joint figures above are directional; addedCandidatesAlone* and the 2^63 estimate below are the more reliable numbers here` : null,
+      estimatedOf2to63: {
+        totalBrackets: TOTAL_BRACKETS,
+        estimatedSurvivalPct: pEstJoint * 100,
+        estimatedRemaining: estRemaining,
+        method: 'independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above',
       },
     };
   });
+
+  // Per-model, per-stack golden-bank accuracy -- the only part of this
+  // measurement that actually depends on which win-probability model ran.
+  // Everything here was already accumulated online during the season loop
+  // (scoreGoldenTrialOnline); this just reads modelAcc's running totals.
+  const byModel = {};
+  for (const modelId of MODELS) {
+    const acc_ = modelAcc[modelId];
+    byModel[modelId] = STACKS.map((stack, stackIdx) => {
+      const st = acc_.stacks[stackIdx];
+      const kept = st.kept;
+      const roundAcc = ROUND_LABELS.map((l, i) => acc(st.correct[i], st.total[i]));
+      const totC = Array.from(st.correct).reduce((a, b) => a + b, 0), totT = Array.from(st.total).reduce((a, b) => a + b, 0);
+      const overall = acc(totC, totT);
+      return {
+        key: stack.key, label: stack.label, nCandidatesAdded: stack.candidates.length,
+        bankSize: acc_.count, kept, keptPct: +(100 * kept / acc_.count).toFixed(3), roundAcc, overall,
+        note: kept < 100 ? `only ${kept} trials survived this stack's additions on top of the existing 402 -- accuracy figure has high sample-size variance; treat as directional, not precise` : null,
+      };
+    });
+  }
 
   const results = {
     generatedAt: new Date().toISOString(),
     goldenTrialsPerSeason: GOLDEN_TRIALS_PER_SEASON,
     fairCoinTrialsPerSeason: FAIRCOIN_TRIALS_PER_SEASON,
+    models: MODELS,
     groupCounts: groupsFile.counts,
     nonRedundantBar: groupsFile.nonRedundantBar,
-    stacks: stackResults,
+    universeByStack,
+    byModel,
     consoleErrors,
   };
   fs.writeFileSync(OUT_JSON, JSON.stringify(results, null, 1));
   console.log(`Wrote ${OUT_JSON}`);
 
   // ======================================================================= PDF
+  const MODEL_LABELS = { golden: 'Golden', golden_v2: 'Golden v2' };
+  const mlabel = (m) => MODEL_LABELS[m] || m;
+  const isComparison = MODELS.length > 1;
+
   const summaryHtml = `
     <p class="section-note">Three candidate groups, drawn from the check/filter sweep's full 10,177-candidate
     universe (<code>candidate_groups.json</code>), restricted to candidates that are non-vacuous, clear this page's
@@ -553,9 +550,14 @@ const COHORT_EVAL_HELPERS = `
     already-shipped re-derivations: <strong>${groupsFile.counts.positive} positive</strong> (overall accuracy delta
     &gt; 0), <strong>${groupsFile.counts.neutral_shaky} neutral</strong> (delta == 0, listed as shaky -- same meaning
     as this page's existing 9 SHAKY checks), <strong>${groupsFile.counts.negative} negative</strong> (delta &lt; 0).</p>
-    <p class="section-note">Golden-model accuracy below is a DISCARD-only proxy (one bank per season, already
-    passing the shipped 402 checks, re-filtered by each stack's additional candidates) -- see this file's header for
-    why a live-retry test at this scale is not attempted. Universe-minimization is measured directly:
+    <p class="section-note">${isComparison
+      ? `Model accuracy below is measured for ${MODELS.map(mlabel).join(' and ')}, each as a DISCARD-only proxy
+      (one independent bank per model per season, already passing the shipped 402 checks, re-filtered by each
+      stack's additional candidates)`
+      : `Golden-model accuracy below is a DISCARD-only proxy (one bank per season, already passing the shipped 402
+      checks, re-filtered by each stack's additional candidates)`} -- see this file's header for why a live-retry
+    test at this scale is not attempted. Universe-minimization is measured directly, ONCE, independent of model
+    (fair-coin trials call no win-probability model at all, so this number is identical for every model compared):
     ${FAIRCOIN_TRIALS_PER_SEASON.toLocaleString()} raw, unweighted 50/50-coin-flip brackets per season
     (${(FAIRCOIN_TRIALS_PER_SEASON * 23).toLocaleString()} total, no model, no retry). A raw coin-flip bracket almost
     never clears the existing 402-check stack on its own (favorite-leaning structural checks vs. a 50/50 model), so
@@ -565,18 +567,49 @@ const COHORT_EVAL_HELPERS = `
     shrink the space of possible brackets, independent of the existing-402 base rate.</p>
   `;
 
-  const stackRows = stackResults.map(s => `<tr>
-    <td>${esc(s.label)}</td><td>${s.nCandidatesAdded.toLocaleString()}</td>
-    <td>${s.golden.overall != null ? s.golden.overall.toFixed(2) + '%' : 'n/a'}${s.golden.note ? ' (thin: n=' + s.golden.kept + ')' : ''}</td>
-    <td>${s.golden.keptPct.toFixed(2)}% (n=${s.golden.kept.toLocaleString()})</td>
-    <td>${s.universe.addedCandidatesAloneSurvivalPct.toExponential(3)}%</td>
-    <td>${s.universe.jointSurvivors}/${s.universe.fairCoinBankSize}${s.universe.note ? ' (thin sample)' : ''}</td>
+  // One row per (stack, model) pair, grouped by stack -- plus, when exactly
+  // two models are compared, a Delta column (model 2 minus model 1).
+  const stackRows = universeByStack.map((u, stackIdx) => {
+    const perModelRows = MODELS.map((m, mi) => {
+      const s = byModel[m][stackIdx];
+      const cells = `
+        <td>${mi === 0 ? esc(u.label) : ''}</td>
+        <td>${mi === 0 ? u.nCandidatesAdded.toLocaleString() : ''}</td>
+        <td>${esc(mlabel(m))}</td>
+        <td>${s.overall != null ? s.overall.toFixed(2) + '%' : 'n/a'}${s.note ? ' (thin: n=' + s.kept + ')' : ''}</td>
+        <td>${s.keptPct.toFixed(2)}% (n=${s.kept.toLocaleString()})</td>
+      `;
+      return { html: `<tr>${cells}</tr>`, overall: s.overall };
+    });
+    let deltaRow = '';
+    if (isComparison && MODELS.length === 2) {
+      const [a, b] = perModelRows.map(r => r.overall);
+      const delta = (a != null && b != null) ? (b - a) : null;
+      deltaRow = `<tr><td></td><td></td><td><em>&Delta; (${esc(mlabel(MODELS[1]))} &minus; ${esc(mlabel(MODELS[0]))})</em></td>
+        <td colspan="2"><em>${delta != null ? (delta >= 0 ? '+' : '') + delta.toFixed(2) + 'pp' : 'n/a'}</em></td></tr>`;
+    }
+    return perModelRows.map(r => r.html).join('') + deltaRow;
+  }).join('');
+
+  const universeRows = universeByStack.map(u => `<tr>
+    <td>${esc(u.label)}</td>
+    <td>${u.addedCandidatesAloneSurvivalPct.toExponential(3)}%</td>
+    <td>${u.jointSurvivors}/${u.fairCoinBankSize}${u.note ? ' (thin sample)' : ''}</td>
   </tr>`).join('');
 
-  const roundRows = ROUND_LABELS.map((l, i) => `<tr>
-    <td>${esc(l)}</td>
-    ${stackResults.map(s => `<td>${s.golden.roundAcc[i] != null ? s.golden.roundAcc[i].toFixed(2) + '%' : 'n/a'}</td>`).join('')}
-  </tr>`).join('');
+  // Round-by-round table: one sub-table per stack, columns = models, so the
+  // comparison reads left-to-right at a glance without an overly wide table.
+  const roundTables = universeByStack.map((u, stackIdx) => {
+    const rows = ROUND_LABELS.map((l, i) => `<tr>
+      <td>${esc(l)}</td>
+      ${MODELS.map(m => {
+        const ra = byModel[m][stackIdx].roundAcc[i];
+        return `<td>${ra != null ? ra.toFixed(2) + '%' : 'n/a'}</td>`;
+      }).join('')}
+    </tr>`).join('');
+    return `<p class="section-note"><strong>${esc(u.label)}</strong></p>
+      <table><tr><th>Round</th>${MODELS.map(m => `<th>${esc(mlabel(m))}</th>`).join('')}</tr>${rows}</table>`;
+  }).join('');
 
   // Human-readable magnitude suffix for a huge estimated count, alongside
   // the precise scientific-notation figure (short scale: 10^9=billion,
@@ -588,10 +621,10 @@ const COHORT_EVAL_HELPERS = `
     return n.toFixed(2);
   }
 
-  const universeEstRows = stackResults.map(s => {
-    const e = s.universe.estimatedOf2to63;
+  const universeEstRows = universeByStack.map(u => {
+    const e = u.estimatedOf2to63;
     return `<tr>
-      <td>${esc(s.label)}</td>
+      <td>${esc(u.label)}</td>
       <td>${e.estimatedRemaining.toExponential(3)} (${magnitudeLabel(e.estimatedRemaining)})</td>
       <td>${e.estimatedSurvivalPct.toExponential(3)}%</td>
     </tr>`;
@@ -600,32 +633,34 @@ const COHORT_EVAL_HELPERS = `
   const universeEstHtml = `
     <p class="section-note">Explicit estimate: of the full raw bracket space (2<sup>63</sup> = 9,223,372,036,854,775,808
     possible brackets, no model, every game a coin flip), roughly how many are left standing after each stack of
-    checks. The true JOINT survival rate can't be measured directly at a feasible sample size here (see above --
-    direct sampling found 0-2 raw brackets out of ~34,500 clearing even the existing 402 alone). This estimate
-    instead multiplies the two separately-measured marginals -- <code>passesExisting402Pct</code> &times;
-    <code>addedCandidatesAloneSurvivalPct</code> -- as if they were independent. That's a modeling ASSUMPTION, not a
-    measured fact (many checks share underlying stats like seed and Elo, so the real joint is likely somewhat
-    different from this product), but it's the best feasible estimate when the true joint is unmeasurable. Treat
-    these as order-of-magnitude figures, not precise counts.</p>
+    checks. Model-independent, same as the universe-minimization numbers above. The true JOINT survival rate can't
+    be measured directly at a feasible sample size here (see above -- direct sampling found 0-2 raw brackets out of
+    ~34,500 clearing even the existing 402 alone). This estimate instead multiplies the two separately-measured
+    marginals -- <code>passesExisting402Pct</code> &times; <code>addedCandidatesAloneSurvivalPct</code> -- as if they
+    were independent. That's a modeling ASSUMPTION, not a measured fact (many checks share underlying stats like
+    seed and Elo, so the real joint is likely somewhat different from this product), but it's the best feasible
+    estimate when the true joint is unmeasurable. Treat these as order-of-magnitude figures, not precise counts.</p>
   `;
 
   await renderReportPdf({
-    title: 'Check-Group Stacking Test',
-    subtitle: `Golden model &middot; ${GOLDEN_TRIALS_PER_SEASON.toLocaleString()}/season golden, ${FAIRCOIN_TRIALS_PER_SEASON.toLocaleString()}/season fair-coin &middot; generated ${new Date().toISOString()}`,
+    title: isComparison ? `Check-Group Stacking Test: ${MODELS.map(mlabel).join(' vs. ')}` : 'Check-Group Stacking Test',
+    subtitle: `${MODELS.map(mlabel).join(' vs. ')} &middot; ${GOLDEN_TRIALS_PER_SEASON.toLocaleString()}/season golden, ${FAIRCOIN_TRIALS_PER_SEASON.toLocaleString()}/season fair-coin &middot; generated ${new Date().toISOString()}`,
     bodyHtml: `
       <h2>Summary</h2>${summaryHtml}
-      <h2>Overall results</h2>
-      <table><tr><th>Stack</th><th>+Candidates</th><th>Overall accuracy</th><th>Golden-bank kept %</th><th>Added-alone % of raw universe surviving</th><th>Joint survivors (existing 402 AND added)</th></tr>
+      <h2>Overall results by stack and model</h2>
+      <table><tr><th>Stack</th><th>+Candidates</th><th>Model</th><th>Overall accuracy</th><th>Bank kept %</th></tr>
       ${stackRows}</table>
+      <h2>Universe minimization (model-independent)</h2>
+      <table><tr><th>Stack</th><th>Added-alone % of raw universe surviving</th><th>Joint survivors (existing 402 AND added)</th></tr>
+      ${universeRows}</table>
       <h2>Estimated brackets remaining out of 2<sup>63</sup></h2>
       ${universeEstHtml}
       <table><tr><th>Stack</th><th>Estimated brackets remaining</th><th>Estimated % of 2<sup>63</sup> remaining</th></tr>
       ${universeEstRows}</table>
-      <h2>Round-by-round accuracy</h2>
-      <table><tr><th>Round</th>${stackResults.map(s => `<th>${esc(s.label)}</th>`).join('')}</tr>
-      ${roundRows}</table>
+      <h2>Round-by-round accuracy, by stack</h2>
+      ${roundTables}
     `,
-    footer: `Groups file: ${path.basename(GROUPS_PATH)}. PATH-kind candidates (8 of 1,400, all negative) are treated as vacuously-true in this script's lighter cohort extraction -- see file header. Console errors: ${consoleErrors.length}.`,
+    footer: `Groups file: ${path.basename(GROUPS_PATH)}. Models compared: ${MODELS.join(', ')}. PATH-kind candidates (8 of 1,400, all negative) are treated as vacuously-true in this script's lighter cohort extraction -- see file header. Console errors: ${consoleErrors.length}.`,
     outPath: OUT_PDF,
   });
   console.log(`Wrote ${OUT_PDF}`);
