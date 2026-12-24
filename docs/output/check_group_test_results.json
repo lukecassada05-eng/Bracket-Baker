@@ -1,7 +1,10 @@
 {
- "generatedAt": "2026-12-24T03:58:16.425Z",
- "goldenTrialsPerSeason": 8000,
- "fairCoinTrialsPerSeason": 500000,
+ "generatedAt": "2026-12-24T11:53:45.651Z",
+ "goldenTrialsPerSeason": 4000,
+ "fairCoinTrialsPerSeason": 50000,
+ "models": [
+  "golden"
+ ],
  "groupCounts": {
   "positive": 734,
   "neutral_shaky": 1,
@@ -11,118 +14,125 @@
   "structural_pct": 15,
   "champion_pct": 0.3
  },
- "stacks": [
+ "universeByStack": [
   {
    "key": "old",
    "label": "OLD (402 shipped checks only)",
    "nCandidatesAdded": 0,
-   "golden": {
-    "bankSize": 184000,
-    "kept": 184000,
-    "keptPct": 100,
-    "roundAcc": [
-     70.60232676630434,
-     58.116610054347824,
-     48.29110054347826,
-     37.84619565217391,
-     34.947826086956525,
-     38.12880434782609
-    ],
-    "overall": 60.87108350586612,
-    "note": null
-   },
-   "universe": {
-    "fairCoinBankSize": 11500000,
-    "passesExisting402": 99,
-    "passesExisting402Pct": 0.000861,
-    "addedCandidatesAloneSurvivors": 11500000,
-    "addedCandidatesAloneSurvivalPct": 100,
-    "jointSurvivors": 99,
-    "jointSurvivalPctOfAllBrackets": 0.00086087,
-    "jointSurvivalPctOfExisting402Survivors": 100,
-    "note": null,
-    "estimatedOf2to63": {
-     "totalBrackets": 9223372036854776000,
-     "estimatedSurvivalPct": 0.0008608695652173913,
-     "estimatedRemaining": 79401202752054.16,
-     "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
-    }
+   "fairCoinBankSize": 1150000,
+   "passesExisting402": 4,
+   "passesExisting402Pct": 0.000348,
+   "addedCandidatesAloneSurvivors": 1150000,
+   "addedCandidatesAloneSurvivalPct": 100,
+   "jointSurvivors": 4,
+   "jointSurvivalPctOfAllBrackets": 0.00034783,
+   "jointSurvivalPctOfExisting402Survivors": 100,
+   "note": "existing-402 base-rate sample thin (n=4 of 1,150,000 raw trials) -- joint figures above are directional; addedCandidatesAlone* and the 2^63 estimate below are the more reliable numbers here",
+   "estimatedOf2to63": {
+    "totalBrackets": 9223372036854776000,
+    "estimatedSurvivalPct": 0.00034782608695652176,
+    "estimatedRemaining": 32081294041234.004,
+    "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
    }
   },
   {
    "key": "old_pos_neutral",
    "label": "OLD + POSITIVE + NEUTRAL/SHAKY (402 + 735)",
    "nCandidatesAdded": 735,
-   "golden": {
-    "bankSize": 184000,
-    "kept": 3316,
-    "keptPct": 1.802,
-    "roundAcc": [
-     70.37752563329312,
-     60.439912545235224,
-     56.78528347406514,
-     55.18697225572979,
-     67.98854041013269,
-     94.48130277442702
-    ],
-    "overall": 65.46996764125835,
-    "note": null
-   },
-   "universe": {
-    "fairCoinBankSize": 11500000,
-    "passesExisting402": 99,
-    "passesExisting402Pct": 0.000861,
-    "addedCandidatesAloneSurvivors": 175658,
-    "addedCandidatesAloneSurvivalPct": 1.527461,
-    "jointSurvivors": 0,
-    "jointSurvivalPctOfAllBrackets": 0,
-    "jointSurvivalPctOfExisting402Survivors": 0,
-    "note": null,
-    "estimatedOf2to63": {
-     "totalBrackets": 9223372036854776000,
-     "estimatedSurvivalPct": 0.000013149445746691869,
-     "estimatedRemaining": 1212822302001.7676,
-     "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
-    }
+   "fairCoinBankSize": 1150000,
+   "passesExisting402": 4,
+   "passesExisting402Pct": 0.000348,
+   "addedCandidatesAloneSurvivors": 17743,
+   "addedCandidatesAloneSurvivalPct": 1.54287,
+   "jointSurvivors": 0,
+   "jointSurvivalPctOfAllBrackets": 0,
+   "jointSurvivalPctOfExisting402Survivors": 0,
+   "note": "existing-402 base-rate sample thin (n=4 of 1,150,000 raw trials) -- joint figures above are directional; addedCandidatesAlone* and the 2^63 estimate below are the more reliable numbers here",
+   "estimatedOf2to63": {
+    "totalBrackets": 9223372036854776000,
+    "estimatedSurvivalPct": 0.000005366502835538752,
+    "estimatedRemaining": 494972521890.0999,
+    "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
    }
   },
   {
    "key": "old_all",
    "label": "OLD + ALL qualifying (402 + 1,400, negative included)",
    "nCandidatesAdded": 1400,
-   "golden": {
-    "bankSize": 184000,
-    "kept": 176,
-    "keptPct": 0.096,
-    "roundAcc": [
-     66.42400568181819,
-     53.83522727272727,
-     46.80397727272727,
-     50.56818181818182,
-     65.9090909090909,
-     93.18181818181819
-    ],
-    "overall": 60.13708513708514,
-    "note": null
-   },
-   "universe": {
-    "fairCoinBankSize": 11500000,
-    "passesExisting402": 99,
-    "passesExisting402Pct": 0.000861,
-    "addedCandidatesAloneSurvivors": 74040,
-    "addedCandidatesAloneSurvivalPct": 0.643826,
-    "jointSurvivors": 0,
-    "jointSurvivalPctOfAllBrackets": 0,
-    "jointSurvivalPctOfExisting402Survivors": 0,
-    "note": null,
-    "estimatedOf2to63": {
-     "totalBrackets": 9223372036854776000,
-     "estimatedSurvivalPct": 0.000005542502835538752,
-     "estimatedRemaining": 511205656674.9643,
-     "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
-    }
+   "fairCoinBankSize": 1150000,
+   "passesExisting402": 4,
+   "passesExisting402Pct": 0.000348,
+   "addedCandidatesAloneSurvivors": 7526,
+   "addedCandidatesAloneSurvivalPct": 0.654435,
+   "jointSurvivors": 0,
+   "jointSurvivalPctOfAllBrackets": 0,
+   "jointSurvivalPctOfExisting402Survivors": 0,
+   "note": "existing-402 base-rate sample thin (n=4 of 1,150,000 raw trials) -- joint figures above are directional; addedCandidatesAlone* and the 2^63 estimate below are the more reliable numbers here",
+   "estimatedOf2to63": {
+    "totalBrackets": 9223372036854776000,
+    "estimatedSurvivalPct": 0.0000022762948960302457,
+    "estimatedRemaining": 209951146916.80618,
+    "method": "independence-assumption product of two separately-measured marginals (passesExisting402Pct x addedCandidatesAloneSurvivalPct) -- not a direct joint measurement; see note above"
    }
   }
  ],
+ "byModel": {
+  "golden": [
+   {
+    "key": "old",
+    "label": "OLD (402 shipped checks only)",
+    "nCandidatesAdded": 0,
+    "bankSize": 92000,
+    "kept": 92000,
+    "keptPct": 100,
+    "roundAcc": [
+     70.66854619565217,
+     58.119089673913045,
+     48.435597826086955,
+     38.021195652173915,
+     34.646195652173915,
+     38.14782608695652
+    ],
+    "overall": 60.925534851621805,
+    "note": null
+   },
+   {
+    "key": "old_pos_neutral",
+    "label": "OLD + POSITIVE + NEUTRAL/SHAKY (402 + 735)",
+    "nCandidatesAdded": 735,
+    "bankSize": 92000,
+    "kept": 1661,
+    "keptPct": 1.805,
+    "roundAcc": [
+     70.60881998795907,
+     60.14825406381698,
+     56.90096327513546,
+     55.38832028898254,
+     67.82059000602047,
+     94.09993979530404
+    ],
+    "overall": 65.52946685397016,
+    "note": null
+   },
+   {
+    "key": "old_all",
+    "label": "OLD + ALL qualifying (402 + 1,400, negative included)",
+    "nCandidatesAdded": 1400,
+    "bankSize": 92000,
+    "kept": 86,
+    "keptPct": 0.093,
+    "roundAcc": [
+     68.35029069767442,
+     53.56104651162791,
+     47.96511627906977,
+     51.16279069767442,
+     65.11627906976744,
+     95.34883720930233
+    ],
+    "overall": 61.24031007751938,
+    "note": "only 86 trials survived this stack's additions on top of the existing 402 -- accuracy figure has high sample-size variance; treat as directional, not precise"
+   }
+  ]
+ },
  "consoleErrors": []
 }
