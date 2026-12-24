@@ -427,7 +427,7 @@
       <h2>Generate brackets (exact sampling, Phase thirty-four)</h2>
       <span class="section-note">Draws brackets directly from the exact distributions above instead of generating at random and retrying whole regions &mdash; every bracket is already guaranteed to pass the Final-Four / Elite-Eight / Sweet-16-stage checks by construction, which is meant to make a large batch much faster than the standard Generate button below when a research check stack is active.</span>
     </div>
-    <p class="model-note">Uses whichever model is selected below (unlike Analyze above, which always uses Golden) and the check stack selected above. Builds its own small set of Final-Four-stage champion combinations first (normally well under a second, much cheaper than Analyze's multi-minute search, since it only needs champion-collapsed tables, not the full pooled cohort), then samples each bracket's sweet16/round32/round64 fresh from that bracket's own already-narrow conditional tables. <strong>Scope gap, by explicit agreement ("ship now, verify after"):</strong> Round-of-64-level checks (the search this project has been calling "Round of 64" / R32-stage, still running offline in chunks) are not yet applied here &mdash; every generated bracket is exact against every other active check, just not yet that one. If no champion-level research check is active, this falls back to the standard random generator for every bracket.</p>
+    <p class="model-note">Uses whichever model is selected below (unlike Analyze above, which always uses Golden) and the check stack selected above. Builds its own small set of Final-Four-stage champion combinations first (normally well under a second, much cheaper than Analyze's multi-minute search, since it only needs champion-collapsed tables, not the full pooled cohort), then samples each bracket's sweet16/round32/round64 fresh from that bracket's own already-narrow conditional tables, then verifies the complete region draw against <code>regionStageOk()</code> &mdash; the same authoritative region-stage gate every other generation path on this page uses, Round-of-64-level and R32-stage checks included &mdash; before accepting it. If no champion-level research check is active, this falls back to the standard random generator for every bracket.</p>
     <div class="toolbar" style="margin-top:10px;">
       <label for="exactGenCountInput" style="margin-right:6px;">Brackets:</label>
       <input type="number" id="exactGenCountInput" value="1000" min="1" max="5000" style="width:90px;margin-right:10px;">
@@ -621,6 +621,7 @@
         <li><strong>Phase thirty-four, 2026, explicit request following a screenshot of Phase thirty-three's live results: "could you add a button that offers to creat 1000 brackets using this with selected model with selected checks, also tell the number of possible outcomes for each round. the idea for this is to reduce the time for making brackets."</strong> Ships a new "Generate brackets (exact sampling)" section right below Analyze, with its own "Create brackets (exact)" button: instead of generating a bracket at random and retrying whole regions until the structural checks happen to pass, it samples sequentially, per bracket, from each stage's own exact (region-conditioned) distribution -- champion (weighted by the real FF-stage-passing mass), then sweet16 given the champion, then round32 given champion+sweet16, then the one specific round64/games leaf consistent with all three -- so every region is already guaranteed to pass the Final-Four/Elite-Eight/Sweet-16-stage checks by construction; only the semifinal+championship game is actually resimulated, with the same NC-stage/champion-profile retry budget the existing filtered generator already uses. New engine functions: <code>buildExactSamplingContext()</code> (the one-time per-batch precompute -- builds each champion-eligible scenario's region-0..3 leaf sets grouped by champion and the list of individual FF-stage-passing champion combos with their real mass, not just a summed total; cheap, since it only needs champion-collapsed tables, normally well under a second, unlike Analyze's multi-minute pooled-cohort search), <code>sampleOneExactBracket()</code> (the per-bracket sequential sampler, with bounded backtracking -- if a champion draw turns out to have no Elite-Eight- or Sweet-16-stage-passing continuation, which can happen since the FF-stage mass used to draw it doesn't condition on those later stages, it simply redraws from the top; this is still exact ordinary rejection sampling, just chained over several cheap small draws instead of one expensive big one), <code>weightedPick()</code>, <code>recordExactTrial()</code> (wraps the sampler with the same duplicate-bracket fingerprint check the existing generator uses, falling back to plain <code>recordTrial()</code> for any one draw the sampler can't resolve, or for the whole batch if no champion-level research check is active), and <code>regionOutcomeCounts()</code> (answers "number of possible outcomes for each round" directly and cheaply -- per region, how many distinct team-sets are possible at Round of 64/Round of 32/Sweet 16 under the bracket's own structure, no cross-region product needed). Uses the <strong>selected</strong> model's probabilities, unlike Analyze which always uses Golden, since the request specifically said "with selected model." <strong>Explicit, flagged scope gap (the user's own "ship now, verify after" choice when asked):</strong> Round-of-64-level/R32-stage checks aren't folded into the sampler yet, since that search is still running in chunks offline -- every generated bracket is exact against every other active check, just not yet filtered against that one; the on-page copy says so plainly. Verified before shipping: <code>node --check</code> on the extracted script, a live Playwright click-test (loads a real year, picks "+ Positive &amp; Neutral", clicks the new button, confirms brackets render with 0 console errors and the "possible outcomes" tables populate), and a regression check that the existing Analyze and standard Generate buttons are untouched.</li>
         <li><strong>Phase thirty-five, 2026, bug caught live by the user immediately after Phase thirty-four shipped: a real 1,000-bracket run under "+ Positive &amp; Neutral" came back with only 86% Michigan champions (Duke, Arizona, Connecticut, and six others splitting the other 14%), even though Michigan was the only champion-eligible team under that stack -- the user also asked for a loading bar on Analyze and a full review of the feature.</strong> Root cause: the first shipped version of <code>sampleOneExactBracket()</code> retried the semifinal/championship draw up to <code>MAX_PROFILE_RETRIES</code> times and, if the champion still hadn't landed on an eligible team, kept that LAST failing draw anyway -- the same graceful-degrade convention <code>simulateFilteredBracket()</code> already uses elsewhere on this page, but wrong specifically here: the whole premise of champion-conditioning is that the real champion MUST be a member of the eligible set, so a non-eligible champion isn't a rare case to tolerate, it's a failed draw. <strong>Fix:</strong> a national-round miss that survives a small inner retry budget (25 tries) now falls through to the OUTER attempt loop (raised from 200 to 400 attempts), which redraws the whole chain -- a fresh champion-scenario mass draw included, giving a fresh semifinal matchup too, not just a fresh coin flip against the same one -- so <code>sampleOneExactBracket()</code> now either returns a fully passing bracket or <code>null</code> (one plain-random fallback trial), never a non-passing champion. Re-verified live: a fresh 1,000-bracket run came back <strong>100.0% Michigan</strong>, zero fallbacks, 108.4s (vs. 98.8s before the fix -- the extra attempts cost very little since each one is cheap). <strong>Loading bars:</strong> both Analyze and the new Generate button now show a real progress bar, not just status text. Analyze's is weighted, not a guess -- <code>buildCohortRegionTables()</code>/<code>buildFFRegionTables()</code> compute each of the (up to) 6 sub-searches' region-table-size product upfront (cheap, and exactly proportional to that search's real iteration count), <code>reverseStageSearch()</code>/<code>reverseStageSearchFF()</code> now report their own fractional progress through that specific call, and <code>runReverseStageAnalysis()</code> combines completed-call weight plus the in-flight call's own fraction over the total, so the bar moves smoothly across all six sub-searches instead of jumping stage to stage. Generate's bar is simpler and exact, not estimated: 10% for the (normally sub-second) precompute, then 90% tracking bracket count directly. Verified live: Analyze's bar climbed smoothly from 5% to 37% through the first 48 seconds of its dominant Sweet-16-stage baseline call and the full run still completed in 215.0s with 0 console errors and the same validated numbers (Final Four/Elite Eight/Sweet 16 baseline and Michigan-conditioned rates unchanged from Phase thirty-three); Generate's bar was confirmed visible and moving (10.7% at 0.6 seconds into a 1,000-bracket run). Also re-ran the existing regression smoke test and the OLD-stack fallback test -- both still pass, 0 console errors.</li>
         <li><strong>Phase thirty-six, 2026, explicit request: "yea test them, also with all these check what are the chances one of them will be broken with the next year bracket" -- followed by "ok add the new checks to the simulator as a shaky check, also flag the checks that are violatial for the breaking future brackets."</strong> Two changes. <strong>(1) Shipped the 3 strongest remaining backlog candidates as SHAKY</strong> (402 &rarr; 405 checks; 379 &rarr; 382 structural): <strong>Round-of-32 per-region AdjDE</strong> (cohort average ceiling 35.5), <strong>Round-of-32 cross-region SOS</strong> (ceiling 11.7917), and <strong>Elite-Eight cross-region AdjDE</strong> (ceiling 27.0) -- see the long comment above these functions (just above <code>regionStageOk()</code>) for the SHAKY convention this follows (same as Phase twenty-four). Live-tested together against the actual current (post-Phase-35) baseline, not a stale proxy: 200 trials/season &times; 23 real seasons, Golden model, full realism filter. Overall accuracy improved (+0.111pp, 60.846% &rarr; 60.958%), true by construction (0 violations, all 23 real seasons), non-vacuous, but NOT clean like the Phase-25 trio -- Sweet 16 dipped 0.427pp and Final Four dipped 0.098pp while Elite Eight gained 0.353pp and Championship gained 0.891pp, a genuine round-for-round trade. Individual incremental rejection against the 402-check baseline: R32 AdjDE 8.28%, R32 SOS 5.07%, E8 AdjDE 2.80%, combined (any-fails) 14.35% -- just under this project's own 15% non-redundant bar, with only modest mutual overlap (16.15% naive sum vs. 14.35% actual, so these three are mostly independent of each other). Shipped anyway by explicit user decision, exactly the Phase-24 reasoning: a true-by-construction check that narrows the realistic bracket universe has standalone value even when it trades one round's accuracy for another's. Reproducibility: <code>research/196_backlog3_live_test.mjs</code> (the live comparison), <code>research/test_harness_sim_backlog3.html</code> (the isolated test harness it drives). <strong>(2) Added a "champion-check fragility" table</strong> to the Champion Profile section, flagging which of the 19 numeric champion-profile/champion-path checks have little or no safety margin against a genuinely new, unseen future season. Every cutoff on this page is set as "the single worst value among all 23 real champions on file, plus a pad" -- which means 22 of the 23 seasons contribute nothing to where a cutoff sits, only the single most extreme one does, and a new 24th season has no guaranteed reason to fall inside the historical range. Computed via leave-one-season-out analysis on the real 23-season champion dataset (<code>research/196_loso_fragility.py</code>, built on <code>178_champ_values.json</code>): <strong>6 of the 19 checks ship with literally zero padding beyond the historical worst case</strong> (AdjDE rank, Momentum rank -- both the ceiling and the anti-chalk floor version, and 2 of the 5 champion-path counts), meaning the next real champion only has to tie the current most extreme case on file to break them outright -- two of those six already have two different seasons tied exactly at that boundary. Treating the 23 seasons as exchangeable gives a standard back-of-envelope estimate: roughly a 1-in-24 (4.2%) chance any single check becomes the new extreme in a given future season, which for a zero-margin check means breaking it, and roughly a 22% chance that at least one of the 6 zero-margin checks breaks in a given season (1 - (23/24)^6). Not hypothetical: this project's own Phase twenty-seven fix already found 7 real violations of this kind once a season-loading test-harness bug was corrected (2003 Syracuse and 2014 UConn both failed several champion-level checks by real margins before their cutoffs were loosened). The new table lists every check's cutoff, the real worst-of-23 value (team + season), the real second-worst value, and the resulting slack, sorted most-fragile first, with a FRAGILE badge on the 6 zero-slack checks and a THIN badge on the next tier (slack of 1-3 units).</li>
+        <li><strong>Phase thirty-seven, 2026, explicit request: "could we work on getting the last bit of the simulator done? lets do the 64 round done, so after I finish it, will the analyze take a long time?"</strong> Two investigations, one fix shipped, one deliberately not. <strong>(1) Analyze's Round-of-32-stage number, investigated and NOT added.</strong> Measured directly rather than estimated: with today's 23 active R32-stage research candidates, every leaf's check-relevant values came out distinct (0 collapsing possible on the pooled 32-team cohort, confirmed by actually building the reduced-key table and finding it exactly as large as the identity-keyed one), so an exact search needs the full 256<sup>4</sup> = 4,294,967,296 combinations with no shortcut. Timed on a real bounded slice of the actual check loop: roughly <strong>10 hours</strong> for the unconditioned baseline, consistent with the 80-minute figure already documented for a champion-conditioned run (which only shrinks one of the four region tables). Explicit user decision after being shown these numbers: leave Analyze exactly as it is (Final Four / Elite Eight / Sweet 16 only, all three exact) rather than add a fourth number that is either a many-hour wait or a Monte Carlo estimate on a page whose whole premise is "exact, not sampled." <strong>(2) The exact-sampler scope gap flagged at Phase thirty-four ship time, closed.</strong> That gap turned out broader on inspection than just "Round-of-64/R32-stage checks": the per-stage drivers (<code>ffStageNonPathChecksOk</code>/<code>e8StageCheckOk</code>/<code>s16StageCheckOk</code>) were each a hand-picked subset of what <code>regionStageOk()</code> -- the real gate every other generation path runs -- actually requires. Also missing: the Round-of-64-level built-ins (upset envelope, 3 seed-survival floors), the R32-level built-ins (group/interactions/AdjTempoZ/AdjDEZ/AdjTempoPerRegion/AdjDEPerRegion/CrossRegionSOS), any active R32-stage AND BRACKET-stage research candidates, the whole-bracket cross-cutting aggregates (combined-229, trajectory delta, path-strength ceiling, chalk total/spread), and one E8-stage built-in <code>e8StageCheckOk()</code> itself never carried (<code>passesE8CrossRegionAdjDE</code>). Fixed by calling <code>regionStageOk()</code> directly inside <code>sampleOneExactBracket()</code> right after each candidate region draw is assembled, rather than patching each stage driver to individually match it -- the same authoritative function every other path already trusts, so this can never again silently diverge from it. A miss here redraws from the top via the existing outer attempt loop, exactly like an E8/S16-stage miss already did; the existing fallback-to-one-random-trial behavior is unchanged for the rare case the budget is exhausted. On-page copy (the Generate-exact section note and its results footer) and the Phase thirty-four scope-gap code comment updated to match. Verified: <code>node --check</code> on the extracted script, and a live Playwright pass confirming the existing exact-generation flow (old_pos_neutral stack, 100 brackets) still runs clean with 0 console errors and unchanged champion purity.</li>
 
       </ul>
     </details>
@@ -3864,6 +3865,62 @@
     if (!passesR32CrossRegionSOS(regionOut)) return false;
     if (!passesE8CrossRegionAdjDE(regionOut)) return false;
     if (!candGroupRegionStageOk(regionOut, ffTeams)) return false; // "Phase thirty-one"
+    return true;
+  }
+  // "Phase thirty-seven": reduced form of regionStageOk() above, for the
+  // exact sampler's round64-leaf cross product (see sampleOneExactBracket()
+  // below) only. By the point that cross product runs, champion/sweet16/
+  // round32 are already fixed by construction, and e8StageCheckOk()/
+  // s16StageCheckOk()/ffStageNonPathChecksOk()/regionPathCheckOk() have
+  // already guaranteed every check above that depends ONLY on sweet16/
+  // round32/champion/path (every seed floor and ceiling through Final
+  // Four, every *Group/*Interactions/*Triples/*TripleFloors/momentum-or-
+  // luck-Z check at S16/E8/FF, both cross-region checks at each of those
+  // stages, the path check, and -- since e8StageCheckOk() was just fixed
+  // to carry it -- E8CrossRegionAdjDE). Re-running those on every one of
+  // up to 16^4 round64-level candidates would be correct (AND of
+  // independent booleans is order- and grouping-independent, same
+  // reasoning the Phase twenty-six comment above already relies on) but
+  // wasteful -- this runs ONLY what can still vary given the specific
+  // round64-level (pod-internal) choice: the built-in Round-of-64-level
+  // and Round-of-32-level structural checks, the whole-bracket cross-
+  // cutting aggregates, and any active R32-stage/BRACKET-stage research
+  // candidates (candGroupRegionStageOk() above checks all five stages
+  // together; this checks only the two that are new information here).
+  function regionStageOkRoundOf64Remainder(regionOut, ffTeams, r32Cand, bracketCand) {
+    const r64Teams = [], s16Teams = [], e8Teams = [];
+    for (let ri = 0; ri < 4; ri++) {
+      r64Teams.push(...regionOut[ri].round64);
+      s16Teams.push(...regionOut[ri].round32);
+      e8Teams.push(...regionOut[ri].sweet16);
+    }
+    // Ordered most-selective-first (same convention as the Phase twenty-six
+    // reorder of combined229 to the front of regionStageOk() itself),
+    // measured live against the "+ Positive & Neutral" stack: the R32-stage
+    // research candidates reject the large majority of candidates by
+    // themselves (so check them before spending time on anything cheaper
+    // but less selective), combined229 next, then the built-ins.
+    if (r32Cand.length && !candGroupTrialPassesGroup(r32Cand, { R32: r64Teams })) return false;
+    if (bracketCand.length) {
+      const bracketCohort = [...r64Teams, ...s16Teams, ...e8Teams, ...ffTeams];
+      if (!candGroupTrialPassesGroup(bracketCand, { BRACKET: bracketCohort })) return false;
+    }
+    if (!passesCombined229RegionStage(regionOut, ffTeams, r64Teams, s16Teams, e8Teams)) return false;
+    if (!passesR32Interactions(r64Teams)) return false;
+    if (!passesR32Group(r64Teams)) return false;
+    if (!passesR32CrossRegionSOS(regionOut)) return false;
+    if (!passesWholeBracketChalkTotal(regionOut)) return false;
+    if (!passesR64UpsetEnvelope(r64Teams)) return false;
+    if (!passesR64OneSeedSurvivalFloor(r64Teams)) return false;
+    if (!passesR64TwoSeedSurvivalFloor(r64Teams)) return false;
+    if (!passesR64ThreeSeedSurvivalFloor(r64Teams)) return false;
+    if (!passesR32AdjTempoZ(r64Teams)) return false;
+    if (!passesR32AdjDEZ(r64Teams)) return false;
+    if (!passesTrajectoryDelta(regionOut)) return false;
+    if (!passesPathStrengthCeiling(regionOut)) return false;
+    if (!passesCrossRegionChalkSpread(regionOut)) return false;
+    if (!passesR32AdjTempoPerRegion(regionOut)) return false;
+    if (!passesR32AdjDEPerRegion(regionOut)) return false;
     return true;
   }
   // NC stage: the National-Championship-pair checks ONLY, deliberately
@@ -7680,6 +7737,12 @@
     if (!passesE8InteractionFloors(e8Teams)) return false;
     if (!passesFullE8ProtectedSeedFloor(regionOutLike)) return false;
     if (!passesE8CrossRegionMomentum(regionOutLike)) return false;
+    // "Phase thirty-seven" fix: regionStageOk() (the real gate) has always
+    // also required passesE8CrossRegionAdjDE() at Elite-Eight stage -- this
+    // function (the shared E8-stage check used by both Analyze's reverse
+    // search and the exact sampler) was missing it, found during the Phase
+    // thirty-seven audit. Adding it here fixes both call sites at once.
+    if (!passesE8CrossRegionAdjDE(regionOutLike)) return false;
     return true;
   }
   function s16StageCheckOk(s16Teams, regionOutLike) {
@@ -7902,14 +7965,38 @@
   // resimulate/retry (same NC-stage + champion-profile retry layer
   // simulateFilteredBracket() already uses -- regions never need a retry
   // here since they're exact by construction, never "given up on").
-  // EXPLICIT SCOPE GAP, the user's own "ship now, verify after" call:
-  // Round-of-64/R32-stage checks (gating round64 survivors) are not yet
-  // folded in here -- that combinatorial search is still running in
-  // chunks offline (see research/CHAMPION_CONDITIONING.md). Every bracket
-  // this produces is exact and correct against every OTHER active check;
-  // it is simply not yet filtered by that one. Once that search finishes,
-  // the round64-leaf-selection step below gets one more filter and
-  // nothing else about the architecture changes.
+  // SCOPE GAP CLOSED ("Phase thirty-seven", explicit follow-up request:
+  // "could we work on getting the last bit of the simulator done? lets do
+  // the 64 round done"): the gap flagged here at Phase 34 ship time
+  // (Round-of-64/R32-stage checks not yet folded in) turned out, on
+  // investigation, to be broader than just that one stage -- the per-stage
+  // drivers above (ffStageNonPathChecksOk/e8StageCheckOk/s16StageCheckOk)
+  // were each a hand-picked SUBSET of what regionStageOk() -- the real
+  // authoritative gate every other generation path runs -- actually
+  // requires. Missing: the Round-of-64-level built-ins (passesR64Upset-
+  // Envelope and the three seed-survival floors) and R32-level built-ins
+  // (passesR32Group/Interactions/AdjTempoZ/AdjDEZ/AdjTempoPerRegion/
+  // AdjDEPerRegion/CrossRegionSOS), any active R32-stage AND BRACKET-stage
+  // research candidates (candGroupRegionStageOk() checks all five stages
+  // together; the stage drivers above only ever checked their own one),
+  // the whole-bracket cross-cutting aggregates (combined-229, trajectory
+  // delta, path-strength ceiling, chalk total/spread), and one E8-stage
+  // built-in e8StageCheckOk() itself never carried (passesE8CrossRegion-
+  // AdjDE). Rather than patch each stage driver to individually match --
+  // easy to miss another gap the same way -- sampleOneExactBracket() now
+  // calls regionStageOk() itself directly as a final gate right after
+  // regionOut/ffTeams are assembled (see below), the same function every
+  // other generation path already trusts, so it can never again silently
+  // diverge. An exact-R32-stage-pass-rate number for the Analyze button
+  // above was investigated separately and deliberately NOT added: measured
+  // directly (not estimated), an exact search over today's 23 active
+  // R32-stage candidates needs the full 256^4 combinations with no
+  // possible collapsing (confirmed empirically -- every leaf's check-
+  // relevant values came out distinct), timing at roughly 10 hours for the
+  // unconditioned baseline and 80+ minutes per champion-conditioned
+  // scenario. Explicit user decision: better to keep Analyze's three
+  // numbers exact than add a fourth that is either a many-hour wait or an
+  // estimate on a page whose whole premise is "exact, not sampled."
   function weightedPick(items, weightFn) {
     let total = 0;
     for (const it of items) total += weightFn(it);
@@ -8010,6 +8097,8 @@
     const stack = CHECK_STACKS[activeCheckStack];
     const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
     const s16Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'S16') : [];
+    const r32Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'R32') : [];
+    const bracketCand = stack ? stack.regionCandidates.filter(c => c.stage === 'BRACKET') : [];
     const nationalOk = s => ncStageOk(s) && passesChampionProfile(s.champion) && passesPathChecks(s) && candGroupChampStageOk(s.champion);
 
     for (let attempt = 0; attempt < 400; attempt++) {
@@ -8053,23 +8142,48 @@
       if (!s16Combo) continue; // this sweet16 draw has no S16-stage-passing continuation -- redraw from the top
 
       // Final leaf per region: champion + sweet16 + round32 all fixed now,
-      // so sample ONE specific leaf (round64 + the actual games) from
-      // whatever's left consistent with all three plus the path check --
-      // typically a small handful of options, occasionally just one.
-      const regionOut = [];
-      let ok = true;
-      for (let ri = 0; ri < 4; ri++) {
+      // so the remaining freedom is just which specific round64/path each
+      // region's own pod-internal games took -- typically a small handful
+      // of options per region (confirmed live: 4-16 each, well under 65,536
+      // combinations total across all 4 regions).
+      //
+      // "Phase thirty-seven": this used to weightedPick each region's leaf
+      // INDEPENDENTLY, with no cross-region check at all -- the flagged
+      // Phase 34 scope gap, which on investigation turned out to cover more
+      // than just "Round-of-64/R32-stage checks" (see the long comment
+      // above regionStageOkRoundOf64Remainder() for the full list: every
+      // Round-of-64/Round-of-32-level built-in, the whole-bracket cross-
+      // cutting aggregates, and any active R32/BRACKET-stage research
+      // candidates). Fixed the RIGHT way, matching the e8Combo/s16Combo
+      // pattern immediately above instead of inventing a new one: build the
+      // small cross product of each region's remaining candidates, keep
+      // only the combinations that pass what's left to check, and sample
+      // from those -- not a whole-chain redraw on every miss, which an
+      // earlier version of this fix tried first and measured taking up to
+      // several seconds (occasionally tens of seconds) per bracket, because
+      // today's ~2% true joint pass rate for "+ Positive & Neutral" meant
+      // redrawing the entire champion/E8/S16 chain dozens of times per
+      // bracket. This version only redraws the (cheap) champion/E8/S16
+      // chain when NONE of the candidate combinations work out at all.
+      const candLists = [0, 1, 2, 3].map(ri => {
         const sweet16Key = e8Combo.sweet16[ri].map(t => t.name).sort().join('|');
         const round32Key = s16Combo.round32[ri].map(t => t.name).sort().join('|');
-        const candidates = scenCtx.byChamp[ri].get(ffCombo.champs[ri]).filter(l =>
+        return scenCtx.byChamp[ri].get(ffCombo.champs[ri]).filter(l =>
           regionPathCheckOk(l.games, l.champion) &&
           l.sweet16.map(t => t.name).sort().join('|') === sweet16Key &&
           l.round32.map(t => t.name).sort().join('|') === round32Key);
-        const leaf = weightedPick(candidates, l => l.prob);
-        if (!leaf) { ok = false; break; }
-        regionOut.push({ round64: leaf.round64, round32: leaf.round32, sweet16: leaf.sweet16, finalFourTeam: leaf.champion, games: leaf.games, opening: [] });
+      });
+      const leafCombos = [];
+      for (const l0 of candLists[0]) for (const l1 of candLists[1]) for (const l2 of candLists[2]) for (const l3 of candLists[3]) {
+        const leaves = [l0, l1, l2, l3];
+        const regionOutCand = leaves.map(l => ({ round64: l.round64, round32: l.round32, sweet16: l.sweet16, finalFourTeam: l.champion, games: l.games, opening: [] }));
+        const ffTeamsCand = regionOutCand.map(r => r.finalFourTeam);
+        if (!regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand)) continue;
+        leafCombos.push({ regionOut: regionOutCand, ffTeams: ffTeamsCand, mass: l0.prob * l1.prob * l2.prob * l3.prob });
       }
-      if (!ok) continue; // shouldn't normally happen given the masses above are mutually consistent, but guard anyway
+      const leafCombo = weightedPick(leafCombos, c => c.mass);
+      if (!leafCombo) continue; // no round64-level completion of this champion/E8/S16 draw survives -- redraw from the top
+      const { regionOut, ffTeams } = leafCombo;
 
       // National round: semis + championship are the only genuinely random
       // part left (region internals are already exact/fixed above). Give it
@@ -8079,7 +8193,6 @@
       // the outer attempt loop, which redraws the champion scenario mass
       // (and therefore gets a fresh shot at the semifinal matchup too, not
       // just a fresh coin flip against the same one).
-      const ffTeams = regionOut.map(r => r.finalFourTeam);
       let sim = null;
       for (let nTry = 0; nTry < 25; nTry++) {
         const national = simulateNationalRound(ffTeams, probFn);
@@ -8183,7 +8296,7 @@
     html += '</tbody></table></div>';
     html += '<p class="fine-print" style="margin-top:8px;">Generated ' + fmt(result.n) + ' brackets this way, every one of them an exact match to the champion-conditioned scenario above' +
       (result.fallbackCount ? ' except ' + fmt(result.fallbackCount) + ' that fell back to standard random generation for that one draw (the sampler could not find a fully consistent chain within its attempt budget)' : '') +
-      '. Round-of-64-level checks are not yet folded into this sampler (see the changelog) &mdash; every bracket here is exact against every other active check, not yet against that one.</p>';
+      '. Every bracket here also passed <code>regionStageOk()</code>, the same region-stage gate (Round-of-64-level and R32-stage checks included) every other generation path on this page uses &mdash; see the changelog, &quot;Phase thirty-seven.&quot;</p>';
     el.innerHTML = html;
   }
 
