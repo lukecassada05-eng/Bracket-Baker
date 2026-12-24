@@ -132,6 +132,45 @@ for (const year of years) {
       })}</td>`).join('') + '</tr>';
   }
   html += '</tbody></table>';
+
+  // "Phase forty" explicit request: "add a histogram of bracket scores to
+  // each 3 stack per year". Bins are shared across all 3 stacks for THIS
+  // year (same lo/hi, same bin width) so the three panels are visually
+  // comparable -- a wider/flatter histogram for one stack actually means a
+  // wider spread of scores, not just a differently-scaled x-axis. Built
+  // from the full per-trial score list each (year, stack) run exports
+  // (Phase forty), not just the single best-score summary already shown
+  // above.
+  const scoreSets = STACK_ORDER.map(k => (ps[k] && !ps[k].error && Array.isArray(ps[k].scores)) ? ps[k].scores : []);
+  const allScores = scoreSets.flat();
+  if (allScores.length >= 2) {
+    const lo = Math.min(...allScores), hi = Math.max(...allScores);
+    const BINS = 12;
+    const span = Math.max(hi - lo, 1);
+    const binWidth = span / BINS;
+    const binIndex = s => Math.min(BINS - 1, Math.max(0, Math.floor((s - lo) / binWidth)));
+    html += '<table><thead><tr><th class="rowlabel" style="width:14%;">&nbsp;</th>' +
+      STACK_ORDER.map(k => `<th>${STACK_HEADERS[k]}</th>`).join('') + '</tr></thead><tbody>';
+    html += '<tr><td class="rowlabel"><em>Score distribution<br><span class="fine">(shared bins this year)</span></em></td>' +
+      STACK_ORDER.map((k, i) => {
+        const s = ps[k];
+        const scores = scoreSets[i];
+        if (!s || s.error) return `<td>${cellContent(s, () => '')}</td>`;
+        if (!scores.length) return '<td><span class="na">no score data</span></td>';
+        const counts = new Array(BINS).fill(0);
+        scores.forEach(v => counts[binIndex(v)]++);
+        const maxCount = Math.max(...counts, 1);
+        const bestIdx = (s.bestScore != null) ? binIndex(s.bestScore) : -1;
+        const bars = counts.map((c, bi) =>
+          `<div class="hbar${bi === bestIdx ? ' hbar-best' : ''}" style="height:${Math.max(2, Math.round(100 * c / maxCount))}%;" title="${c} bracket(s), ${Math.round(lo + bi * binWidth)}&ndash;${Math.round(lo + (bi + 1) * binWidth)} pts"></div>`
+        ).join('');
+        return `<td><div class="histwrap">${bars}</div>` +
+          `<div class="fine">${Math.round(lo)}&ndash;${Math.round(hi)} pts &middot; n=${scores.length}` +
+          (bestIdx >= 0 ? ' &middot; <span class="hbar-best-label">&#9650;</span> best' : '') + '</div></td>';
+      }).join('') + '</tr>';
+    html += '</tbody></table>';
+  }
+
   yearSections += html;
 }
 
@@ -197,7 +236,11 @@ const footer = `+ ALL qualifying's own structural checks are the bottleneck for 
   `(Phase thirty-nine) are literal counts from that same Analyze search, not an extra step: passing is how many of a ` +
   `stage's candidate combinations clear this stack's checks, considered is the full unconditioned size of that stage's ` +
   `search space -- each is per-stage (Sweet 16 / Elite Eight / Final Four separately), not one whole-bracket total, since ` +
-  `a true whole-bracket count would need the same Round-of-32-stage search Analyze itself leaves out above.`;
+  `a true whole-bracket count would need the same Round-of-32-stage search Analyze itself leaves out above. "Score ` +
+  `distribution" (Phase forty) histograms the full per-trial score list each run exports (not just its best score, ` +
+  `already shown above), using the SAME bins for all 3 stacks in a given year -- gold bar marks whichever bin the ` +
+  `batch's best score fell into -- so a stack that looks wider here genuinely has a wider spread of outcomes that year, ` +
+  `not just a rescaled axis.`;
 
 const css = `
   .stacksub { font-weight: normal; font-size: 8.5px; opacity: 0.85; }
@@ -208,6 +251,10 @@ const css = `
   .errcell { color: #a23; font-weight: 600; font-size: 10px; }
   h2 { page-break-before: always; }
   h2:first-of-type { page-break-before: auto; }
+  .histwrap { display: flex; align-items: flex-end; gap: 2px; height: 48px; width: 100%; }
+  .hbar { flex: 1 1 0; background: #8a93b8; border-radius: 1px 1px 0 0; min-width: 4px; }
+  .hbar-best { background: #c9972e; }
+  .hbar-best-label { color: #c9972e; font-weight: 700; }
 `;
 
 const bodyHtml = `<style>${css}</style>${warn}${errWarn}${totalsHtml}${yearSections}`;

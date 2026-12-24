@@ -93,7 +93,7 @@ function emptyResult(extra) {
   return {
     year: YEAR, stack: STACK_KEY, label: STACK_LABELS[STACK_KEY], genCountRequested: GEN_COUNT,
     feasibilityText: null, genStatus: null, analyze: {}, rounds: [], overallAccuracyPct: null,
-    bestScore: null, maxScore: null, error: null, ...extra,
+    bestScore: null, maxScore: null, scores: null, error: null, ...extra,
   };
 }
 
@@ -209,6 +209,23 @@ function emptyResult(extra) {
     const maxScoreMatch = /out of ([\d,]+) possible/.exec(maxScoreText || bestScoreSubText || '');
     result.bestScore = isNaN(bestScore) ? null : bestScore;
     result.maxScore = maxScoreMatch ? parseInt(maxScoreMatch[1].replace(/,/g, ''), 10) : null;
+
+    // Phase forty, explicit request: "add a histogram of bracket scores to
+    // each 3 stack per year". The page exports the full per-trial score
+    // list (one entry per generated bracket) into a hidden <pre> -- read it
+    // the same way every other value here gets scraped (DOM text, not a
+    // page.evaluate() hook into the page's closure-scoped internals, which
+    // this page's IIFE wrapper doesn't expose anyway), then drop any null
+    // entries (a trial that somehow had no historical actual to score
+    // against -- shouldn't happen once a year is loaded, but don't let one
+    // bad entry corrupt the array).
+    const scoresText = (await page.textContent('#trialScoresExport').catch(() => '')) || '';
+    try {
+      const parsed = JSON.parse(scoresText || '[]');
+      result.scores = Array.isArray(parsed) ? parsed.filter(s => typeof s === 'number' && !isNaN(s)) : null;
+    } catch {
+      result.scores = null;
+    }
 
     result.consoleErrorCount = consoleErrors.length;
     result.consoleErrors = consoleErrors.slice(0, 20);
