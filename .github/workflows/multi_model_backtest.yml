@@ -1,0 +1,130 @@
+name: Multi-model, multi-year, multi-stack backtest + PDF
+
+# "Phase forty-three", explicit request: extend the existing 11-year x
+# 3-stack backtest (multi_year_backtest.yml) with a THIRD dimension --
+# which of the page's 12 shipped win-probability models drives the
+# simulation -- to answer a question this project's own earlier model-
+# comparison research (182/186_build_model_comparison_report.py, in
+# pretourney_v2) never actually tested: that work measured which model
+# best complements the checks, but only against the OLD-era structural
+# stack, before + Positive & Neutral / + ALL qualifying existed. Kept as
+# its own separate workflow file (not a change to multi_year_backtest.yml)
+# per explicit request, so the existing 33-job Golden-only workflow is
+# untouched and still the fast/cheap thing to run.
+#
+# SCOPE AND WHY IT'S SPLIT INTO TWO MATRIX JOBS:
+# GitHub Actions hard-caps a single job's matrix at 256 generated jobs --
+# exceeding it fails the WHOLE workflow run before a single job starts, no
+# partial credit (https://docs.github.com/en/actions/reference/limits).
+# 11 years x 3 stacks x 12 models = 396 combinations, over that cap, so
+# the 12 models are split into two groups of 6 (11x3x6 = 198 each, both
+# comfortably under 256) run as two sibling matrix jobs in this one
+# workflow file/trigger -- this is "all 12 models" in the sense of total
+# coverage, just not expressible as one single matrix.
+#
+# "COULD THEY ALL RUN AT THE SAME TIME?" -- No, not literally, regardless
+# of the 256 split above: GitHub also caps how many jobs run CONCURRENTLY,
+# account-wide, across every workflow currently running -- 20 on Free, 40
+# on Pro, 60 on Team, up to 500 on Enterprise (same reference as above).
+# With 396 total jobs queued here, most of them will run in waves rather
+# than all at once on anything but an Enterprise-tier account; GitHub
+# queues the excess automatically rather than failing, so nothing breaks,
+# it just takes longer wall-clock to finish than the job count alone
+# suggests. The + ALL qualifying cells are the ones that matter most for
+# that math: 12 models x 11 years = 132 of the 396 jobs are + ALL
+# qualifying, and each can take up to ~5.5 hours in a slow year (the
+# bottleneck is the checks' own restrictiveness, not which model is
+# selected -- swapping models does not change this per-job risk, only the
+# NUMBER of jobs that carry it). On a 20-concurrent-job account, if many
+# slow + ALL qualifying cells happen to queue back to back, this run could
+# realistically take the better part of a day to fully complete, even
+# though no individual job is unsafe (each still has the full 360-minute
+# per-job cap, GitHub's actual maximum). Trim the model lists below if
+# that's more than you want to commit to in one run -- fail-fast is off,
+# so a slow or failing cell never takes down any other cell either way.
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  backtest_group_a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
+        stack: [old, old_pos_neutral, old_all]
+        # Group A: Golden (the long-standing default/reference) plus the
+        # other routed/ensemble models -- the ones the earlier (OLD-stack-
+        # only) model-comparison research found most competitive with or
+        # related to Golden (Hybrid 2.0 statistically tied with it; Hybrid
+        # 2.0 Recalibrated is the model used in the still-unshipped "Golden
+        # v2" early-round swap idea; Round-Optimized is the full per-round
+        # greedy router). 11 x 3 x 6 = 198 jobs.
+        model: [golden, hybrid2, hybrid2recal, roundopt, hybrid, baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }} --model=${{ matrix.model }} --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_${{ matrix.model }}.json docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}-${{ matrix.stack }}-${{ matrix.model }}
+          path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_${{ matrix.model }}.json
+          if-no-files-found: ignore
+
+  backtest_group_b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
+        stack: [old, old_pos_neutral, old_all]
+        # Group B: the remaining 6 base/search models not already covered
+        # by Group A's ensembles (each of these IS one of the pieces Golden
+        # and the other ensembles above are routed/built from, so this
+        # group fills in "how does the un-routed, single-formula version do
+        # on its own, under every check stack"). 11 x 3 x 6 = 198 jobs.
+        model: [threeway, search1, search2, search3, search4, search5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }} --model=${{ matrix.model }} --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_${{ matrix.model }}.json docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}-${{ matrix.stack }}-${{ matrix.model }}
+          path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_${{ matrix.model }}.json
+          if-no-files-found: ignore
+
+  build-pdf:
+    needs: [backtest_group_a, backtest_group_b]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci-artifacts
+          pattern: results-*
+      - run: node ci/build_multi_model_pdf.mjs ci-artifacts multi_model_backtest_report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-model-backtest-report
+          path: multi_model_backtest_report.pdf
