@@ -407,12 +407,12 @@
       <span class="section-note">Which checks the live retry engine actually enforces when generating a bracket (with ANY model above) &mdash; independent of model choice. See <code>ci/check_group_test.mjs</code> and <code>ci/candidate_groups.json</code> for the offline version of this same comparison.</span>
     </div>
     <div class="stack-toggle">
-      <button type="button" class="active gold" data-stack="old">OLD &mdash; 405 shipped checks (default)</button>
-      <button type="button" class="gold" data-stack="old_pos_neutral" title="Live-enforced, not just measured offline: the 734 candidate checks that improved backtested accuracy, plus 1 neutral/shaky, on top of the shipped 402. Offline discard-proxy measured this stack keeping ~1.7-1.8% of an already-passing bank -- expect noticeably slower generation and a higher give-up rate than the shipped default.">+ Positive &amp; Neutral (research, +735 checks)</button>
+      <button type="button" class="active gold" data-stack="old">OLD &mdash; 404 shipped checks (default)</button>
+      <button type="button" class="gold" data-stack="old_pos_neutral" title="Live-enforced, not just measured offline: the 734 candidate checks that improved backtested accuracy, plus 1 neutral/shaky, on top of the shipped 404. Offline discard-proxy measured this stack keeping ~1.7-1.8% of an already-passing bank -- expect noticeably slower generation and a higher give-up rate than the shipped default.">+ Positive &amp; Neutral (research, +735 checks)</button>
       <button type="button" class="gold" data-stack="old_all" title="Live-enforced: all 1,400 qualifying candidates, negative-delta ones included. Offline discard-proxy measured this stack keeping only ~0.1% of an already-passing bank -- this page's own check-group test calls live-retrying this stack computationally infeasible in general; expect this to be slow and to give up often.">+ ALL qualifying (research, +1,400 checks, negative included)</button>
     </div>
     <p class="section-note" id="checkStackFeasibility"></p>
-    <p class="model-note" id="checkStackNote">This is live, not a display-only label: picking a research stack changes what the Monte Carlo engine actually accepts, by feeding the extra candidates from <code>ci/candidate_groups.json</code> into the same region-stage / champion-profile retry loop the shipped 405 already use (region/sweet-16/elite-8/final-four-level candidates join regionStageOk(); the much larger champion-level group joins the champion profile check). <strong>Phase thirty-two</strong> rebuilt how both of those are enforced, without changing which checks apply: champion-level candidates (92.6% of the "+ Positive &amp; Neutral" set) are now precomputed once per field into a feasibility set &mdash; the hint line above this one shows exactly which profile-eligible teams can still become champion under the active stack &mdash; instead of being re-evaluated by brute force on every single trial; and region-level candidates are now checked round-by-round as each round of a region is generated, rerolling only the round that failed instead of the whole four-round region (this is the same math as rerolling the whole thing, just cheaper &mdash; see the CHANGELOG for why). Measured live on this page after that rework, not just estimated: <strong>OLD</strong> is unchanged (same 405 checks, same speed as every other model). <strong>+ Positive &amp; Neutral</strong> is now dramatically faster &mdash; roughly 0.6 seconds per trial on average across 10 sampled trials (individual trials ranged from under 10ms up to about 2.2s depending on how quickly a layered region draw lands), 0 give-ups, versus the 3&ndash;5 seconds per trial measured before this rework. <strong>+ ALL qualifying</strong> did <em>not</em> get meaningfully faster, and that's the honest, expected result, not a bug: its bottleneck was never the cost of checking each attempt (which Phase thirty-two did make cheaper), it's that the true joint pass rate at the region level is itself near zero &mdash; measured directly at 0 passes out of 3,000 raw samples before this rework, and that probability-math wall doesn't move just because each attempt got cheaper to run. Retesting after the rework, trials for "+ ALL qualifying" still ranged from about 15 to 55 seconds, and a real give-up remains a genuine possibility, exactly as before. Generating a 50-bracket portfolio or a multi-season backtest with either research stack active will be proportionally slower still; for serious trial-count comparisons, prefer the offline <code>ci/check_group_test.mjs</code> (see its own workflow for GitHub Actions usage), which this live selector mirrors exactly in which checks apply, not in how fast they run.</p>
+    <p class="model-note" id="checkStackNote">This is live, not a display-only label: picking a research stack changes what the Monte Carlo engine actually accepts, by feeding the extra candidates from <code>ci/candidate_groups.json</code> into the same region-stage / champion-profile retry loop the shipped 404 already use (region/sweet-16/elite-8/final-four-level candidates join regionStageOk(); the much larger champion-level group joins the champion profile check). <strong>Phase thirty-two</strong> rebuilt how both of those are enforced, without changing which checks apply: champion-level candidates (92.6% of the "+ Positive &amp; Neutral" set) are now precomputed once per field into a feasibility set &mdash; the hint line above this one shows exactly which profile-eligible teams can still become champion under the active stack &mdash; instead of being re-evaluated by brute force on every single trial; and region-level candidates are now checked round-by-round as each round of a region is generated, rerolling only the round that failed instead of the whole four-round region (this is the same math as rerolling the whole thing, just cheaper &mdash; see the CHANGELOG for why). Measured live on this page after that rework, not just estimated: <strong>OLD</strong> is unchanged (same 404 checks, same speed as every other model). <strong>+ Positive &amp; Neutral</strong> is now dramatically faster &mdash; roughly 0.6 seconds per trial on average across 10 sampled trials (individual trials ranged from under 10ms up to about 2.2s depending on how quickly a layered region draw lands), 0 give-ups, versus the 3&ndash;5 seconds per trial measured before this rework. <strong>+ ALL qualifying</strong> did <em>not</em> get meaningfully faster, and that's the honest, expected result, not a bug: its bottleneck was never the cost of checking each attempt (which Phase thirty-two did make cheaper), it's that the true joint pass rate at the region level is itself near zero &mdash; measured directly at 0 passes out of 3,000 raw samples before this rework, and that probability-math wall doesn't move just because each attempt got cheaper to run. Retesting after the rework, trials for "+ ALL qualifying" still ranged from about 15 to 55 seconds, and a real give-up remains a genuine possibility, exactly as before. Generating a 50-bracket portfolio or a multi-season backtest with either research stack active will be proportionally slower still; for serious trial-count comparisons, prefer the offline <code>ci/check_group_test.mjs</code> (see its own workflow for GitHub Actions usage), which this live selector mirrors exactly in which checks apply, not in how fast they run.</p>
     <div class="section-head" style="margin-top:18px;">
       <h2>Reverse round-by-round narrowing (research, Phase thirty-three)</h2>
       <span class="section-note">Exact, not sampled: before generating any brackets, see which outcomes at Final Four / Elite Eight / Sweet 16 are even reachable under the check stack above, and how much narrower things get once a champion-eligible team is forced to win its own region.</span>
@@ -478,7 +478,7 @@
 
     <div class="card pad" style="margin-top:16px;">
       <div class="chart-title">How many valid brackets are there?</div>
-      <p class="section-note" style="margin:0 0 10px;">Of all 2<sup>63</sup> equally-likely ways this bracket could play out (every one of the 63 games as a 50/50 coin flip, independent of seed or stats), how many satisfy every one of the 405 checks above at once &mdash; the champion's 18-check profile, the 5 champion-path checks, and all 382 structural checks &mdash; for whatever teams, stats, and research boxes are currently filled in? This runs the same fair-coin methodology as the companion PDF, live in this tab, against this specific bracket instead of a fixed historical field. It needs a complete bracket (all four regions filled in) and at least one team clearing the full champion profile, or every trial will fail and the answer will read zero. It's independent of the model-driven trial runs above &mdash; no model, no retrying, no duplicate-bracket failsafe, just a plain count of how many of the 2<sup>63</sup> raw outcomes survive. Can take a while at the larger trial counts; the page stays responsive while it runs and can be stopped early.</p>
+      <p class="section-note" style="margin:0 0 10px;">Of all 2<sup>63</sup> equally-likely ways this bracket could play out (every one of the 63 games as a 50/50 coin flip, independent of seed or stats), how many satisfy every one of the 404 checks above at once &mdash; the champion's 15-check profile, the 5 champion-path checks, and all 384 structural checks &mdash; for whatever teams, stats, and research boxes are currently filled in? This runs the same fair-coin methodology as the companion PDF, live in this tab, against this specific bracket instead of a fixed historical field. It needs a complete bracket (all four regions filled in) and at least one team clearing the full champion profile, or every trial will fail and the answer will read zero. It's independent of the model-driven trial runs above &mdash; no model, no retrying, no duplicate-bracket failsafe, just a plain count of how many of the 2<sup>63</sup> raw outcomes survive. Can take a while at the larger trial counts; the page stays responsive while it runs and can be stopped early.</p>
       <div class="run-panel">
         <select id="fcTrialTarget">
           <option value="1000000">1,000,000 trials</option>
@@ -632,6 +632,7 @@
         <li><strong>Phase thirty-seven, 2026, explicit request: "could we work on getting the last bit of the simulator done? lets do the 64 round done, so after I finish it, will the analyze take a long time?"</strong> Two investigations, one fix shipped, one deliberately not. <strong>(1) Analyze's Round-of-32-stage number, investigated and NOT added.</strong> Measured directly rather than estimated: with today's 23 active R32-stage research candidates, every leaf's check-relevant values came out distinct (0 collapsing possible on the pooled 32-team cohort, confirmed by actually building the reduced-key table and finding it exactly as large as the identity-keyed one), so an exact search needs the full 256<sup>4</sup> = 4,294,967,296 combinations with no shortcut. Timed on a real bounded slice of the actual check loop: roughly <strong>10 hours</strong> for the unconditioned baseline, consistent with the 80-minute figure already documented for a champion-conditioned run (which only shrinks one of the four region tables). Explicit user decision after being shown these numbers: leave Analyze exactly as it is (Final Four / Elite Eight / Sweet 16 only, all three exact) rather than add a fourth number that is either a many-hour wait or a Monte Carlo estimate on a page whose whole premise is "exact, not sampled." <strong>(2) The exact-sampler scope gap flagged at Phase thirty-four ship time, closed.</strong> That gap turned out broader on inspection than just "Round-of-64/R32-stage checks": the per-stage drivers (<code>ffStageNonPathChecksOk</code>/<code>e8StageCheckOk</code>/<code>s16StageCheckOk</code>) were each a hand-picked subset of what <code>regionStageOk()</code> -- the real gate every other generation path runs -- actually requires. Also missing: the Round-of-64-level built-ins (upset envelope, 3 seed-survival floors), the R32-level built-ins (group/interactions/AdjTempoZ/AdjDEZ/AdjTempoPerRegion/AdjDEPerRegion/CrossRegionSOS), any active R32-stage AND BRACKET-stage research candidates, the whole-bracket cross-cutting aggregates (combined-229, trajectory delta, path-strength ceiling, chalk total/spread), and one E8-stage built-in <code>e8StageCheckOk()</code> itself never carried (<code>passesE8CrossRegionAdjDE</code>). Fixed by calling <code>regionStageOk()</code> directly inside <code>sampleOneExactBracket()</code> right after each candidate region draw is assembled, rather than patching each stage driver to individually match it -- the same authoritative function every other path already trusts, so this can never again silently diverge from it. A miss here redraws from the top via the existing outer attempt loop, exactly like an E8/S16-stage miss already did; the existing fallback-to-one-random-trial behavior is unchanged for the rare case the budget is exhausted. On-page copy (the Generate-exact section note and its results footer) and the Phase thirty-four scope-gap code comment updated to match. Verified: <code>node --check</code> on the extracted script, and a live Playwright pass confirming the existing exact-generation flow (old_pos_neutral stack, 100 brackets) still runs clean with 0 console errors and unchanged champion purity.</li>
         <li><strong>Phase thirty-nine, 2026, explicit request (follow-up to the multi-year/multi-stack backtest workflow): "could you estimate the number of possible bracket combinations ... for each year after each check stack. or will this add too much in the workflow."</strong> Added for free: <code>reverseStageSearch()</code> and <code>reverseStageSearchFF()</code> (the Final Four/Elite Eight/Sweet 16 searches behind Analyze) already walk every candidate combination in their stage's search space to compute a probability-weighted pass rate (<code>passMass</code>/<code>totalMass</code>); they now also count the literal number of combinations visited and how many of them clear the active check stack (<code>passCount</code>/<code>totalCount</code>) &mdash; one more integer increment per iteration of a loop that was already running, no new search, no extra wall time. Surfaced on the Analyze results table as, e.g., "72.9% (4,341 / 26,364 combinations)" for both the baseline and champion-conditioned numbers. This answers the "will this add too much to the workflow" half of the request directly: no, since the CI driver already runs Analyze once per year/stack, these counts come along in the same call for free. Deliberately per-stage, not one whole-bracket total &mdash; a true whole-bracket count would need the same Round-of-32-stage search Phase thirty-seven already measured at ~10 hours unconditioned with no shortcut, which is exactly why Analyze still only reports Sweet 16/Elite Eight/Final Four. Verified: <code>node --check</code> on the extracted script, the existing CI regression smoke test still passes all 10 checks unchanged, and a live Playwright read of the rendered Analyze table confirmed real combination counts at genuinely bracket-scale sizes (hundreds of millions at the Sweet 16 stage).</li>
         <li><strong>Phase forty, 2026, explicit request after a real CI run: "add a histogram of bracket scores to each 3 stack per year."</strong> The generated-brackets flow already scores every trial against the loaded historical actual (<code>computeTrialScore()</code>), but only ever surfaced the single best score -- the full per-trial list was computed and immediately discarded. Exported it instead: a new hidden <code>&lt;pre id="trialScoresExport"&gt;</code> holds this run's complete score list (one entry per generated bracket) as JSON the moment generation finishes, read from <code>recentTrials</code> (capped to exactly this run's count), scraped by the CI driver the same DOM-text way every other value here already gets scraped. The PDF report now adds a "Score distribution" row per year with one small histogram panel per check stack, using the SAME bins across all 3 stacks for that year (shared lo/hi, shared bin width) so the panels are honestly comparable side by side -- a visibly wider spread in one column means a wider spread of real outcomes, not a rescaled axis -- with a gold bar marking whichever bin that stack's already-reported best score landed in. Directly motivated by a live discussion about whether a stricter check stack trades average accuracy for a fatter-tailed, "high risk / high reward" score distribution rather than just a uniformly worse one; this is the tool to actually see that shape instead of guessing from the mean and max alone. Verified: <code>node --check</code> on the extracted script, the existing regression smoke test still passes all 10 checks unchanged, and a live Playwright run confirmed <code>#trialScoresExport</code> populates with a valid JSON array of the expected length immediately after a generation run completes.</li>
+        <li><strong>Phase forty-five, 2026, explicit request following a discussion of the champion-check fragility table and the 404/1,400-check inventory: "could you update the checks pdf and add a new column that predicts the chance that individual check will fail next year?"</strong> A new <code>window.__probeCheckValues()</code> hook (same season-loading pattern as <code>window.verifyAllStructuralChecksTrueByConstruction()</code>) exposes the raw scalar every GROUP/INTERACTION/NC/Combined-229 check and every one of the 1,400 research candidates actually computes for whichever real season is loaded, read directly off the live rank/Z maps every real check already uses -- no separate reimplementation of any check's formula, so this can't silently drift from what the page runs. A new offline script, <code>ci/compute_check_fragility.mjs</code>, walks all 23 real seasons calling that hook, then derives a heuristic "chance a genuinely new season breaks this check" the same way the Phase-36 champion-fragility table already reasons about it: a check with zero padding beyond its historical worst case gets the established 1-in-24 (4.17%) rate; real padding lowers that estimate in proportion to the padding relative to the check's own typical year-to-year movement near the edge (worst-of-23 vs. second-worst-of-23). <code>ci/build_all_checks_pdf.mjs</code> now reads that script's output and adds an "Est. break risk" column to every row it can model (1,749 of 1,804) -- the ~42 hand-coded OLD_NAMED_CHECKS rows with no shared constant to read a historical value off of, plus "path"-kind research candidates, are marked N/A rather than guessed. One real finding surfaced by this build: nearly every one of the 1,400 research candidates comes back at exactly the 4.17% base rate, not a spread -- unlike shipped (OLD) checks, which get a deliberate margin added before they ship, a research candidate's cutoff is set at the bare historical worst case with zero padding by construction, so this column shows essentially the whole research bank sitting right at that edge (consistent with this page's own earlier finding that "+ ALL qualifying" measures 0-of-3,000 raw joint passes). Verified: <code>node ci/compute_check_fragility.mjs</code> (0 console errors, 23/23 seasons probed), the existing regression smoke test (10/10 checks) and <code>ci/tbc_check.mjs</code> (0 violations, all 23 seasons, all 4 layers) both still pass unchanged against the page with the new hook added, a regenerated all-checks PDF confirmed identical totals to before this change (404/734/1/665, 1,804 grand total) with the new column populated, and several rows were cross-checked by hand against the existing champion-fragility table's own numbers (exact match) and against a synthetic zero-slack case (lands at exactly 4.17%, as expected).</li>
       </ul>
     </details>
   </section>
@@ -2182,8 +2183,15 @@
   // 2026's exhaustive check/filter sweep added 3 more structural checks
   // (passesE8InteractionFloors, passesFFTripleFloors, R32's new
   // adjoexadjtempo ceiling) and 2 more champion checks (momFloorOk,
-  // momAdjtempoOk) -- current page total is 405 (382 structural + 18
-  // champion + 5 champion-path). See the long comment above
+  // momAdjtempoOk) -- current page total is 404 (384 structural + 15
+  // champion + 5 champion-path; the champion count here already reflects
+  // Phase twenty-seven's manual-facts consolidation above, four
+  // independent AND-gated facts collapsed into one "at least 3 of 4" rule
+  // -- a stale "405 (382+18+5)" label had drifted into several places on
+  // this page since, not kept in sync with that change; corrected
+  // everywhere it appeared, "Phase forty-four," after an explicit audit
+  // request surfaced the mismatch against ci/build_all_checks_pdf.mjs's
+  // own live-computed total). See the long comment above
   // groupInteractionFloorOk() for the Phase-29 checks themselves.] The bar
   // for every
   // single one is the same: true BY CONSTRUCTION, never having rejected a
@@ -2771,13 +2779,13 @@
     };
   }
   const CHECK_STACKS = {
-    old: Object.assign({ key: 'old', label: 'OLD (405 shipped checks only)' }, buildCheckStack([])),
+    old: Object.assign({ key: 'old', label: 'OLD (404 shipped checks only)' }, buildCheckStack([])),
     old_pos_neutral: Object.assign({ key: 'old_pos_neutral', label: 'OLD + Positive + Neutral (research, +735)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky])),
     old_all: Object.assign({ key: 'old_all', label: 'OLD + ALL qualifying (research, +1,400, negative included)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative])),
   };
-  let activeCheckStack = "old"; // default -- byte-identical to the shipped 405-check behavior
+  let activeCheckStack = "old"; // default -- byte-identical to the shipped 404-check behavior
   // Retry budget multipliers for MAX_PROFILE_RETRIES (see setCheckStack()
   // and the MAX_PROFILE_RETRIES declaration below) -- a research stack's
   // extra CHAMP-level candidates are checked alongside the champion profile
@@ -2788,7 +2796,7 @@
   // Tuned from live measurement on this page (not the offline proxy rates):
   // old_pos_neutral reliably succeeds well within these at a few seconds
   // per trial; old_all's region-level additions were measured at 0/3000
-  // raw passes in direct sampling (joint with the existing 405 is on the
+  // raw passes in direct sampling (joint with the existing 404 is on the
   // order of 1-in-tens-of-thousands or rarer) -- no practical retry budget
   // makes it reliable, so its multipliers are kept modest on purpose: it
   // gives up within tens of seconds instead of hanging for many minutes
@@ -2797,11 +2805,32 @@
   const CHECK_STACK_REGION_RETRY_MULT = { old: 1, old_pos_neutral: 4, old_all: 1 };
   const CHECK_STACK_PROFILE_RETRY_MULT = { old: 1, old_pos_neutral: 20, old_all: 10 };
   let candGroupRankMaps = null, candGroupZMaps = null;
+  // Coverage-sanity threshold for buildCandGroupMaps()'s warning below,
+  // "Phase forty-four" addition, explicit audit request: research
+  // candidates built on a sparse OPTIONAL_FIELDS stat (quality_elo,
+  // clutch_elo, recent_quality_elo today) already handle a missing value
+  // safely -- excluded from that team's cohort average rather than
+  // imputed or crashing (see buildCandGroupMaps()/candGroupCandidatePasses()
+  // below) -- but that exclusion is silent. The worst real historical case
+  // across all 23 real seasons is 91.2% field coverage for one stat in one
+  // season (2021, Clutch Elo, 62 of 68 teams); this threshold sits below
+  // that so it won't fire on anything seen before, but a future season
+  // whose coverage drops meaningfully further than any real precedent
+  // becomes visible instead of silently averaging over a thinner-than-ever
+  // pool. Not a correctness fix (nothing here changes which brackets pass)
+  // -- just makes an already-rare condition observable if it gets worse.
+  const CANDGROUP_COVERAGE_WARN_THRESHOLD = 0.85;
   function buildCandGroupMaps(field) {
     candGroupRankMaps = {}; candGroupZMaps = {};
     CANDGROUP_STATS.forEach(stat => {
       const higherBetter = CANDGROUP_HIGHER_BETTER[stat];
       const finite = field.filter(t => typeof t[stat] === "number" && isFinite(t[stat]));
+      if (OPTIONAL_FIELDS.has(stat) && field.length > 0) {
+        const coverage = finite.length / field.length;
+        if (coverage < CANDGROUP_COVERAGE_WARN_THRESHOLD) {
+          console.warn(`[candGroup coverage] ${stat}: only ${finite.length}/${field.length} teams (${(coverage * 100).toFixed(1)}%) have a value this season -- below every real historical season on record (worst ever: 91.2%). Any active research candidate using ${stat} is now averaging over a thinner pool than this page's checks have ever been exercised against.`);
+        }
+      }
       const sorted = finite.slice().sort((a, b) => higherBetter ? b[stat] - a[stat] : a[stat] - b[stat]);
       const rMap = new Map();
       sorted.forEach((t, i) => rMap.set(t.name, i + 1));
@@ -3655,7 +3684,225 @@
     if (champTeam && runnerUpTeam) {
       ncResult = ncStageOk({ champion: champTeam, sf1Winner: champTeam, sf2Winner: runnerUpTeam });
     }
-    return { season: loadedHistoricalMeta.season, region: regionResult, nc: ncResult };
+    // "Phase forty-four" addition, explicit audit request: this hook used to
+    // cover region/NC-stage structural checks only -- ci/tbc_check.mjs's own
+    // header comment has documented since Phase twenty-six/twenty-seven that
+    // the champion-profile and champion-path layers were never included
+    // here, so a future regression there (tightening a champion-level cutoff
+    // past something that actually happened) would only be caught by a
+    // manual re-run, not by CI on every push. Additive only: existing
+    // callers reading .region/.nc are unaffected; .profile/.path are new.
+    // null (rather than true/false) means "couldn't be verified this trial"
+    // (champion/runner-up team object not resolved) -- deliberately falsy,
+    // same as a real failure, so an unresolvable season doesn't silently
+    // read as clean.
+    let profileResult = null, pathResult = null;
+    if (champTeam && runnerUpTeam) {
+      profileResult = passesChampionProfile(champTeam);
+      pathResult = passesPathChecks({ champion: champTeam, ffTeams, regionOut, sf1Winner: champTeam, sf2Winner: runnerUpTeam });
+    }
+    return { season: loadedHistoricalMeta.season, region: regionResult, nc: ncResult, profile: profileResult, path: pathResult };
+  };
+
+  // "Phase forty-five" 2026, explicit request: "add a column that predicts
+  // the chance that individual check will fail next year." Rather than
+  // re-deriving each check's formula from scratch in a separate offline
+  // script (risking a silent mismatch against what this page actually
+  // runs), this hook reuses the SAME live rank/Z maps and cohort-building
+  // functions every real check already reads (groupFilterRanks,
+  // candGroupRankMaps/candGroupZMaps, candGroupRegionCohorts) and simply
+  // records the computed scalar BEFORE the pass/fail comparison, instead of
+  // after. Called once per real historical season by
+  // ci/compute_check_fragility.mjs (same season-loading loop as
+  // ci/tbc_check.mjs), it returns every number every structural/research
+  // check actually computed for the CURRENTLY LOADED season -- the raw
+  // material for that script's own worst-of-23 / slack / break-risk
+  // estimate, not a risk number itself (this hook has no opinion about
+  // probability; it only ever reports what each check's own live formula
+  // evaluated to). Covers every check with a clean, shared formula
+  // (GROUP_CUTOFFS, INTERACTION_CUTOFFS, NC_GROUP/NC_INTERACTION_CUTOFFS,
+  // the Combined-229 block, every research candidate) plus the one
+  // champion-level numeric check CHAMP_FRAGILITY_DATA doesn't carry
+  // (momentumAdjtempoProductMin, added after that table was last
+  // regenerated -- see the champ.momentumAdjtempoProduct field below).
+  // Deliberately does NOT cover the ~42 hand-coded OLD_NAMED_CHECKS in
+  // ci/build_all_checks_pdf.mjs (seed-survival floors, named cross-region
+  // checks, SHAKY Z-floor checks, etc.) -- each is a bespoke, independently
+  // hand-written function with no shared constant to read a raw value off
+  // of safely; the PDF marks those rows "N/A" in the new risk column rather
+  // than guess.
+  window.__probeCheckValues = function() {
+    if (!loadedHistoricalActual || !loadedHistoricalMeta || !groupFilterRanks) return { error: "no historical data / ranks loaded" };
+    const regionOut = loadedHistoricalActual.map((a, ri) => ({
+      round64: a.round64_winners.map(n => regions[ri].find(t => t.name === n)),
+      round32: a.round32_winners.map(n => regions[ri].find(t => t.name === n)),
+      sweet16: a.sweet16_winners.map(n => regions[ri].find(t => t.name === n)),
+    }));
+    const ffTeams = loadedHistoricalActual.map((a, ri) => regions[ri].find(t => t.name === a.elite8_winner));
+    const flat = [].concat(...regions);
+    const champTeam = flat.find(t => t.name === loadedHistoricalMeta.champion);
+    const runnerUpTeam = flat.find(t => t.name === loadedHistoricalMeta.runner_up);
+    const r64Teams = [], s16Teams = [], e8Teams = [];
+    for (let ri = 0; ri < 4; ri++) {
+      r64Teams.push(...regionOut[ri].round64);
+      s16Teams.push(...regionOut[ri].round32);
+      e8Teams.push(...regionOut[ri].sweet16);
+    }
+    const ncTeams = (champTeam && runnerUpTeam) ? [champTeam, runnerUpTeam] : null;
+
+    function avgSeedVal(teams) { return teams.reduce((s, t) => s + t.seed, 0) / teams.length; }
+    function avgRankVal(teams, rankMap) {
+      let sum = 0, count = 0;
+      for (const t of teams) { const r = rankMap.get(t.name); if (r !== undefined) { sum += r; count++; } }
+      return count ? sum / count : null;
+    }
+    function interactionVal(teams, a, b) {
+      let sum = 0, count = 0;
+      const mapA = groupFilterRanks[a], mapB = groupFilterRanks[b];
+      for (const t of teams) {
+        const ra = mapA.get(t.name), rb = mapB.get(t.name);
+        if (ra === undefined || rb === undefined) continue;
+        sum += ra * rb; count++;
+      }
+      return count ? sum / count : null;
+    }
+    function tripleVal(teams, volRank, p, q) {
+      let sum = 0, count = 0;
+      const rpMap = groupFilterRanks[p], rqMap = groupFilterRanks[q];
+      for (const t of teams) {
+        const rv = volRank.get(t.name), rp = rpMap.get(t.name), rq = rqMap.get(t.name);
+        if (rv === undefined || rp === undefined || rq === undefined) continue;
+        sum += rv * rp * rq; count++;
+      }
+      return count ? sum / count : null;
+    }
+
+    const out = { season: loadedHistoricalMeta.season, group: {}, interaction: {}, combined229: {}, p17: {}, champ: {}, cand: [] };
+
+    const groupStages = { R32: [r64Teams, R32_GROUP_CUTOFFS], S16: [s16Teams, S16_GROUP_CUTOFFS], E8: [e8Teams, E8_GROUP_CUTOFFS], FF: [ffTeams, FF_GROUP_CUTOFFS], NC: ncTeams ? [ncTeams, NC_GROUP_CUTOFFS] : null };
+    for (const stage in groupStages) {
+      if (!groupStages[stage]) continue;
+      const [teams, cutoffs] = groupStages[stage];
+      const vals = {};
+      if (cutoffs.seed !== undefined) vals.seed = avgSeedVal(teams);
+      for (const stat of RANK_STAT_KEYS) {
+        if (cutoffs[stat] === undefined) continue;
+        const flag = COVERAGE_FLAG[stat];
+        if (flag && !groupFilterRanks[flag]) continue;
+        vals[stat] = avgRankVal(teams, groupFilterRanks[stat]);
+      }
+      out.group[stage] = vals;
+    }
+
+    const interactionStages = { R32: [r64Teams, R32_INTERACTION_CUTOFFS], S16: [s16Teams, S16_INTERACTION_CUTOFFS], E8: [e8Teams, E8_INTERACTION_CUTOFFS], FF: [ffTeams, FF_INTERACTION_CUTOFFS], NC: ncTeams ? [ncTeams, NC_INTERACTION_CUTOFFS] : null };
+    for (const stage in interactionStages) {
+      if (!interactionStages[stage]) continue;
+      const [teams, cutoffs] = interactionStages[stage];
+      const vals = {};
+      for (const key in cutoffs) {
+        const [a, b] = INTERACTION_PAIRS[key];
+        const flagA = COVERAGE_FLAG[a], flagB = COVERAGE_FLAG[b];
+        if (flagA && !groupFilterRanks[flagA]) continue;
+        if (flagB && !groupFilterRanks[flagB]) continue;
+        vals[key] = interactionVal(teams, a, b);
+      }
+      out.interaction[stage] = vals;
+    }
+
+    const cohortTeams229 = { R32: r64Teams, S16: s16Teams, E8: e8Teams, FF: ffTeams, NC: ncTeams };
+    for (const cohort in COMBINED229_TRIPLES_BY_COHORT) {
+      if (!cohortTeams229[cohort]) continue;
+      const teams = cohortTeams229[cohort];
+      const volRank = (cohort === 'FF' || cohort === 'NC') ? groupFilterRanks.volLo : groupFilterRanks.volHi;
+      out.combined229[cohort] = COMBINED229_TRIPLES_BY_COHORT[cohort].map(spec => tripleVal(teams, volRank, spec.p, spec.q));
+    }
+    for (const stat of ['volHi', 'adjtempo', 'momentum', 'luck']) {
+      const rm = groupFilterRanks[stat];
+      const aR32 = avgRankVal(r64Teams, rm), aS16 = avgRankVal(s16Teams, rm), aE8 = avgRankVal(e8Teams, rm), aFF = avgRankVal(ffTeams, rm);
+      out.p17['delta_' + stat + '_R32_S16'] = (aR32 != null && aS16 != null) ? Math.abs(aS16 - aR32) : null;
+      out.p17['delta_' + stat + '_S16_E8'] = (aS16 != null && aE8 != null) ? Math.abs(aE8 - aS16) : null;
+      out.p17['delta_' + stat + '_E8_FF'] = (aE8 != null && aFF != null) ? Math.abs(aFF - aE8) : null;
+    }
+    {
+      const perRegionR32 = regionOut.map(r => r.round64), perRegionS16 = regionOut.map(r => r.round32), perRegionE8 = regionOut.map(r => r.sweet16);
+      const stageLists = { R32: perRegionR32, S16: perRegionS16, E8: perRegionE8 };
+      for (const stat of ['seed', 'volHi', 'adjtempo']) {
+        for (const stage of ['R32', 'S16', 'E8']) {
+          const lists4 = stageLists[stage];
+          const avgs = lists4.map(lst => stat === 'seed' ? avgSeedVal(lst) : avgRankVal(lst, groupFilterRanks[stat]));
+          out.p17['spread_' + stat + '_' + stage] = avgs.some(v => v == null) ? null : (Math.max(...avgs) - Math.min(...avgs));
+        }
+      }
+    }
+    {
+      const triggerTeams = e8Teams.filter(t => t.seed >= 5 && (groupFilterRanks.volposLo.get(t.name) || 999) <= 20);
+      let worst = null;
+      for (const t of triggerTeams) { const r = groupFilterRanks.sos.get(t.name); if (r != null && (worst === null || r > worst)) worst = r; }
+      out.p17['e8_trigger_worst_sos_rank'] = worst;
+    }
+    if (ffTeams[0] && ffTeams[1]) {
+      const a0 = groupFilterRanks.adjem.get(ffTeams[0].name), a1 = groupFilterRanks.adjem.get(ffTeams[1].name);
+      out.p17['ff_semiA_adjem_gap'] = (a0 != null && a1 != null) ? Math.abs(a0 - a1) : null;
+    }
+    if (ncTeams) {
+      const a = groupFilterRanks.adjtempo.get(ncTeams[0].name), b = groupFilterRanks.adjtempo.get(ncTeams[1].name);
+      out.p17['nc_adjtempo_gap'] = (a != null && b != null) ? Math.abs(a - b) : null;
+    }
+
+    // The one CHAMP_PROFILE_THRESHOLDS entry (momentumAdjtempoProductMin)
+    // that CHAMP_FRAGILITY_DATA doesn't carry -- a single-team (not cohort)
+    // product of the champion's own Momentum rank x AdjTempo rank, floor
+    // direction (anti-chalk). Everything else at CHAMP/CHAMP_PATH already
+    // has real worst/2nd-worst/slack baked into CHAMP_FRAGILITY_DATA, which
+    // ci/compute_check_fragility.mjs reads directly rather than recomputing
+    // here.
+    if (champTeam) {
+      const mRank = groupFilterRanks.momentum.get(champTeam.name), tRank = groupFilterRanks.adjtempo.get(champTeam.name);
+      out.champ.momentumAdjtempoProduct = (mRank != null && tRank != null) ? mRank * tRank : null;
+    }
+
+    // Research candidates: value-mode of candGroupCandidatePasses(), same
+    // exact order as CANDIDATE_GROUPS.positive/neutral_shaky/negative
+    // (each in original array order) -- ci/compute_check_fragility.mjs
+    // iterates candidateData.groups the identical way when it zips this
+    // array back up with each candidate's own row.
+    const regionCohorts = candGroupRegionCohorts(regionOut, ffTeams);
+    function candValue(c) {
+      if (c.kind === "single" || c.kind === "pair" || c.kind === "triple") {
+        const cohort = (c.stage === 'CHAMP') ? (champTeam ? [champTeam] : null) : regionCohorts[c.stage];
+        if (!cohort) return null;
+        let sum = 0, cnt = 0;
+        if (c.kind === "single") {
+          const map = c.transform === "rank" ? candGroupRankMaps[CANDGROUP_STATS[c.si]] : candGroupZMaps[CANDGROUP_STATS[c.si]];
+          for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        } else if (c.kind === "pair") {
+          const mapA = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.a]];
+          const mapB = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.b]];
+          for (const team of cohort) { const x = mapA.get(team.name), y = mapB.get(team.name); if (x != null && y != null) { sum += c.op === "product" ? x * y : x - y; cnt++; } }
+        } else {
+          const mapA = candGroupRankMaps[CANDGROUP_STATS[c.a]], mapB = candGroupRankMaps[CANDGROUP_STATS[c.b]], mapC = candGroupRankMaps[CANDGROUP_STATS[c.c]];
+          for (const team of cohort) { const x = mapA.get(team.name), y = mapB.get(team.name), z = mapC.get(team.name); if (x != null && y != null && z != null) { sum += x * y * z; cnt++; } }
+        }
+        return cnt ? sum / cnt : null;
+      }
+      if (c.kind === "seedcount") {
+        const cohort = (c.stage === 'CHAMP') ? (champTeam ? [champTeam] : null) : regionCohorts[c.stage];
+        if (!cohort) return null;
+        let count = 0;
+        for (const team of cohort) if (team.seed === c.seed) count++;
+        return count;
+      }
+      if (c.kind === "pooledAntiChalk") {
+        let count = 0;
+        for (const stage of ["S16", "E8", "FF"]) for (const team of (regionCohorts[stage] || [])) if (team.seed >= 10) count++;
+        return count;
+      }
+      return null; // "path"-kind -- no raw-value equivalent read here, see CANDGROUP_STATS comment
+    }
+    for (const groupKey of ['positive', 'neutral_shaky', 'negative']) {
+      for (const c of CANDIDATE_GROUPS[groupKey]) out.cand.push(candValue(c));
+    }
+    return out;
   };
 
 
