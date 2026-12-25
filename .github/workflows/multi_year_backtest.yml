@@ -36,7 +36,17 @@ on:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 300 # one stack's full budget now (not shared 3 ways); leaves 60 min under GitHub's 360-min hard cap
+    # "Phase forty-two" bump, found from a real CI run: 4 of 11 old_all
+    # years (2019/2022/2023/2025) ran past 300 minutes and got cancelled by
+    # GitHub, even with job isolation (so only those 4 cells came back
+    # missing in the PDF -- everything else that run succeeded cleanly, the
+    # Analyze-timeout and exact-gen fixes both held). 300 min left 60 min of
+    # margin under GitHub's hard per-job cap on purpose, but old_all's own
+    # measured cost (~5.5 hours in a slow year, see ci/build_multi_year_pdf.mjs's
+    # footer) was already close enough to that cap that a slow year or a
+    # slow runner tips it over. Raised to 360 -- GitHub's actual maximum for
+    # a single job; there is no more headroom to give beyond this number.
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
