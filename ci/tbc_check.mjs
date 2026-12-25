@@ -15,16 +15,18 @@
 // never actually exercising the other 22 real seasons. Fixed to select by
 // real dropdown VALUE and click the real "Load year" button.
 //
-// KNOWN COVERAGE GAP (found while fixing the above, not fixed here): this
-// check only calls region/NC-stage structural checks, not the 16
-// champion-profile or 5 champion-path checks. A proper re-run across all 23
-// DISTINCT real seasons (done manually during this bugfix pass) found the
-// structural layer clean (0 violations) but found real, as-yet-unresolved
-// violations at the champion-profile layer (seasons 2003, 2004, 2005, 2014,
-// 2023) and the champion-path layer (seasons 2007, 2021, 2023) -- reported
-// separately, pending a decision on how to handle them. Extending this
-// script to also cover those two layers would be a reasonable follow-up so
-// CI catches a future regression there too.
+// CLOSED "Phase forty-four" 2026, explicit audit request: this check used to
+// call region/NC-stage structural checks only, not the champion-profile or
+// champion-path checks -- a real coverage gap (Phase twenty-six/-seven found
+// genuine violations at the champion level that this script's own CI run
+// never would have caught, since it never looked there). Phase twenty-seven
+// already fixed those specific historical violations by recomputing every
+// champion-level cutoff from the corrected data (0 violations as of that
+// phase), but the automated check here was never extended to keep re-
+// verifying that layer on every future push -- so a later regression there
+// would only ever be caught by another manual re-run. window.
+// verifyAllStructuralChecksTrueByConstruction() now also returns .profile/
+// .path (same hook, additive), and this script asserts on them below.
 //
 // UPDATED 2026: this used to run silently -- pass/fail only showed up as a
 // green/red checkmark on the Actions tab, with per-season detail buried in
@@ -53,7 +55,7 @@ const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
   await page.waitForSelector('#yearSelect');
   const years = await page.evaluate(() => Array.from(document.getElementById('yearSelect').options).map(o => parseInt(o.value, 10)));
 
-  const perSeason = []; // { season, region, nc, error?, detail? }
+  const perSeason = []; // { season, region, nc, profile, path, error?, detail? }
   let violations = 0;
   for (let i = 0; i < years.length; i++) {
     const season = years[i];
@@ -61,12 +63,16 @@ const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
     await page.click('#loadYearBtn');
     const result = await page.evaluate(() => window.verifyAllStructuralChecksTrueByConstruction());
     if (result.error) {
-      perSeason.push({ season, region: null, nc: null, error: result.error });
+      perSeason.push({ season, region: null, nc: null, profile: null, path: null, error: result.error });
       continue;
     }
-    const clean = !!(result.region && result.nc);
+    // profile/path can be `null` (champion/runner-up team object couldn't be
+    // resolved) as well as `false` -- both are falsy and both count as a
+    // violation here, deliberately: an unresolvable season should never
+    // silently read as clean.
+    const clean = !!(result.region && result.nc && result.profile && result.path);
     if (!clean) violations++;
-    perSeason.push({ season, region: !!result.region, nc: !!result.nc, detail: clean ? null : result });
+    perSeason.push({ season, region: !!result.region, nc: !!result.nc, profile: !!result.profile, path: !!result.path, detail: clean ? null : result });
   }
   await browser.close();
 
@@ -76,13 +82,14 @@ const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
   const md = [];
   md.push(`# True-by-construction check -- ${years.length} real seasons, ${violations} violation(s)`);
   md.push('');
-  md.push('Every structural (region/NC-stage) check must still accept every one of the 23 real historical brackets on file. A violation here means a check cutoff was tightened past something that actually happened.');
+  md.push('Every one of the 404 shipped checks (384 structural region/NC-stage + 15 champion-profile + 5 champion-path) must still accept every one of the 23 real historical brackets on file. A violation here means a check cutoff was tightened past something that actually happened.');
   md.push('');
-  md.push('| Season | Region-stage | NC-stage | Note |');
-  md.push('|---|---|---|---|');
+  md.push('| Season | Region-stage | NC-stage | Champion-profile | Champion-path | Note |');
+  md.push('|---|---|---|---|---|---|');
   for (const s of perSeason) {
-    if (s.error) { md.push(`| ${s.season} | — | — | error: ${s.error} |`); continue; }
-    md.push(`| ${s.season} | ${s.region ? '✅' : '❌'} | ${s.nc ? '✅' : '❌'} | ${s.region && s.nc ? '' : 'violation -- see PDF for detail'} |`);
+    if (s.error) { md.push(`| ${s.season} | — | — | — | — | error: ${s.error} |`); continue; }
+    const allOk = s.region && s.nc && s.profile && s.path;
+    md.push(`| ${s.season} | ${s.region ? '✅' : '❌'} | ${s.nc ? '✅' : '❌'} | ${s.profile ? '✅' : '❌'} | ${s.path ? '✅' : '❌'} | ${allOk ? '' : 'violation -- see PDF for detail'} |`);
   }
   md.push('');
   md.push(`Console errors: **${errors.length}**`);
@@ -91,9 +98,10 @@ const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, mdOut + '\n');
 
   // ---- downloadable PDF ----
+  const cell = (ok) => `<td class="${ok ? 'ok' : 'fail'}">${ok ? 'pass' : 'FAIL'}</td>`;
   const rows = perSeason.map(s => {
-    if (s.error) return `<tr><td>${s.season}</td><td colspan="2" class="fail">error: ${esc(s.error)}</td></tr>`;
-    return `<tr><td>${s.season}</td><td class="${s.region ? 'ok' : 'fail'}">${s.region ? 'pass' : 'FAIL'}</td><td class="${s.nc ? 'ok' : 'fail'}">${s.nc ? 'pass' : 'FAIL'}</td></tr>`;
+    if (s.error) return `<tr><td>${s.season}</td><td colspan="4" class="fail">error: ${esc(s.error)}</td></tr>`;
+    return `<tr><td>${s.season}</td>${cell(s.region)}${cell(s.nc)}${cell(s.profile)}${cell(s.path)}</tr>`;
   }).join('\n');
 
   let detailHtml = '';
@@ -105,17 +113,18 @@ const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
   }
 
   const bodyHtml = `
-    ${violations > 0 ? `<div class="warn">${violations} of ${years.length} seasons failed the structural true-by-construction check -- see detail below.</div>` : ''}
+    ${violations > 0 ? `<div class="warn">${violations} of ${years.length} seasons failed at least one layer of the true-by-construction check -- see detail below.</div>` : ''}
     <h2>Per-season result</h2>
-    <table><tr><th>Season</th><th>Region-stage</th><th>NC-stage</th></tr>${rows}</table>
+    <table><tr><th>Season</th><th>Region-stage</th><th>NC-stage</th><th>Champion-profile</th><th>Champion-path</th></tr>${rows}</table>
     ${detailHtml}
     <h2>Console errors</h2>
     <p>${errors.length} console error(s) during the run.</p>
     ${errors.length > 0 ? `<ul>${errors.slice(0, 15).map(e => `<li class="mono">${esc(e)}</li>`).join('')}</ul>` : ''}
-    <h2>Known coverage gap</h2>
-    <p>This check only covers the 376 structural (region/NC-stage) checks. The 16 champion-profile and 5
-    champion-path checks are not yet included here and would need a separate pass to catch a regression
-    there automatically.</p>
+    <h2>Coverage</h2>
+    <p>"Phase forty-four" closed a real, previously-documented gap here: this check used to cover only the
+    384 structural (region/NC-stage) checks, not the 15 champion-profile or 5 champion-path checks -- a
+    regression at the champion level would only have been caught by a manual re-run, not by CI on every
+    push. All 404 shipped checks are now re-verified against all 23 real seasons on every run.</p>
   `;
 
   await renderReportPdf({

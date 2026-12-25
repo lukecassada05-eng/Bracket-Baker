@@ -21,6 +21,20 @@
 // passesPathChecks() (see OLD_NAMED_CHECKS), each tagged with the exact
 // source line it was read from so a future discrepancy is easy to re-check.
 //
+// "Phase forty-five" 2026, explicit request: "add a new column that predicts
+// the chance that individual check will fail next year" -- a 3rd source,
+// research/check_fragility.json, produced by ci/compute_check_fragility.mjs
+// (a Playwright script that walks all 23 real seasons and reads every
+// check's own live-computed value off docs/simulator.html directly -- see
+// that script's header comment for the full methodology and its honest
+// caveats). Covers every row built from a shared, mechanically-expandable
+// constant or from the candidate bank; the ~42 hand-coded OLD_NAMED_CHECKS
+// rows (no shared constant to read a historical value off of safely) are
+// marked "N/A" in the new column rather than guessed. Run
+// `node ci/compute_check_fragility.mjs` first (or whenever the checks
+// change) to refresh that file; this script falls back to "N/A" everywhere
+// if it's missing or stale enough to be structurally mismatched.
+//
 // Usage: node ci/build_all_checks_pdf.mjs [docs/simulator.html] [out.pdf]
 import fs from 'fs';
 import path from 'path';
@@ -61,6 +75,21 @@ const NC_INTERACTION_CUTOFFS = extractConst('NC_INTERACTION_CUTOFFS');
 const COMBINED229_TRIPLES_BY_COHORT = extractConst('COMBINED229_TRIPLES_BY_COHORT');
 const COMBINED229_P17 = extractArrayConst('COMBINED229_P17');
 
+// Break-risk data, see the header comment above. Loaded best-effort -- a
+// missing/old file degrades to "N/A" everywhere rather than failing the
+// whole PDF build.
+const FRAGILITY_PATH = path.join(__dirname, '..', 'research', 'check_fragility.json');
+let FRAGILITY = null;
+try { FRAGILITY = JSON.parse(fs.readFileSync(FRAGILITY_PATH, 'utf8')); } catch { FRAGILITY = null; }
+function fmtRisk(entry) {
+  if (!entry || entry.p == null) return 'N/A';
+  const pct = entry.p * 100;
+  if (pct >= 0.1) return pct.toFixed(2) + '%';
+  if (pct > 0) return '<0.1%';
+  return '~0%';
+}
+const RISK_NA = 'N/A';
+
 // si (stat index) -> human stat name, recovered from the candidate bank's
 // own "single"/"path" entries (every pair/triple candidate references stats
 // by this same index).
@@ -95,7 +124,8 @@ const rows = []; // { stage, desc, cat, threshold, note }
 // ---- OLD: mechanically expanded from named constants --------------------
 for (const [stage, obj] of Object.entries(GROUP_CUTOFFS)) {
   for (const [stat, cutoff] of Object.entries(obj)) {
-    rows.push({ stage, desc: `Cohort average ${label(stat)} ${dirSym('ceiling')} ${fmtNum(cutoff)}`, cat: 'OLD', threshold: fmtNum(cutoff) });
+    const risk = fmtRisk(FRAGILITY && FRAGILITY.group[stage] && FRAGILITY.group[stage][stat]);
+    rows.push({ stage, desc: `Cohort average ${label(stat)} ${dirSym('ceiling')} ${fmtNum(cutoff)}`, cat: 'OLD', threshold: fmtNum(cutoff), risk });
   }
 }
 for (const [stage, obj] of Object.entries(INTERACTION_CUTOFFS)) {
@@ -104,26 +134,30 @@ for (const [stage, obj] of Object.entries(INTERACTION_CUTOFFS)) {
     const desc = parts.length === 2
       ? `Cohort avg ${label(parts[0])} \u00d7 ${label(parts[1])} \u2264 ${fmtNum(cutoff)}`
       : `${key} \u2264 ${fmtNum(cutoff)}`;
-    rows.push({ stage, desc, cat: 'OLD', threshold: fmtNum(cutoff) });
+    const risk = fmtRisk(FRAGILITY && FRAGILITY.interaction[stage] && FRAGILITY.interaction[stage][key]);
+    rows.push({ stage, desc, cat: 'OLD', threshold: fmtNum(cutoff), risk });
   }
 }
 for (const [stat, cutoff] of Object.entries(NC_GROUP_CUTOFFS)) {
-  rows.push({ stage: 'NC', desc: `Champion+runner-up avg ${label(stat)} \u2264 ${fmtNum(cutoff)}`, cat: 'OLD', threshold: fmtNum(cutoff) });
+  const risk = fmtRisk(FRAGILITY && FRAGILITY.group.NC && FRAGILITY.group.NC[stat]);
+  rows.push({ stage: 'NC', desc: `Champion+runner-up avg ${label(stat)} \u2264 ${fmtNum(cutoff)}`, cat: 'OLD', threshold: fmtNum(cutoff), risk });
 }
 for (const [key, cutoff] of Object.entries(NC_INTERACTION_CUTOFFS)) {
   const m = /^(vol(?:hi|neg))x(.+)$/.exec(key);
   const desc = m ? `Champion+runner-up avg ${label(m[1] === 'volhi' ? 'volHi' : 'volnegLo')} \u00d7 ${label(m[2])} \u2264 ${fmtNum(cutoff)}` : `${key} \u2264 ${fmtNum(cutoff)}`;
-  rows.push({ stage: 'NC', desc, cat: 'OLD', threshold: fmtNum(cutoff) });
+  const risk = fmtRisk(FRAGILITY && FRAGILITY.interaction.NC && FRAGILITY.interaction.NC[key]);
+  rows.push({ stage: 'NC', desc, cat: 'OLD', threshold: fmtNum(cutoff), risk });
 }
 for (const [stage, list] of Object.entries(COMBINED229_TRIPLES_BY_COHORT)) {
-  for (const spec of list) {
+  list.forEach((spec, idx) => {
     const volLabel = (stage === 'FF' || stage === 'NC') ? 'Volatility (lo)' : 'Volatility (hi)';
+    const risk = fmtRisk(FRAGILITY && FRAGILITY.combined229[stage] && FRAGILITY.combined229[stage][idx]);
     rows.push({
       stage, cat: 'OLD',
       desc: `"Combined-229" triple: cohort avg ${volLabel}\u00d7${label(spec.p)}\u00d7${label(spec.q)} \u2264 ${fmtNum(spec.cutoff)}`,
-      threshold: fmtNum(spec.cutoff), note: 'Phase 26 block',
+      threshold: fmtNum(spec.cutoff), note: 'Phase 26 block', risk,
     });
-  }
+  });
 }
 for (const spec of COMBINED229_P17) {
   let desc;
@@ -133,12 +167,27 @@ for (const spec of COMBINED229_P17) {
   else if (spec.key === 'ff_semiA_adjem_gap') desc = `"Combined-229": |AdjEM rank gap between the two semifinal-A Final Four teams| \u2264 ${fmtNum(spec.cutoff)}`;
   else if (spec.key === 'e8_trigger_worst_sos_rank') desc = `"Combined-229": worst SOS rank among seed\u226545 Elite-Eight teams with top-20 Volatility+ \u2264 ${fmtNum(spec.cutoff)}`;
   else desc = `"Combined-229": ${spec.key} \u2264 ${fmtNum(spec.cutoff)}`;
-  rows.push({ stage: spec.key.includes('nc_') ? 'NC' : (spec.key.startsWith('ff_') || /_FF$/.test(spec.key) ? 'FF' : (/_E8/.test(spec.key) || spec.key.startsWith('e8_') ? 'E8' : (/_S16/.test(spec.key) ? 'S16' : 'R32'))), cat: 'OLD', desc, threshold: fmtNum(spec.cutoff), note: 'Phase 26 block' });
+  const risk = fmtRisk(FRAGILITY && FRAGILITY.p17[spec.key]);
+  rows.push({ stage: spec.key.includes('nc_') ? 'NC' : (spec.key.startsWith('ff_') || /_FF$/.test(spec.key) ? 'FF' : (/_E8/.test(spec.key) || spec.key.startsWith('e8_') ? 'E8' : (/_S16/.test(spec.key) ? 'S16' : 'R32'))), cat: 'OLD', desc, threshold: fmtNum(spec.cutoff), note: 'Phase 26 block', risk });
 }
-for (const [key, max] of Object.entries(CHAMP_PROFILE_THRESHOLDS)) {
-  const floor = /Min$/.test(key);
-  const name = key.replace(/Max$|Min$/, '');
-  rows.push({ stage: 'CHAMP', cat: 'OLD', desc: `Champion profile: ${name} ${floor ? '\u2265' : '\u2264'} ${fmtNum(max)}`, threshold: fmtNum(max) });
+// CHAMP_PROFILE_THRESHOLDS keys are in the exact same order as the first 13
+// entries of CHAMP_FRAGILITY_DATA (both built from the same original list,
+// never reordered since -- confirmed by direct comparison of the two lists'
+// labels when this column was added); the 14th key
+// (momentumAdjtempoProductMin) is the one CHAMP_FRAGILITY_DATA doesn't carry
+// (added after that table was last regenerated), covered instead by
+// FRAGILITY.champExtra from a live re-derivation.
+{
+  let champIdx = 0;
+  for (const [key, max] of Object.entries(CHAMP_PROFILE_THRESHOLDS)) {
+    const floor = /Min$/.test(key);
+    const name = key.replace(/Max$|Min$/, '');
+    const risk = key === 'momentumAdjtempoProductMin'
+      ? fmtRisk(FRAGILITY && FRAGILITY.champExtra)
+      : fmtRisk(FRAGILITY && FRAGILITY.champ[champIdx]);
+    if (key !== 'momentumAdjtempoProductMin') champIdx++;
+    rows.push({ stage: 'CHAMP', cat: 'OLD', desc: `Champion profile: ${name} ${floor ? '\u2265' : '\u2264'} ${fmtNum(max)}`, threshold: fmtNum(max), risk });
+  }
 }
 
 // ---- OLD: hand-encoded from direct code read (no single named constant) -
@@ -188,7 +237,21 @@ const OLD_NAMED_CHECKS = [
   { stage: 'CHAMP_PATH', desc: 'Champion-path: \u22641 weak-AdjEM opponent among the 6 real opponents beaten', threshold: '\u22641' },
   { stage: 'CHAMP_PATH', desc: 'Champion-path product floor: (AdjTempo-top-15 count+1)\u00d7(Momentum-bottom-15 count+1)\u00d7(AdjDE-bottom-15 count+1)', threshold: '\u226424' },
 ];
-for (const c of OLD_NAMED_CHECKS) rows.push({ ...c, cat: 'OLD' });
+// The 5 CHAMP_PATH entries above are contiguous and, in this exact order,
+// map 1:1 onto the last 5 entries of CHAMP_FRAGILITY_DATA (champ[13..17] --
+// confirmed by direct label comparison when this column was added); every
+// other OLD_NAMED_CHECKS row is a bespoke hand-written function with no
+// shared constant to read a historical value off of, so it stays "N/A".
+const CHAMP_PATH_FRAGILITY_START = 13;
+{
+  let pathIdx = 0;
+  for (const c of OLD_NAMED_CHECKS) {
+    const risk = c.stage === 'CHAMP_PATH'
+      ? fmtRisk(FRAGILITY && FRAGILITY.champ[CHAMP_PATH_FRAGILITY_START + pathIdx++])
+      : RISK_NA;
+    rows.push({ ...c, cat: 'OLD', risk });
+  }
+}
 
 // ---- NEW (+/neutral/-): mechanically expanded from the candidate bank ----
 const CAT_LABEL = { positive: 'NEW (+)', neutral_shaky: 'NEW (neutral)', negative: 'NEW (\u2212)' };
@@ -201,13 +264,21 @@ function describeCandidate(c) {
   if (c.kind === 'triple') { const opSym = c.op === 'product' ? '\u00d7' : '(z-diff)'; return `Cohort avg ${stat(c.a)} ${opSym} ${stat(c.b)} ${opSym} ${stat(c.c)} ${dirSym(c.direction)} ${fmtNum(c.cutoff)}`; }
   return JSON.stringify(c);
 }
-for (const [catKey, list] of Object.entries(candidateData.groups)) {
-  for (const c of list) {
-    const stage = c.stage || 'CHAMP_PATH';
-    rows.push({
-      stage, cat: CAT_LABEL[catKey], desc: describeCandidate(c), threshold: fmtNum(c.cutoff),
-      note: `overall acc ${c.overallAccDelta >= 0 ? '+' : ''}${c.overallAccDelta}pp`,
-    });
+// Positional: FRAGILITY.cand is built in exactly this iteration order
+// (positive, then neutral_shaky, then negative, each in original array
+// order) by both ci/compute_check_fragility.mjs and
+// docs/simulator.html's own window.__probeCheckValues() hook.
+{
+  let candIdx = 0;
+  for (const [catKey, list] of Object.entries(candidateData.groups)) {
+    for (const c of list) {
+      const stage = c.stage || 'CHAMP_PATH';
+      const risk = fmtRisk(FRAGILITY && FRAGILITY.cand[candIdx++]);
+      rows.push({
+        stage, cat: CAT_LABEL[catKey], desc: describeCandidate(c), threshold: fmtNum(c.cutoff),
+        note: `overall acc ${c.overallAccDelta >= 0 ? '+' : ''}${c.overallAccDelta}pp`, risk,
+      });
+    }
   }
 }
 
@@ -222,6 +293,21 @@ body += '<div class="warn"><strong>Totals:</strong> ' +
   CAT_ORDER.map(c => `${c}: ${totalByCat[c].toLocaleString()}`).join(' &middot; ') +
   ` &middot; grand total: ${rows.length.toLocaleString()}</div>`;
 
+const riskModeled = rows.filter(r => r.risk && r.risk !== RISK_NA).length;
+body += '<div class="warn" style="margin-top:6px;"><strong>"Est. break risk" column:</strong> the heuristic chance a genuinely ' +
+  'new real season ties or exceeds this check\u2019s historical worst case, derived from the same 23 real seasons every ' +
+  'cutoff on this page is built from (treating seasons as exchangeable: a check with zero padding beyond its historical ' +
+  'worst case gets roughly 1-in-24, 4.17%; more padding relative to the check\u2019s own typical year-to-year movement ' +
+  'near the edge lowers that estimate). This is a heuristic extrapolation from 23 seasons, not a rigorous statistical ' +
+  'forecast, and checks are not independent of each other (many share the same underlying stat) -- read it as a relative ' +
+  'ranking of which checks sit closest to their historical edge, not a precise probability. ' + riskModeled.toLocaleString() +
+  ' of ' + rows.length.toLocaleString() + ' rows have a modeled value; the rest (bespoke hand-coded checks with no shared ' +
+  'constant to read a historical value off of, plus "path"-kind research candidates) are marked N/A rather than guessed. ' +
+  'Notably, almost every research candidate (NEW, not yet shipped) comes back at exactly the 4.17% base rate -- unlike ' +
+  'shipped (OLD) checks, which get a deliberate margin added before they ship, research candidates\u2019 cutoffs are set ' +
+  'at the bare historical worst case with zero padding by construction, so this column shows them all sitting right at ' +
+  'that edge. See ci/compute_check_fragility.mjs for the full methodology.</div>';
+
 for (const stage of STAGE_ORDER) {
   const stageRows = rows.filter(r => r.stage === stage);
   if (!stageRows.length) continue;
@@ -230,9 +316,10 @@ for (const stage of STAGE_ORDER) {
     const catRows = stageRows.filter(r => r.cat === cat);
     if (!catRows.length) continue;
     body += `<h3 class="${CAT_CLASS[cat]}">${esc(cat)} <span class="stagecount">(${catRows.length.toLocaleString()})</span></h3>`;
-    body += '<table class="checktable"><thead><tr><th>Check</th><th>Threshold</th><th>Note</th></tr></thead><tbody>';
+    body += '<table class="checktable"><thead><tr><th>Check</th><th>Threshold</th><th title="Heuristic chance a new real season breaks this check -- see the legend above">Est. break risk</th><th>Note</th></tr></thead><tbody>';
     for (const r of catRows) {
-      body += `<tr><td>${esc(r.desc)}</td><td class="num">${esc(r.threshold || '')}</td><td class="fine">${esc(r.note || '')}</td></tr>`;
+      const riskClass = r.risk === RISK_NA ? 'fine' : 'num risk';
+      body += `<tr><td>${esc(r.desc)}</td><td class="num">${esc(r.threshold || '')}</td><td class="${riskClass}">${esc(r.risk || RISK_NA)}</td><td class="fine">${esc(r.note || '')}</td></tr>`;
     }
     body += '</tbody></table>';
   }
@@ -247,21 +334,24 @@ const css = `
   table.checktable { font-size: 8.5px; }
   table.checktable th, table.checktable td { padding: 2px 6px; }
   table.checktable td.num { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  table.checktable td.risk { font-weight: 600; }
   table.checktable td.fine { color: #8a8f99; font-size: 8px; white-space: nowrap; }
 `;
 
 await renderReportPdf({
   title: 'Every Check in Bracket Baker',
-  subtitle: `Grouped by round/stage, then by status: OLD (405 shipped) / NEW (+) (734 research, improved accuracy) / ` +
-    `NEW (neutral) (1, no measured effect) / NEW (\u2212) (665 research, hurt accuracy but non-vacuous &amp; non-redundant, ` +
-    `only live under + ALL qualifying) &middot; source: docs/simulator.html's own embedded check data, read live, not hand-copied`,
+  subtitle: `Grouped by round/stage, then by status: OLD (${totalByCat['OLD']} shipped) / NEW (+) (${totalByCat['NEW (+)']} research, improved accuracy) / ` +
+    `NEW (neutral) (${totalByCat['NEW (neutral)']}, no measured effect) / NEW (\u2212) (${totalByCat['NEW (\u2212)']} research, hurt accuracy but non-vacuous &amp; non-redundant, ` +
+    `only live under + ALL qualifying) &middot; source: docs/simulator.html's own embedded check data, read live, not hand-copied -- these counts are computed from that data, never hardcoded`,
   bodyHtml: `<style>${css}</style>${body}`,
   footer: esc('Generated by ci/build_all_checks_pdf.mjs. "Combined-229" rows are a Phase-26 block shipped together, ' +
     'not individually named in the UI -- each row here is still one real, individually-evaluated check, reconstructed ' +
     'from the exact spec table the simulator itself uses (COMBINED229_TRIPLES_BY_COHORT / COMBINED229_P17). A small ' +
     'number of other OLD checks (~41) have no single named JS constant to expand mechanically and were hand-encoded ' +
     'from a direct line-by-line read of regionStageOk()/ncStageOk()/passesChampionProfile()/passesPathChecks() -- see ' +
-    'that script\'s source comments for exactly which.'),
+    'that script\'s source comments for exactly which. "Est. break risk" is a heuristic from ci/compute_check_fragility.mjs, ' +
+    'run separately against docs/simulator.html\'s own window.__probeCheckValues() hook -- see the legend near the top of ' +
+    'this PDF for the full methodology and its caveats.'),
   outPath: OUT_PDF,
 });
 console.log(`Wrote ${OUT_PDF}: ${rows.length} total checks (${CAT_ORDER.map(c => `${c}=${totalByCat[c]}`).join(', ')})`);

@@ -32,7 +32,18 @@
 // Actions UI, but the PDF step can see exactly which (year, stack) failed
 // and why instead of a silent gap.
 //
-// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--out=ci/output/results_2026_old_all.json] [--count=1000] [page.html]
+// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [page.html]
+//
+// "Phase forty-three" addition: --model lets this same driver run any of
+// the page's 12 shipped win-probability models, not just Golden (the
+// implicit default every prior run used, since no model button was ever
+// clicked and the page loads with Golden selected). Added per explicit
+// request, following up on the already-completed "which model best
+// complements the checks" research (182/186_build_model_comparison_report):
+// that work ran under the OLD-era structural stack only, before the
+// research-candidate stacks (+ Pos & Neutral / + ALL qualifying) existed,
+// so it has never actually been measured against them -- this is the
+// multi-year, multi-stack, multi-model matrix that closes that gap.
 import { chromium } from 'playwright';
 import path from 'path';
 import fs from 'fs';
@@ -47,15 +58,30 @@ const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('
 const positional = process.argv.slice(2).find(a => !a.startsWith('--'));
 const YEAR = args.year ? parseInt(args.year, 10) : null;
 const STACK_KEY = args.stack || null;
+// Default 'golden' preserves exact prior behavior for any caller (e.g. the
+// original multi_year_backtest.yml workflow) that doesn't pass --model.
+const MODEL_KEY = args.model || 'golden';
 if (!YEAR || !STACK_KEY) {
-  console.error('Usage: node multi_year_backtest.mjs --year=2026 --stack=old_all [--out=path.json] [--count=1000] [page.html]');
+  console.error('Usage: node multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=path.json] [--count=1000] [page.html]');
   process.exit(2);
 }
 const PAGE_PATH = positional || path.join(__dirname, '..', 'docs', 'simulator.html');
-const OUT_PATH = args.out || path.join(__dirname, 'output', `results_${YEAR}_${STACK_KEY}.json`);
+const OUT_PATH = args.out || path.join(__dirname, 'output', `results_${YEAR}_${STACK_KEY}_${MODEL_KEY}.json`);
+
+// The page's own 12 model buttons (data-model="..."), labels as shown live
+// -- "custom" (a 13th button, a user-fittable model) is deliberately
+// excluded: it has no fixed coefficients, so there's nothing stable for a
+// CI matrix to reproduce.
+const MODEL_LABELS = {
+  baseline: 'Baseline', threeway: '3-way', hybrid: 'Hybrid 1.0', hybrid2: 'Hybrid 2.0',
+  hybrid2recal: 'Hybrid 2.0 Recalibrated', roundopt: 'Round-Optimized',
+  search1: 'Search 1', search2: 'Search 2', search3: 'Search 3', search4: 'Search 4', search5: 'Search 5',
+  golden: 'Golden',
+};
+if (!MODEL_LABELS[MODEL_KEY]) { console.error(`Unknown model "${MODEL_KEY}". Expected one of: ${Object.keys(MODEL_LABELS).join(', ')}`); process.exit(2); }
 
 const STACK_LABELS = {
-  old: 'OLD (405 shipped checks only)',
+  old: 'OLD (404 shipped checks only)',
   old_pos_neutral: '+ Positive & Neutral (research, +735)',
   old_all: '+ ALL qualifying (research, +1,400, negative included)',
 };
@@ -91,7 +117,8 @@ function combinationsToNum(s) {
 
 function emptyResult(extra) {
   return {
-    year: YEAR, stack: STACK_KEY, label: STACK_LABELS[STACK_KEY], genCountRequested: GEN_COUNT,
+    year: YEAR, stack: STACK_KEY, label: STACK_LABELS[STACK_KEY],
+    model: MODEL_KEY, modelLabel: MODEL_LABELS[MODEL_KEY], genCountRequested: GEN_COUNT,
     feasibilityText: null, genStatus: null, analyze: {}, rounds: [], overallAccuracyPct: null,
     bestScore: null, maxScore: null, scores: null, error: null, ...extra,
   };
@@ -109,6 +136,15 @@ function emptyResult(extra) {
 
     await page.goto('file://' + path.resolve(PAGE_PATH));
     await page.waitForSelector('#runBatchBtn', { timeout: 15000 });
+
+    // Select the requested win-probability model. The page loads with
+    // Golden selected by default -- every prior (year, stack)-only run of
+    // this script relied on that default implicitly rather than clicking
+    // it, which is why MODEL_KEY defaults to 'golden' above (byte-identical
+    // behavior for any caller that omits --model). noWaitAfter for the same
+    // reason as every other click here: single-page app, no navigation to
+    // wait for.
+    await page.click(`button[data-model="${MODEL_KEY}"]`, { noWaitAfter: true });
 
     // Load the requested historical season -- MUST click #loadYearBtn after
     // selectOption, per the Phase twenty-seven lesson (yearSelect has no
@@ -144,7 +180,7 @@ function emptyResult(extra) {
     await page.click('#loadYearBtn', { noWaitAfter: true });
     await page.waitForTimeout(300);
 
-    console.log(`[${YEAR}/${STACK_KEY}] starting (${GEN_COUNT} brackets)...`);
+    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] starting (${GEN_COUNT} brackets)...`);
     await page.click(`button[data-stack="${STACK_KEY}"]`, { noWaitAfter: true });
     await page.waitForTimeout(400); // let the feasibility hint recompute
 
@@ -241,19 +277,19 @@ function emptyResult(extra) {
 
     result.consoleErrorCount = consoleErrors.length;
     result.consoleErrors = consoleErrors.slice(0, 20);
-    console.log(`[${YEAR}/${STACK_KEY}] done. overallAccuracy=${result.overallAccuracyPct}% bestScore=${result.bestScore}/${result.maxScore}`);
+    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] done. overallAccuracy=${result.overallAccuracyPct}% bestScore=${result.bestScore}/${result.maxScore}`);
   } catch (err) {
     // The whole point of this revision: never let an exception vanish as a
     // bare "exit code 1" with no detail. Log the full stack trace (shows
     // up directly in the Actions step log) AND carry it into the JSON so
     // the PDF/aggregation step can report exactly what failed, instead of
     // silently treating this (year, stack) as just "missing."
-    console.error(`[${YEAR}/${STACK_KEY}] FAILED:`, err && err.stack ? err.stack : err);
+    console.error(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] FAILED:`, err && err.stack ? err.stack : err);
     result.error = (err && err.message) ? err.message : String(err);
   } finally {
     fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
     fs.writeFileSync(OUT_PATH, JSON.stringify(result, null, 2));
-    console.log(`[${YEAR}/${STACK_KEY}] wrote ${OUT_PATH}`);
+    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] wrote ${OUT_PATH}`);
     if (browser) await browser.close().catch(() => {});
   }
   if (result.error) process.exitCode = 1;
