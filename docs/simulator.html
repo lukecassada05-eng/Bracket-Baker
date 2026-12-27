@@ -417,8 +417,8 @@
       <h2>Reverse round-by-round narrowing (research, Phase thirty-three)</h2>
       <span class="section-note">Exact, not sampled: before generating any brackets, see which outcomes at Final Four / Elite Eight / Sweet 16 are even reachable under the check stack above, and how much narrower things get once a champion-eligible team is forced to win its own region.</span>
     </div>
-    <p class="model-note">Click Analyze any time after loading a bracket and picking a check stack above &mdash; it reads the field and the active stack live, the same way the feasibility hint line does, and re-running it after changing either always reflects the current selection. It always uses the Golden model's own probabilities for this analysis, independent of which model is selected above, matching the validated research numbers almost exactly (confirmed live, not just estimated: Final Four 72.9%/79.9%, Elite Eight 38.6%/32.4%, Sweet 16 4.6%/4.4% baseline/Michigan-conditioned on this bracket, versus 73.0%/80.1%, 38.6%/32.4%, 4.61%/4.44% from the original offline research &mdash; the small Final-Four-stage gap is rounding/grouping noise at the edges of a floating-point sum, not a different result). If the active stack has no champion-level research checks (plain <strong>OLD</strong>), it reports the baseline (unconditioned) pass rate for each stage only, since there's no eligible-champion set to condition on. <strong>Expect roughly 3&ndash;4 minutes</strong>, almost all of it the Sweet-16-stage search (the largest pooled cohort computed exactly here, and slower running inside the full page than in a clean offline benchmark) &mdash; the page stays responsive and the status line next to the button updates as each stage runs, rather than freezing. Round of 32 (the next stage back) is deliberately not included here &mdash; its pooled cohort is twice Sweet 16's size and a timed sample came back around 80 minutes of compute for the conditioned search, long enough that it needs a background/chunked design this button doesn't have yet. See <code>research/CHAMPION_CONDITIONING.md</code> in the project repo for the full method and why each number here excludes <code>passesCombined229RegionStage()</code> (it needs every round's data at once, so it isn't decidable at any single stage).</p>
-    <button class="primary" id="reverseAnalyzeBtn" type="button">Analyze (Final Four / Elite Eight / Sweet 16)</button>
+    <p class="model-note">Click Analyze any time after loading a bracket and picking a check stack above &mdash; it reads the field and the active stack live, the same way the feasibility hint line does, and re-running it after changing either always reflects the current selection. It always uses the Golden model's own probabilities for this analysis, independent of which model is selected above, matching the validated research numbers almost exactly (confirmed live, not just estimated: Final Four 72.9%/79.9%, Elite Eight 38.6%/32.4%, Sweet 16 4.6%/4.4% baseline/Michigan-conditioned on this bracket, versus 73.0%/80.1%, 38.6%/32.4%, 4.61%/4.44% from the original offline research &mdash; the small Final-Four-stage gap is rounding/grouping noise at the edges of a floating-point sum, not a different result). If the active stack has no champion-level research checks (plain <strong>OLD</strong>), it reports the baseline (unconditioned) pass rate for each stage only, since there's no eligible-champion set to condition on. <strong>Phase forty,</strong> tightened <strong>Phase forty-seven,</strong> fully closed <strong>Phase forty-eight:</strong> every number here now also requires a real, checks-passing continuation on BOTH sides of that stage &mdash; a Sweet-16 outcome only counts if it has a real Elite-Eight-stage continuation that ITSELF clears every later gate, an Elite-Eight outcome only counts if it has both a real Sweet-16-stage feeder and a real Final-Four-stage continuation that ITSELF clears the national-round/champion gate, and a Final-Four outcome only counts if it has both a real Elite-Eight-stage feeder and a real national-round/champion-level continuation. The chain is now fully transitively closed at every link (Phase forty-seven left Sweet 16's own ender check one level short; Phase forty-eight closed it), so every stage's "pass" now has a genuinely completable path all the way to a valid champion, not just a dead-end-free next neighbor. One relationship in this chain IS a hard guarantee, not just usually observed: Final Four and Championship test the SAME underlying event (reach the Final Four, then additionally win 2 more games) rather than two separate rule sets, so Championship's rate can never exceed Final Four's &mdash; this was violated before Phase forty-eight (Championship's own totalMass/totalCount were computed over a smaller, already-FF-filtered population instead of Final Four's own full search space, so its reported rate wasn't comparable), a real bug caught by a direct user challenge, now fixed and confirmed live: Championship's totalMass now matches Final Four's exactly. Sweet 16 and Elite Eight are different: each applies its OWN separate structural rule set to a different team cohort (the round-of-32 winners vs. the sweet-16 winners), not a pure narrowing of the same event, so there is no equivalent guarantee that Sweet 16's rate &ge; Elite Eight's &mdash; Elite Eight's own rules can legitimately be looser on its cohort than Sweet 16's are on its, even with every feeder/ender existence check passing (confirmed live: this can still happen after the Phase forty-eight closure, and is not a bug). Before Phase forty, each stage's count was a pure marginal &mdash; it could (and, measured live, regularly did, by double-digit percentages at some stage boundaries in some years) include outcomes with no real path through a neighboring stage, meaning they could never actually occur in one complete, every-stage-passing bracket. <strong>Phase forty-seven</strong> also adds a 4th row, the Championship ("natty") game itself &mdash; the winner of the Final Four's own semifinals &mdash; with its own baseline and champion-conditioned pass rate, and each row now also reports how many of that stage's own structurally-possible outcomes the nesting check above ruled out as dead ends. <strong>Expect roughly 5&ndash;10 minutes</strong> (Phase forty-eight's Sweet-16-level closure does real extra work, confirmed live &mdash; closing that last link means every Sweet-16 candidate now also runs an Elite-Eight/Final-Four/Championship existence check, not just its own stage's checks) &mdash; still almost all of it the Sweet-16-stage search (the largest pooled cohort computed exactly here, and slower running inside the full page than in a clean offline benchmark) &mdash; the page stays responsive and the status line next to the button updates as each stage runs, rather than freezing. Round of 32 (the next stage back) is deliberately not included here, and Sweet 16's own feeder stays out of the nesting check for the same reason &mdash; its pooled cohort is twice Sweet 16's size and a timed sample came back around 80 minutes of compute for the conditioned search, long enough that it needs a background/chunked design this button doesn't have yet. See <code>research/CHAMPION_CONDITIONING.md</code> in the project repo for the full method and why each number here excludes <code>passesCombined229RegionStage()</code> (it needs every round's data at once, so it isn't decidable at any single stage).</p>
+    <button class="primary" id="reverseAnalyzeBtn" type="button">Analyze (Championship / Final Four / Elite Eight / Sweet 16)</button>
     <span class="fine-print" id="reverseAnalyzeStatus" style="margin-left:10px;"></span>
     <div class="progress-bar-track" id="reverseAnalyzeProgressTrack" style="display:none;"><div class="progress-bar-fill" id="reverseAnalyzeProgressFill"></div></div>
     <div id="reverseAnalyzeResults" style="margin-top:10px;"></div>
@@ -633,6 +633,9 @@
         <li><strong>Phase thirty-nine, 2026, explicit request (follow-up to the multi-year/multi-stack backtest workflow): "could you estimate the number of possible bracket combinations ... for each year after each check stack. or will this add too much in the workflow."</strong> Added for free: <code>reverseStageSearch()</code> and <code>reverseStageSearchFF()</code> (the Final Four/Elite Eight/Sweet 16 searches behind Analyze) already walk every candidate combination in their stage's search space to compute a probability-weighted pass rate (<code>passMass</code>/<code>totalMass</code>); they now also count the literal number of combinations visited and how many of them clear the active check stack (<code>passCount</code>/<code>totalCount</code>) &mdash; one more integer increment per iteration of a loop that was already running, no new search, no extra wall time. Surfaced on the Analyze results table as, e.g., "72.9% (4,341 / 26,364 combinations)" for both the baseline and champion-conditioned numbers. This answers the "will this add too much to the workflow" half of the request directly: no, since the CI driver already runs Analyze once per year/stack, these counts come along in the same call for free. Deliberately per-stage, not one whole-bracket total &mdash; a true whole-bracket count would need the same Round-of-32-stage search Phase thirty-seven already measured at ~10 hours unconditioned with no shortcut, which is exactly why Analyze still only reports Sweet 16/Elite Eight/Final Four. Verified: <code>node --check</code> on the extracted script, the existing CI regression smoke test still passes all 10 checks unchanged, and a live Playwright read of the rendered Analyze table confirmed real combination counts at genuinely bracket-scale sizes (hundreds of millions at the Sweet 16 stage).</li>
         <li><strong>Phase forty, 2026, explicit request after a real CI run: "add a histogram of bracket scores to each 3 stack per year."</strong> The generated-brackets flow already scores every trial against the loaded historical actual (<code>computeTrialScore()</code>), but only ever surfaced the single best score -- the full per-trial list was computed and immediately discarded. Exported it instead: a new hidden <code>&lt;pre id="trialScoresExport"&gt;</code> holds this run's complete score list (one entry per generated bracket) as JSON the moment generation finishes, read from <code>recentTrials</code> (capped to exactly this run's count), scraped by the CI driver the same DOM-text way every other value here already gets scraped. The PDF report now adds a "Score distribution" row per year with one small histogram panel per check stack, using the SAME bins across all 3 stacks for that year (shared lo/hi, shared bin width) so the panels are honestly comparable side by side -- a visibly wider spread in one column means a wider spread of real outcomes, not a rescaled axis -- with a gold bar marking whichever bin that stack's already-reported best score landed in. Directly motivated by a live discussion about whether a stricter check stack trades average accuracy for a fatter-tailed, "high risk / high reward" score distribution rather than just a uniformly worse one; this is the tool to actually see that shape instead of guessing from the mean and max alone. Verified: <code>node --check</code> on the extracted script, the existing regression smoke test still passes all 10 checks unchanged, and a live Playwright run confirmed <code>#trialScoresExport</code> populates with a valid JSON array of the expected length immediately after a generation run completes.</li>
         <li><strong>Phase forty-five, 2026, explicit request following a discussion of the champion-check fragility table and the 404/1,400-check inventory: "could you update the checks pdf and add a new column that predicts the chance that individual check will fail next year?"</strong> A new <code>window.__probeCheckValues()</code> hook (same season-loading pattern as <code>window.verifyAllStructuralChecksTrueByConstruction()</code>) exposes the raw scalar every GROUP/INTERACTION/NC/Combined-229 check and every one of the 1,400 research candidates actually computes for whichever real season is loaded, read directly off the live rank/Z maps every real check already uses -- no separate reimplementation of any check's formula, so this can't silently drift from what the page runs. A new offline script, <code>ci/compute_check_fragility.mjs</code>, walks all 23 real seasons calling that hook, then derives a heuristic "chance a genuinely new season breaks this check" the same way the Phase-36 champion-fragility table already reasons about it: a check with zero padding beyond its historical worst case gets the established 1-in-24 (4.17%) rate; real padding lowers that estimate in proportion to the padding relative to the check's own typical year-to-year movement near the edge (worst-of-23 vs. second-worst-of-23). <code>ci/build_all_checks_pdf.mjs</code> now reads that script's output and adds an "Est. break risk" column to every row it can model (1,749 of 1,804) -- the ~42 hand-coded OLD_NAMED_CHECKS rows with no shared constant to read a historical value off of, plus "path"-kind research candidates, are marked N/A rather than guessed. One real finding surfaced by this build: nearly every one of the 1,400 research candidates comes back at exactly the 4.17% base rate, not a spread -- unlike shipped (OLD) checks, which get a deliberate margin added before they ship, a research candidate's cutoff is set at the bare historical worst case with zero padding by construction, so this column shows essentially the whole research bank sitting right at that edge (consistent with this page's own earlier finding that "+ ALL qualifying" measures 0-of-3,000 raw joint passes). Verified: <code>node ci/compute_check_fragility.mjs</code> (0 console errors, 23/23 seasons probed), the existing regression smoke test (10/10 checks) and <code>ci/tbc_check.mjs</code> (0 violations, all 23 seasons, all 4 layers) both still pass unchanged against the page with the new hook added, a regenerated all-checks PDF confirmed identical totals to before this change (404/734/1/665, 1,804 grand total) with the new column populated, and several rows were cross-checked by hand against the existing champion-fragility table's own numbers (exact match) and against a synthetic zero-slack case (lands at exactly 4.17%, as expected).</li>
+        <li><strong>Phase forty-six, 2026, explicit request following a discussion of whether Analyze's per-stage numbers were cross-checked against each other: "could you update the analyzer to add a check and filter that every outcome must have a feeder and an ender ... same in reverse for a sweet 16 that later ends in a dead end"</strong>, followed by the scope confirmation <strong>"yes that scope s16 to e8 to ff to champion"</strong>. Investigated first, live: <code>reverseStageSearch()</code>/<code>reverseStageSearchFF()</code> (Phase thirty-three/thirty-nine) each collapsed a region's leaves down to ONE stage's own team identity only (<code>collapseLeavesByCohort()</code>), discarding which neighboring-stage leaf produced it, then checked only that stage's own checks -- so a cohort counted as "passing" at one stage could have zero real continuation at the next. Confirmed empirically before fixing anything: for 2022/"+ Positive &amp; Neutral", 17.9% of a 10,000-combination sample of Elite-Eight-stage "passing" outcomes had no Sweet-16-stage feeder that also passed Sweet-16-stage checks, and (exhaustively, all 3,201) 3.8% of Final-Four-stage "passing" outcomes had no Elite-Eight-stage feeder -- a real, double-digit-percent-at-one-boundary phenomenon, not a hypothetical. <strong>Fix:</strong> <code>collapseLeavesByCohort()</code> is replaced at these three stage boundaries by <code>buildE8RegionTables()</code>/<code>buildS16RegionTables()</code>/<code>buildFFRegionTables()</code> (the last one extended, not replaced), each still one pass over a region's leaves but now also keeping, per cohort entry, the small set of distinct team-sets one stage away in each direction that it needs (a Sweet-16-stage "feeder" below an Elite-Eight cohort, a champion-name "ender" above it; a Final-Four-stage "feeder" below a Final-Four cohort, restricted the same way <code>pathPassProb</code> already is to path-check-passing leaves). Four new existence-check helpers (<code>e8HasS16Feeder</code>, <code>e8HasFFEnder</code>, <code>s16HasE8Ender</code>, <code>ffHasE8Feeder</code>) each cross a combo's own small per-region option lists (typically single digits to low dozens, not the full pooled table) against the real shipped stage check for that neighboring stage, stopping at the first passing combination; a fifth, <code>ffHasChampionEnder</code>, enumerates the 8 raw national-round outcomes for a fixed Final-Four and checks them against the champion-level gate (<code>ncStageOk</code>, <code>passesChampionProfile</code>, <code>candGroupChampStageOk</code>) -- the "add in the champion" extension to the originally-described scope, matching the explicit follow-up answer above. <code>reverseStageSearchE8</code>/<code>reverseStageSearchS16</code> (split out of the old generic <code>reverseStageSearch()</code>, one per stage, so each stage's own nesting check reads as part of its own loop) now require: Sweet 16 -- a real Elite-Eight-stage ender; Elite Eight -- both a real Sweet-16-stage feeder and a real Final-Four-stage ender; Final Four -- both a real Elite-Eight-stage feeder and a real national-round/champion-level ender. Sweet 16's own feeder (Round of 32) and anything past the champion gate stay out of scope, unchanged from Phase thirty-three/thirty-seven's own reasoning: Round of 32 is still the ~10-hour/~80-minute-per-scenario search with no shortcut. Because the new filter only ever ADDS a requirement, passCount/totalMass at every stage can only go down or stay the same, never up -- confirmed live on 2022: Final Four dropped from 3,201 to 365 passing (of 30,758, unchanged) under "+ Positive &amp; Neutral" -- the champion-level ender check alone removing the great majority, consistent with this stack's own champion-eligible set already measuring as a single team nationally -- Elite Eight dropped from 66,520 to 50,990 (of 3,630,312), and under plain OLD (no champion-level candidates at all, so no conditioning scenarios, but the champion-level STRUCTURAL gate still applies to the new Final-Four ender check) Final Four dropped from a separately-confirmed pre-fix count to 1,367 of 30,758. Verified: <code>node --check</code> on the extracted script; two live Playwright runs (2022/"+ Positive &amp; Neutral" and 2022/OLD), 0 console errors both times, both completing in well under the existing "roughly 3-4 minutes" budget (224.9s and 143.4s) -- the nesting checks add negligible wall time next to the Sweet-16-stage search's own dominant cost, since each one only searches a combo's own small per-region option lists, not the full pooled table again. Model-note copy above the Analyze button updated to describe the new feeder/ender requirement and that Round of 32 and the national round stay out of scope for the same reason as before.</li>
+        <li><strong>Phase forty-seven, 2026, explicit request: "update the files in the github folder, I want it so the all check stack will not time out for any years, also update the pdf it makes for me so it will estimate the number of possible valid brackets after post each check stack, also make sure the ender/feeder mechanic is working properly and report the number of each round was caught, also add natty the 4th round to the report ... and also when estimating the total number of brackets try and assume the first round is eliminated to 20% of orginal possibilities and then try and account for the rounds not being independent of each other, report an actual number for each stack per year, always assume we are conditioning on possible national title teams."</strong> Six parts: <strong>(1) Closed the one remaining nesting gap flagged after Phase forty-six shipped:</strong> <code>e8HasFFEnder()</code> used to stop once it found an FF continuation that passed <code>ffStageNonPathChecksOk()</code> + candidates, without checking whether THAT continuation itself had a real national-round/champion ender -- now it also requires <code>ffHasChampionEnder()</code>, closing the S16&harr;E8&harr;FF&harr;Championship chain fully end-to-end at that boundary. (<code>s16HasE8Ender</code>/<code>ffHasE8Feeder</code> still stop one level short of full transitive closure -- a live run confirmed this empirically: E8/FF/Championship baseline and champion-conditioned pass counts now match EXACTLY whenever exactly one team is champion-feasible, same as Phase forty-six's own FF-level sanity check, but Sweet 16's do not, since its own ender check doesn't yet chain that deep -- left as a known, flagged opportunity, not fixed this phase, given the risk of a larger, less-verified rewrite.) <strong>(2) Added the 4th stage</strong> ("natty"/Championship/NC, R32&rarr;S16&rarr;E8&rarr;FF&rarr;Championship per the user's own restated round order): new <code>reverseStageSearchNC()</code>, parallel in structure to the other three, enumerating the up to 8 raw national-round outcomes per reachable Final-Four combo (same pairing <code>ffHasChampionEnder()</code> already uses) and reporting its own baseline/champion-conditioned pass mass and literal combination counts. <strong>(3) "Caught" reporting:</strong> every stage now also tracks <code>preNestPassCount</code> (how many outcomes passed JUST that stage's own structural+candidate checks, before the Phase forty nesting filter) and <code>caughtCount</code> (the difference) -- surfaced in both the live Analyze table and the PDF. <strong>(4) Performance</strong> (root-caused by direct profiling with throwaway Playwright harnesses, all deleted after use): candidates within each stack are now sorted by their own measured <code>incrementalRejectPct</code> (most-selective first, via <code>sortBySelectivity()</code>) so a typical failing combination's early-exit check (<code>candGroupTrialPassesGroup()</code>, confirmed already early-exiting, not a naive full scan) rejects after fewer candidates on average; <code>candGroupTrialPassesGroup()</code> results are also exactly memoized (<code>candGroupPassCache</code>, keyed by check-stack + cohort team-name signature, invalidated via <code>candGroupPassCacheEpoch</code> whenever a new year/model's stat maps load) since the underlying function is pure. Measured live: Analyze's own worst documented case (2016/old_all) dropped from 910.4s to 611.8s (-33%), with an 80.8% cache hit rate (Analyze's exhaustive search revisits the same small per-region feeder/ender cohorts constantly). <strong>Honest limitation, confirmed by direct profiling, not assumed:</strong> bracket GENERATION (not Analyze) is the dominant cost for "+ ALL qualifying" -- this file's own long-standing ~20s/bracket figure, measured again directly this phase -- and neither the sorting nor the memoization meaningfully speeds that up (the generation loop's own cache hit rate measured only ~2.7%, since its attempts are drawn via <code>weightedPick()</code> rather than walked exhaustively, so the same exact cohort rarely recurs within one batch); a genuine fix would need incremental branch-and-bound pruning inside the <code>e8Combos</code>/<code>s16Combos</code> cross-product loops, a substantially larger and riskier rewrite of the exact-sampling core not attempted this phase. <strong>So instead, to make "will not time out" literally true:</strong> <code>runExactGeneration()</code> now accepts an optional <code>window.__exactGenTimeBudgetMs</code> (unset by default -- zero behavior change for a human clicking the button) and stops early with whatever brackets it has, honestly labeled, once exceeded -- the same graceful-degrade convention already used everywhere else on this page. <code>ci/multi_year_backtest.mjs</code> sets this to 300 minutes before clicking "Generate brackets," restoring this project's own original intended 60-minute safety margin under GitHub's 360-minute hard per-job cap (a margin real runs kept exceeding -- see that script's own comment) as a hard guarantee instead of a hope; a truncated (year, stack) combo now comes back with a smaller, real, clearly-flagged bracket count instead of a job GitHub silently kills with nothing to show. <strong>(5) Whole-bracket count estimate:</strong> <code>runReverseStageAnalysis()</code> now also returns <code>bracketEstimate</code> -- the product of the user's own stated 20%-of-2<sup>48</sup> heuristic for Round of 64 + Round of 32 (out of Analyze's scope) and the champion-conditioned Championship-stage rate alone (not a naive product of all four stages' own rates, since the nesting mechanic already makes a Championship-stage pass imply a consistent chain back through Elite Eight and Sweet 16) for the remaining 15 games -- a stated-assumption estimate, not an exact count, documented in full in the function's own comment. <strong>(6)</strong> <code>ci/build_multi_year_pdf.mjs</code> updated to add the Championship/"natty" row everywhere S16/E8/FF already appeared, the caught-count clause, the new whole-bracket-count row, and a truncated-run warning banner; <code>ci/multi_year_backtest.mjs</code> now reads the raw <code>window.__lastReverseAnalysis</code> object directly (stashed right before rendering) instead of regex-scraping rendered table text, since the Phase forty-seven render packs more into each cell than a simple percentage. Verified: <code>node --check</code> on both the extracted script and both CI scripts; <code>ci/regression_smoke_test.mjs</code> (10/10, 0 console errors, unchanged); <code>ci/tbc_check.mjs</code> (all 23 seasons, all 4 layers, 0 console errors, run twice); a live Playwright harness confirming the truncation mechanism itself (forced a 1.5s budget, confirmed it stopped after 1 bracket with the correct status text and 0 console errors); a live end-to-end Analyze run (2022/+ Positive &amp; Neutral, 0 console errors) confirming every new number (S16/E8/FF/NC baseline+conditioned, caught counts, bracket estimate) is internally consistent; and a real two-stack (2022/OLD, 2022/+ Positive &amp; Neutral) backtest-plus-PDF run end to end, visually inspected.</li>
+        <li><strong>Phase forty-eight, 2026, follow-up challenge to Phase forty-seven's own numbers:</strong> <em>"shouldn't bracket generation be easier now since we are eliminating faulty remaining possible outcomes with the ender/feeder filter? also it does not make sense that the old stack of checks has less possible valid brackets than the next check stack with pos and neutral? also the championship stage having more possibilities than final 4 is also weird ... see if we could make the do not time for the full stack more plausible take advantage that we are limiting the possible outcomes after we get a valid round of 32 ... would this help reduce the time?"</strong> Investigated all three challenges on their merits rather than assuming they were right or wrong. <strong>(1) Championship &gt; Final Four was a real bug, confirmed:</strong> <code>reverseStageSearchNC()</code>'s own <code>totalMass</code>/<code>totalCount</code> were accumulated only over FF combos that had ALREADY cleared Final-Four-stage checks (a smaller denominator), while <code>reverseStageSearchFF()</code>'s own totals are accumulated over the FULL raw search space -- comparing a rate against a different, smaller population than the thing it's being compared to. Fixed by mirroring FF's own convention exactly (raw, unrestricted mass for every outcome's <code>totalMass</code> contribution; the restricted/path-passing mass only for <code>passMass</code>, same split FF itself uses) -- confirmed live: Championship's totalMass now matches Final Four's to 6 decimal places, for every stack and condition tested, which is now a mathematical guarantee (Championship's rate &le; Final Four's), not a coincidence. <strong>(2) OLD's whole-bracket estimate coming out LOWER than a research stack's was the SAME bug wearing a different hat:</strong> OLD has no champion-level research checks, so its Championship-stage rate fell back to the fully unconditioned-over-all-possible-champions quantity computed with the same broken denominator -- the same fix resolves it; confirmed live on 2022 (OLD: ~2.49 trillion, "+ Positive &amp; Neutral": ~1.46 trillion -- OLD is now correctly the larger number, as a strictly looser check stack must produce). <strong>(3) Generation-speed idea, implemented and MEASURED, not assumed:</strong> tried pre-filtering champion/Elite-Eight combinations for a real downstream continuation (reusing the existing <code>e8HasS16Feeder</code>/<code>ffHasE8Feeder</code> existence checks) before they're ever offered to <code>weightedPick()</code> in <code>sampleOneExactBracket()</code>'s outer attempt loop -- a controlled before/after comparison on 2022/"+ ALL qualifying" (same sandbox, same candidate data, paired runs) showed this did NOT pay for itself: the existence check's own cross-product scan costs about as much as simply attempting the downstream search and discovering it's empty, so it was reverted rather than shipped on faith. What WAS kept, because it's a strict, risk-free win with identical output: the per-(region, champion) Sweet-16-stage lookup table (<code>sweet16RowsByChamp</code>, built via a new <code>collapseLeavesWithFeeder()</code> helper) is now precomputed once in <code>buildExactSamplingContext()</code> and reused across every sampler attempt that redraws the same champion, instead of re-filtering/re-collapsing that region's raw leaves from scratch every single attempt. <strong>Bonus, closing a gap Phase forty-seven's own changelog had flagged and deferred:</strong> while investigating (1), the same style of check was applied one level up and found <code>s16HasE8Ender()</code> had the identical gap <code>e8HasFFEnder()</code> was fixed for in Phase forty-seven -- it accepted an Elite-Eight continuation without checking that continuation itself had a real Final-Four/Championship ender. Closed the same way (now also requires <code>e8HasFFEnder()</code>, which in turn requires <code>ffHasChampionEnder()</code>), fully closing the S16&harr;E8&harr;FF&harr;Championship chain at every remaining link. <strong>Caught a real performance regression from this fix before shipping it:</strong> the first version called the new check fresh for every Sweet-16 candidate on every outer-loop iteration, which measured live at &gt;20 minutes for a research stack (exceeding this project's own verification harness) -- root-caused to the same small set of Elite-Eight-level combos recurring across nearly every Round-of-32-level outer-loop iteration; fixed with an exact memoization cache (<code>ffEnderCache</code>, keyed by the 4-region combo's own signature, scoped to one <code>reverseStageSearchS16()</code> call) that brought a research stack's Analyze run back down to under 7 minutes, confirmed correct (same pass/fail answers, just computed once instead of repeatedly). <strong>Important finding reported honestly, not swept under the fix:</strong> after fully closing the chain, Elite Eight's pass rate CAN still legitimately exceed Sweet 16's (confirmed live, 2022/"+ Positive &amp; Neutral" champion-conditioned: Elite Eight 18.4% vs Sweet Sixteen 14.6%) -- unlike Championship-vs-Final-Four, Sweet 16 and Elite Eight each apply their OWN separate structural rule set to a different team cohort rather than narrowing the same underlying event, so there is no mathematical guarantee one must exceed the other, even with every feeder/ender existence check satisfied; this is not a remaining bug, just a different kind of relationship than the Championship/Final-Four one, and the model-note above now says so explicitly instead of implying a blanket ordering guarantee that doesn't actually hold. Verified: <code>node --check</code> on the extracted script; <code>ci/regression_smoke_test.mjs</code> (10/10, 0 console errors); <code>ci/tbc_check.mjs</code> (all 23 seasons, all 4 layers, 0 console errors); multiple live Playwright harnesses measuring the generation-speed idea before/after (0 console errors throughout) and confirming, on 2022's OLD and "+ Positive &amp; Neutral" stacks, that Championship's totalMass matches Final Four's exactly, Championship's/Final Four's/Elite Eight's rates now nest correctly, and OLD's whole-bracket estimate now exceeds the research stack's.</li>
       </ul>
     </details>
   </section>
@@ -2729,6 +2732,7 @@
     }
     buildCandGroupMaps(field); // "Phase thirty-one" -- keep the extra candidate-check maps fresh too
     invalidateChampFeasibility(); // "Phase thirty-two" -- field/manual-checks may have changed which teams are eligible
+    candGroupPassCacheEpoch++; // "Phase forty-seven" -- candGroupRankMaps/candGroupZMaps just changed, so every memoized candGroupTrialPassesGroup() result above is stale
   }
 
   // Averages a cohort's seed directly (every team always has one, fed-seed
@@ -2771,11 +2775,33 @@
   };
   const CANDIDATE_GROUPS = JSON.parse(document.getElementById('candidate-groups-data').textContent).groups;
   const CANDGROUP_REGION_STAGES = ['R32', 'S16', 'E8', 'FF', 'BRACKET'];
+  // "Phase forty-seven", explicit request: "I want it so the all check
+  // stack will not time out for any years". candGroupTrialPassesGroup()
+  // already early-exits on the first failing candidate, but candidates
+  // were checked in whatever order check_filter_sweep.mjs happened to
+  // generate them in -- for "+ ALL qualifying" (1,400 candidates, and
+  // already documented above as having a region-level joint pass rate on
+  // the order of 1-in-tens-of-thousands), the overwhelming majority of
+  // calls are checking a combination that's going to FAIL, so the average
+  // number of candidates actually looked at before that early exit is what
+  // matters most, not the worst (all-pass) case. Sorting each stack's own
+  // candidate list by its own measured incrementalRejectPct (how often
+  // that SINGLE candidate alone rejects a bank trial, already computed by
+  // check_filter_sweep.mjs and carried on every candidate) descending puts
+  // the most individually-selective candidates first, so a typical failing
+  // combination gets rejected after checking a handful of candidates
+  // instead of however many happened to precede the rejecting one in
+  // generation order. Pure reordering of an AND of independent boolean
+  // checks -- changes nothing about which combinations pass, only how fast
+  // a failing one is discovered.
+  function sortBySelectivity(candidates) {
+    return candidates.slice().sort((a, b) => (b.incrementalRejectPct || 0) - (a.incrementalRejectPct || 0));
+  }
   function buildCheckStack(candidates) {
     return {
       candidates,
-      regionCandidates: candidates.filter(c => CANDGROUP_REGION_STAGES.includes(c.stage)),
-      champCandidates: candidates.filter(c => c.stage === 'CHAMP'),
+      regionCandidates: sortBySelectivity(candidates.filter(c => CANDGROUP_REGION_STAGES.includes(c.stage))),
+      champCandidates: sortBySelectivity(candidates.filter(c => c.stage === 'CHAMP')),
     };
   }
   const CHECK_STACKS = {
@@ -2889,11 +2915,158 @@
     }
     return true; // "path"-kind -- see the long comment above CANDGROUP_STATS
   }
-  function candGroupTrialPassesGroup(candidates, cohorts) {
-    for (let i = 0; i < candidates.length; i++) {
-      if (!candGroupCandidatePasses(candidates[i], cohorts)) return false;
+  // Round64-level fast path for BRACKET-stage candidates (used only by
+  // sampleOneExactBracket's leafCombos cross product). Measured directly
+  // (scratch_profile_r64.mjs, 2022/old_all): the BRACKET-stage group check
+  // is the dominant per-attempt cost at that cross-product level (~62% of
+  // regionStageOkRoundOf64Remainder's own time), because its cohort is the
+  // FULL bracket (r64+s16+e8+ff team names, up to 116) rebuilt, sorted and
+  // used as a cache key on every one of up to 65,536 (c0,c1,c2,c3) leaf
+  // combinations in one outer attempt -- even though s16Teams/e8Teams/ffTeams
+  // are IDENTICAL on every one of those combinations (only r64Teams, the
+  // leaves' own round64 picks, actually varies). sum/count/seedcount are
+  // associative over the team multiset, so splitting each rule's contribution
+  // into an "invariant part" (from s16+e8+ff, computed ONCE per attempt) and
+  // a "varying part" (from r64Teams alone, computed per candidate) is exact,
+  // not approximate -- it changes nothing about which candidates pass, only
+  // how much redundant scanning happens. Confirmed (scratch_bracketcand_diff.mjs)
+  // this covers every bracketCand rule actually produced by every check
+  // stack's "all" bracketCand array seen in testing (kind is always one of
+  // single/pair/triple/seedcount); buildBracketCandInvariantPartials returns
+  // null for any other kind as a safety net, and bracketCandFastPasses falls
+  // back to the original, full, cache-backed check for that one attempt if it
+  // ever sees a null (so an unexpected future rule kind degrades to the old
+  // behavior instead of silently mis-scoring).
+  function buildBracketCandInvariantPartials(bracketCand, invariantTeams) {
+    return bracketCand.map(c => {
+      if (c.kind === "single") {
+        const map = c.transform === "rank" ? candGroupRankMaps[CANDGROUP_STATS[c.si]] : candGroupZMaps[CANDGROUP_STATS[c.si]];
+        let sum = 0, cnt = 0;
+        for (const team of invariantTeams) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        return { sum, cnt };
+      }
+      if (c.kind === "pair") {
+        const mapA = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.a]];
+        const mapB = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.b]];
+        let sum = 0, cnt = 0;
+        for (const team of invariantTeams) {
+          const x = mapA.get(team.name), y = mapB.get(team.name);
+          if (x != null && y != null) { sum += c.op === "product" ? x * y : x - y; cnt++; }
+        }
+        return { sum, cnt };
+      }
+      if (c.kind === "triple") {
+        const mapA = candGroupRankMaps[CANDGROUP_STATS[c.a]], mapB = candGroupRankMaps[CANDGROUP_STATS[c.b]], mapC = candGroupRankMaps[CANDGROUP_STATS[c.c]];
+        let sum = 0, cnt = 0;
+        for (const team of invariantTeams) {
+          const x = mapA.get(team.name), y = mapB.get(team.name), z = mapC.get(team.name);
+          if (x != null && y != null && z != null) { sum += x * y * z; cnt++; }
+        }
+        return { sum, cnt };
+      }
+      if (c.kind === "seedcount") {
+        let count = 0;
+        for (const team of invariantTeams) if (team.seed === c.seed) count++;
+        return { count };
+      }
+      return null; // unsupported kind -- signals the caller to fall back
+    });
+  }
+  function bracketCandFastPasses(bracketCand, invariantPartials, r64Teams) {
+    for (let i = 0; i < bracketCand.length; i++) {
+      const c = bracketCand[i], inv = invariantPartials[i];
+      if (inv === null) return undefined; // fall back to full check for this attempt
+      if (c.kind === "single") {
+        const map = c.transform === "rank" ? candGroupRankMaps[CANDGROUP_STATS[c.si]] : candGroupZMaps[CANDGROUP_STATS[c.si]];
+        let sum = inv.sum, cnt = inv.cnt;
+        for (const team of r64Teams) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        const m = cnt ? sum / cnt : null;
+        if (m != null && !(c.direction === "ceiling" ? m <= c.cutoff : m >= c.cutoff)) return false;
+      } else if (c.kind === "pair") {
+        const mapA = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.a]];
+        const mapB = (c.op === "product" ? candGroupRankMaps : candGroupZMaps)[CANDGROUP_STATS[c.b]];
+        let sum = inv.sum, cnt = inv.cnt;
+        for (const team of r64Teams) {
+          const x = mapA.get(team.name), y = mapB.get(team.name);
+          if (x != null && y != null) { sum += c.op === "product" ? x * y : x - y; cnt++; }
+        }
+        const m = cnt ? sum / cnt : null;
+        if (m != null && !(c.direction === "ceiling" ? m <= c.cutoff : m >= c.cutoff)) return false;
+      } else if (c.kind === "triple") {
+        const mapA = candGroupRankMaps[CANDGROUP_STATS[c.a]], mapB = candGroupRankMaps[CANDGROUP_STATS[c.b]], mapC = candGroupRankMaps[CANDGROUP_STATS[c.c]];
+        let sum = inv.sum, cnt = inv.cnt;
+        for (const team of r64Teams) {
+          const x = mapA.get(team.name), y = mapB.get(team.name), z = mapC.get(team.name);
+          if (x != null && y != null && z != null) { sum += x * y * z; cnt++; }
+        }
+        const m = cnt ? sum / cnt : null;
+        if (m != null && !(c.direction === "ceiling" ? m <= c.cutoff : m >= c.cutoff)) return false;
+      } else if (c.kind === "seedcount") {
+        let count = inv.count;
+        for (const team of r64Teams) if (team.seed === c.seed) count++;
+        if (!(c.direction === "ceiling" ? count <= c.cutoff : count >= c.cutoff)) return false;
+      }
     }
     return true;
+  }
+  // "Phase forty-seven" explicit request: "I want it so the all check stack
+  // will not time out for any years". Measured live (scratch_perf_tmp.mjs,
+  // 2022/old_all): sorting candidates by incrementalRejectPct (see
+  // sortBySelectivity() above) barely moved the needle -- ~4.9s/attempt
+  // after sorting vs ~4.3s/attempt before, nowhere near enough. Root cause,
+  // confirmed by reading sampleOneExactBracket()'s own e8Combos/s16Combos
+  // loops: candGroupTrialPassesGroup() is called once per (c0,c1,c2,c3)
+  // cross-product combination, and that combination space is NOT novel
+  // each attempt -- scenCtx.byChamp[ri] is fixed for the whole sampling
+  // session, so whenever the outer attempt loop redraws the same ffCombo
+  // (which it does constantly: weightedPick draws from a small, fixed set
+  // of champ combos), sweet16Tables/round32Tables for that region set are
+  // IDENTICAL to a previous attempt, and candGroupTrialPassesGroup ends up
+  // being asked the exact same question -- same stage, same 8-or-so team
+  // names -- over and over. candGroupCandidatePasses() is a pure function
+  // of (candidates identity, cohorts[stage] team-name multiset) with no
+  // external state besides candGroupRankMaps/candGroupZMaps (which only
+  // change when a new year/model loads field data, i.e. on every
+  // buildCandGroupMaps() call -- see candGroupPassCacheEpoch above), so
+  // memoizing it is exact, not approximate: this changes nothing about
+  // which combinations pass, only how many times the ~1,400-candidate scan
+  // actually has to run.
+  // NOTE: candidates passed in are sometimes a single-stage filtered list
+  // (e8Cand/s16Cand/ffCand/r32Cand/bracketCand/champCandidates -- one
+  // cohorts[stage] key matters) and sometimes the full mixed-stage
+  // stack.regionCandidates (candGroupRegionStageOk, cohorts carrying
+  // R32/S16/E8/FF/BRACKET all at once) -- the cache key below is built from
+  // cohorts' own keys (whichever of those are present and non-empty), not
+  // from candidates[0].stage, so it's correct for both shapes.
+  const CANDGROUP_COHORT_KEYS = ['R32', 'S16', 'E8', 'FF', 'BRACKET', 'CHAMP'];
+  let candGroupPassCacheEpoch = 0;
+  const candGroupPassCache = new Map(); // `${epoch}|${candidates.length}|${perStageSignatures}` -> boolean
+  const candGroupPassCacheStats = { hits: 0, misses: 0 };
+  function candGroupTrialPassesGroup(candidates, cohorts) {
+    if (!candidates.length) return true;
+    let keyable = true;
+    const sigParts = [];
+    for (const stageKey of CANDGROUP_COHORT_KEYS) {
+      const cohort = cohorts[stageKey];
+      if (!cohort || !cohort.length) continue;
+      const names = new Array(cohort.length);
+      for (let i = 0; i < cohort.length; i++) names[i] = cohort[i].name;
+      names.sort();
+      sigParts.push(stageKey + ':' + names.join(','));
+    }
+    let key = null;
+    if (sigParts.length) {
+      key = candGroupPassCacheEpoch + '|' + activeCheckStack + '|' + candidates.length + '|' + sigParts.join('|');
+      const cached = candGroupPassCache.get(key);
+      if (cached !== undefined) { candGroupPassCacheStats.hits++; return cached; }
+      candGroupPassCacheStats.misses++;
+    }
+    let pass = true;
+    for (let i = 0; i < candidates.length; i++) {
+      if (!candGroupCandidatePasses(candidates[i], cohorts)) { pass = false; break; }
+    }
+    if (key !== null) candGroupPassCache.set(key, pass);
+    return pass;
   }
   function candGroupRegionCohorts(regionOut, ffTeams) {
     const r32 = [], s16 = [], e8 = [];
@@ -4143,7 +4316,7 @@
   // cutting aggregates, and any active R32-stage/BRACKET-stage research
   // candidates (candGroupRegionStageOk() above checks all five stages
   // together; this checks only the two that are new information here).
-  function regionStageOkRoundOf64Remainder(regionOut, ffTeams, r32Cand, bracketCand) {
+  function regionStageOkRoundOf64Remainder(regionOut, ffTeams, r32Cand, bracketCand, bracketCandInvariantPartials) {
     const r64Teams = [], s16Teams = [], e8Teams = [];
     for (let ri = 0; ri < 4; ri++) {
       r64Teams.push(...regionOut[ri].round64);
@@ -4158,8 +4331,27 @@
     // but less selective), combined229 next, then the built-ins.
     if (r32Cand.length && !candGroupTrialPassesGroup(r32Cand, { R32: r64Teams })) return false;
     if (bracketCand.length) {
-      const bracketCohort = [...r64Teams, ...s16Teams, ...e8Teams, ...ffTeams];
-      if (!candGroupTrialPassesGroup(bracketCand, { BRACKET: bracketCohort })) return false;
+      // Fast path (see the long comment above buildBracketCandInvariantPartials):
+      // the caller precomputes each rule's partial sum/count from s16Teams+
+      // e8Teams+ffTeams ONCE per attempt (they're fixed across this whole
+      // leafCombos cross product) and passes it in here; only r64Teams (the
+      // one thing that actually varies per candidate) gets scanned per call.
+      // bracketCandInvariantPartials is null whenever the caller didn't
+      // precompute it (e.g. an unsupported candidate kind was found up
+      // front), and bracketCandFastPasses itself returns undefined as a
+      // second, independent safety net if it ever hits a kind it can't
+      // fast-check -- either case falls back to the original, full,
+      // cache-backed group check, so this can never silently mis-score a
+      // bracket differently than before.
+      let bracketOk;
+      if (bracketCandInvariantPartials) {
+        bracketOk = bracketCandFastPasses(bracketCand, bracketCandInvariantPartials, r64Teams);
+      }
+      if (bracketOk === undefined) {
+        const bracketCohort = [...r64Teams, ...s16Teams, ...e8Teams, ...ffTeams];
+        bracketOk = candGroupTrialPassesGroup(bracketCand, { BRACKET: bracketCohort });
+      }
+      if (!bracketOk) return false;
     }
     if (!passesCombined229RegionStage(regionOut, ffTeams, r64Teams, s16Teams, e8Teams)) return false;
     if (!passesR32Interactions(r64Teams)) return false;
@@ -7962,6 +8154,205 @@
     return [...map.values()];
   }
 
+  // "Phase forty-eight", explicit user suggestion following up on Phase
+  // forty-seven's generation-timeout work: "take advantage that we are
+  // limiting the possible outcomes after we get a valid round of 32, look
+  // at the remaining possible outcomes from those 32 teams pick one then
+  // do the same for the next round". Same single pass collapseLeavesByCohort
+  // already does, but also keeps a small "feeders" map (one entry per
+  // distinct team-set one stage further down, e.g. round32 identity below
+  // a sweet16/E8-entrant cohort) -- exactly the structure buildE8RegionTables/
+  // buildS16RegionTables/buildFFRegionTables already build for Analyze, now
+  // also available to the exact sampler below so it can check, BEFORE
+  // drawing a combo, whether it actually has a real downstream continuation
+  // -- instead of discovering a dead end only after the expensive next-
+  // stage cross product comes back empty and the WHOLE attempt has to be
+  // thrown away and redrawn from the top.
+  function collapseLeavesWithFeeder(leaves, cohortField, feederField) {
+    const map = new Map();
+    for (const leaf of leaves) {
+      const teams = leaf[cohortField];
+      const key = teams.map(t => t.name).sort().join('|');
+      let row = map.get(key);
+      if (!row) { row = { teams, prob: 0, feeders: new Map() }; map.set(key, row); }
+      row.prob += leaf.prob;
+      const fTeams = leaf[feederField];
+      const fKey = fTeams.map(t => t.name).sort().join('|');
+      if (!row.feeders.has(fKey)) row.feeders.set(fKey, fTeams);
+    }
+    return [...map.values()];
+  }
+
+  // "Phase forty", explicit request: "update the analyzer to add a check
+  // and filter that every outcome must have a feeder and an ender ...
+  // s16 to e8 to ff to champion". collapseLeavesByCohort() above (and the
+  // plain per-stage search it fed) only ever looked at ONE stage's own
+  // team identity, discarding which earlier/later-stage leaf produced it --
+  // confirmed live (see research notes) to let through "possible" Elite
+  // Eight/Sweet 16/Final Four outcomes whose only real feeding leaves
+  // belong to a DIFFERENT, checks-failing cohort one stage away, so they
+  // could never actually occur in a complete, every-stage-passing bracket.
+  // The three builders below replace collapseLeavesByCohort() at the three
+  // stage boundaries Analyze computes, each doing the SAME single pass
+  // over a region's leaves as before but additionally keeping, per cohort
+  // entry, the small set of distinct team-sets one stage away (a "feeder"
+  // below, an "ender" above) instead of throwing that link away. Round of
+  // 32 stays out of scope exactly as it already was (Sweet 16's own
+  // feeder, and the national round beyond the champion gate, would need
+  // the ~10-hour exact Round-of-32 search already measured and rejected).
+
+  // Elite-Eight-stage ('sweet16' cohort): per cohort entry, `feeders` is
+  // the distinct Sweet-16-stage ('round32') team-sets that could produce
+  // it, and `viableChamps` is the set of (at most 2) champion names this
+  // region's own regional final could still produce, restricted to names
+  // with at least one path-check-passing leaf -- everything both the
+  // feeder-check (down, into Sweet 16) and the ender-check (up, into
+  // Final Four) need, from one pass over the region's leaves.
+  function buildE8RegionTables(conditionRegion, conditionTeam) {
+    const regionTables = [];
+    for (let ri = 0; ri < 4; ri++) {
+      const leaves = enumerateRegionLeaves(ri, winProbGolden);
+      const filtered = (ri === conditionRegion) ? leaves.filter(l => l.champion.name === conditionTeam) : leaves;
+      const map = new Map();
+      for (const leaf of filtered) {
+        const key = leaf.sweet16.map(t => t.name).sort().join('|');
+        let row = map.get(key);
+        if (!row) { row = { teams: leaf.sweet16, prob: 0, feeders: new Map(), viableChamps: new Map() }; map.set(key, row); }
+        row.prob += leaf.prob;
+        const rKey = leaf.round32.map(t => t.name).sort().join('|');
+        if (!row.feeders.has(rKey)) row.feeders.set(rKey, leaf.round32);
+        if (regionPathCheckOk(leaf.games, leaf.champion)) row.viableChamps.set(leaf.champion.name, leaf.champion);
+      }
+      regionTables.push([...map.values()]);
+    }
+    return regionTables;
+  }
+
+  // Sweet-16-stage ('round32' cohort): per cohort entry, `enders` is the
+  // distinct Elite-Eight-stage ('sweet16') team-sets this cohort could
+  // feed into -- the only direction this stage can be checked, since its
+  // own feeder (Round of 32) is out of scope.
+  function buildS16RegionTables(conditionRegion, conditionTeam) {
+    const regionTables = [];
+    for (let ri = 0; ri < 4; ri++) {
+      const leaves = enumerateRegionLeaves(ri, winProbGolden);
+      const filtered = (ri === conditionRegion) ? leaves.filter(l => l.champion.name === conditionTeam) : leaves;
+      const map = new Map();
+      for (const leaf of filtered) {
+        const key = leaf.round32.map(t => t.name).sort().join('|');
+        let row = map.get(key);
+        if (!row) { row = { teams: leaf.round32, prob: 0, enders: new Map() }; map.set(key, row); }
+        row.prob += leaf.prob;
+        const sKey = leaf.sweet16.map(t => t.name).sort().join('|');
+        if (!row.enders.has(sKey)) row.enders.set(sKey, leaf.sweet16);
+      }
+      regionTables.push([...map.values()]);
+    }
+    return regionTables;
+  }
+
+  // Does this Elite-Eight combo (one row per region, each with its own
+  // `.feeders` map) have >=1 combination of feeders -- one per region --
+  // that together pass Sweet-16-stage checks? Mirrors reverseStageSearchS16's
+  // own cross product exactly, just scoped to this one combo's own small
+  // feeder lists (typically single digits to a few dozen per region, not
+  // the full pooled table), so this stays cheap per Elite-Eight combo.
+  function e8HasS16Feeder(rows, s16Cand) {
+    const f0 = [...rows[0].feeders.values()], f1 = [...rows[1].feeders.values()], f2 = [...rows[2].feeders.values()], f3 = [...rows[3].feeders.values()];
+    for (const g0 of f0) for (const g1 of f1) for (const g2 of f2) for (const g3 of f3) {
+      const cohort = [...g0, ...g1, ...g2, ...g3];
+      const regionOutLike = [{ round32: g0 }, { round32: g1 }, { round32: g2 }, { round32: g3 }];
+      if (!s16StageCheckOk(cohort, regionOutLike)) continue;
+      if (s16Cand.length && !candGroupTrialPassesGroup(s16Cand, { S16: cohort })) continue;
+      return true;
+    }
+    return false;
+  }
+
+  // Does this Elite-Eight combo have >=1 way to finish its 4 regional
+  // finals (each region's own 2 already-fixed Elite-Eight teams, so just
+  // 2^4=16 raw combinations to try) that passes Final-Four-stage checks
+  // AND itself has a valid champion/national-round ender?
+  //
+  // "Phase forty-seven" fix, explicit request: "make sure the ender/feeder
+  // mechanic is working properly". Before this fix, e8HasFFEnder() stopped
+  // at ffStageNonPathChecksOk()+candidates -- it found an FF continuation
+  // that was itself ITSELF a possible dead end (no valid national-round
+  // ender), which is exactly the bug class this whole nesting mechanic was
+  // built to catch one level up. The chain is only fully closed when every
+  // link also requires ITS OWN forward link: S16->E8 (s16HasE8Ender), E8->
+  // S16 feeder (e8HasS16Feeder) AND E8->FF ender (this function, now also
+  // requiring FF->Championship via ffHasChampionEnder), FF->E8 feeder
+  // (ffHasE8Feeder) AND FF->Championship ender (ffHasChampionEnder,
+  // reverseStageSearchFF's own direct check). ffHasChampionEnder() is cheap
+  // (<=8 raw national-round outcomes) so re-running it here, once per FF
+  // candidate instead of only at the FF stage itself, is not a meaningful
+  // performance cost.
+  function e8HasFFEnder(rows, ffCand) {
+    const opts = rows.map(r => [...r.viableChamps.values()]);
+    for (const t0 of opts[0]) for (const t1 of opts[1]) for (const t2 of opts[2]) for (const t3 of opts[3]) {
+      const ffTeams = [t0, t1, t2, t3];
+      if (!ffStageNonPathChecksOk(ffTeams)) continue;
+      if (ffCand.length && !candGroupTrialPassesGroup(ffCand, { FF: ffTeams })) continue;
+      if (!ffHasChampionEnder(ffTeams)) continue;
+      return true;
+    }
+    return false;
+  }
+
+  // Does this Sweet-16 combo have >=1 combination of enders -- one per
+  // region, drawn from that region's own small `.enders` map -- that
+  // together pass Elite-Eight-stage checks?
+  //
+  // "Phase forty-eight" fix, following the same user challenge that led
+  // to the nc/ff denominator fix above ("championship stage having more
+  // possibilities than final 4 is weird"): the SAME kind of violation was
+  // found one level up (e8.rate > s16.rate for 2022/"+ Positive &
+  // Neutral", confirmed live), and for the SAME reason Phase forty-seven's
+  // own changelog flagged but deliberately deferred: this function stopped
+  // at e8StageCheckOk()+candidates, accepting an E8 continuation that
+  // could itself be a dead end with no real Final-Four/champion ender --
+  // exactly the bug class e8HasFFEnder() was fixed to close one level
+  // down. Closed the same way: when e8RowsByKey/ffCand are supplied, each
+  // candidate E8 combo is also required to pass e8HasFFEnder (which in
+  // turn already requires ffHasChampionEnder) before this function accepts
+  // it -- fully closing the S16->E8->FF->Championship chain at every link.
+  //
+  // PERFORMANCE: a first version of this fix called e8HasFFEnder() fresh
+  // for every (g0,g1,g2,g3) combo on every call from reverseStageSearchS16's
+  // own outer loop -- measured live, this made a research stack's Analyze
+  // run exceed 20 minutes (timed out this project's own verification
+  // harness), since the SAME small set of distinct Elite-Eight-entrant
+  // combos recurs across almost every Round-of-32-level outer-loop
+  // iteration (there are far fewer distinct Sweet-16-level combos than
+  // Round-of-32-level ones feeding into them) and e8HasFFEnder's own search
+  // is not free. Fixed by memoizing on the (g0,g1,g2,g3) cohort's own
+  // signature via ffEnderCache, built once per reverseStageSearchS16 call
+  // and shared across its whole outer loop -- exact, not approximate,
+  // since the answer depends only on that one signature.
+  function s16HasE8Ender(rows, e8Cand, e8RowsByKey, ffCand, ffEnderCache) {
+    const e0 = [...rows[0].enders.values()], e1 = [...rows[1].enders.values()], e2 = [...rows[2].enders.values()], e3 = [...rows[3].enders.values()];
+    for (const g0 of e0) for (const g1 of e1) for (const g2 of e2) for (const g3 of e3) {
+      const cohort = [...g0, ...g1, ...g2, ...g3];
+      const regionOutLike = [{ sweet16: g0 }, { sweet16: g1 }, { sweet16: g2 }, { sweet16: g3 }];
+      if (!e8StageCheckOk(cohort, regionOutLike)) continue;
+      if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
+      if (e8RowsByKey) {
+        const groups = [g0, g1, g2, g3];
+        const sigKey = groups.map(g => g.map(t => t.name).sort().join('|')).join('~');
+        let hasEnder = ffEnderCache ? ffEnderCache.get(sigKey) : undefined;
+        if (hasEnder === undefined) {
+          const vcRows = groups.map((g, ri) => e8RowsByKey[ri].get(g.map(t => t.name).sort().join('|')));
+          hasEnder = !vcRows.some(r => !r) && e8HasFFEnder(vcRows, ffCand);
+          if (ffEnderCache) ffEnderCache.set(sigKey, hasEnder);
+        }
+        if (!hasEnder) continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
   function reverseAnalysisScenarios() {
     const stack = CHECK_STACKS[activeCheckStack];
     if (!stack || !stack.champCandidates.length) return []; // no champion-level research checks active (plain OLD) -- nothing to condition on
@@ -8018,25 +8409,21 @@
   // long search (Sweet 16's conditioned run is ~100M+ combinations) keeps
   // the tab responsive and the status line updating, instead of a single
   // multi-second-to-multi-minute synchronous block.
-  // Builds the same region tables reverseStageSearch()'s cross product runs
-  // over, without running the (slow) cross product itself -- cheap, so this
-  // doubles as a fast upfront weight estimate (table-size product, which is
-  // exactly how many cross-product iterations the real call will need) for
-  // the Analyze progress bar below.
-  function buildCohortRegionTables(cohortField, conditionRegion, conditionTeam) {
-    const regionTables = [];
-    for (let ri = 0; ri < 4; ri++) {
-      const leaves = enumerateRegionLeaves(ri, winProbGolden);
-      const filtered = (ri === conditionRegion) ? leaves.filter(l => l.champion.name === conditionTeam) : leaves;
-      regionTables.push(collapseLeavesByCohort(filtered, cohortField));
-    }
-    return regionTables;
-  }
-
-  async function reverseStageSearch(cohortField, checkFn, candGroupStage, conditionRegion, conditionTeam, onCallProgress) {
+  //
+  // "Phase forty": reverseStageSearch() used to be one generic driver
+  // shared by Elite Eight and Sweet 16 (parameterized by which cohort
+  // field and check function to use). Splitting it into two explicit
+  // functions costs a little duplication but keeps each stage's own
+  // nesting check (feeder below, ender above -- see buildE8RegionTables/
+  // buildS16RegionTables and the e8Has*/s16Has* helpers above) readable
+  // as part of that stage's own loop, rather than threading two more
+  // optional callbacks through one shared function.
+  async function reverseStageSearchE8(conditionRegion, conditionTeam, onCallProgress) {
     const stack = CHECK_STACKS[activeCheckStack];
-    const candList = stack ? stack.regionCandidates.filter(c => c.stage === candGroupStage) : [];
-    const regionTables = buildCohortRegionTables(cohortField, conditionRegion, conditionTeam);
+    const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
+    const s16Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'S16') : [];
+    const ffCand = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
+    const regionTables = buildE8RegionTables(conditionRegion, conditionTeam);
     let passMass = 0, totalMass = 0;
     // "Phase thirty-nine" addition, explicit request: "could you estimate
     // the number of possible bracket combinations ... for each year after
@@ -8047,10 +8434,19 @@
     // instead: totalCount is the exact size of this stage's combinatorial
     // search space (the same number the progress-bar weight function
     // above already computes and discards), and passCount is exactly how
-    // many of those combinations this stack's checks let through. Free to
-    // add -- same loop, one more integer increment each iteration, no
-    // extra search or wall time.
+    // many of those combinations this stack's checks -- now including the
+    // Phase forty nesting check -- let through.
     let passCount = 0, totalCount = 0;
+    // "Phase forty-seven" addition, explicit request: "make sure the
+    // ender/feeder mechanic is working properly and report the number of
+    // each round was caught". preNestPassCount/preNestMass are the SAME
+    // loop's counters just before the Phase forty nesting check (feeder +
+    // ender) is applied -- i.e. exactly what this stage's own pass count
+    // would have been without the nesting fix. caught = preNestPassCount -
+    // passCount is then the literal number of outcomes this stage's own
+    // structural+candidate checks called "possible" that the nesting check
+    // (dead-end feeder or ender) went on to rule out.
+    let preNestPassCount = 0, preNestMass = 0;
     let sliceStart = performance.now();
     const n0 = regionTables[0].length;
     for (let i0 = 0; i0 < n0; i0++) {
@@ -8060,12 +8456,18 @@
         totalMass += mass;
         totalCount++;
         const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
-        const regionOutLike = [{ [cohortField]: c0.teams }, { [cohortField]: c1.teams }, { [cohortField]: c2.teams }, { [cohortField]: c3.teams }];
-        if (!checkFn(cohort, regionOutLike)) continue;
-        if (candList.length) {
-          const cohorts = {}; cohorts[candGroupStage] = cohort;
-          if (!candGroupTrialPassesGroup(candList, cohorts)) continue;
-        }
+        const regionOutLike = [{ sweet16: c0.teams }, { sweet16: c1.teams }, { sweet16: c2.teams }, { sweet16: c3.teams }];
+        if (!e8StageCheckOk(cohort, regionOutLike)) continue;
+        if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
+        preNestPassCount++;
+        preNestMass += mass;
+        // "Phase forty": an Elite-Eight outcome only really counts if it
+        // has a real Sweet-16-stage feeder AND a real Final-Four-stage
+        // continuation -- otherwise it's a dead end that can never occur
+        // in a complete, every-stage-passing bracket.
+        const rows = [c0, c1, c2, c3];
+        if (!e8HasS16Feeder(rows, s16Cand)) continue;
+        if (!e8HasFFEnder(rows, ffCand)) continue;
         passMass += mass;
         passCount++;
       }
@@ -8076,7 +8478,59 @@
       }
     }
     if (onCallProgress) onCallProgress(1);
-    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null };
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null, preNestPassCount, preNestMass, caughtCount: preNestPassCount - passCount };
+  }
+
+  async function reverseStageSearchS16(conditionRegion, conditionTeam, onCallProgress) {
+    const stack = CHECK_STACKS[activeCheckStack];
+    const s16Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'S16') : [];
+    const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
+    const ffCand = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
+    const regionTables = buildS16RegionTables(conditionRegion, conditionTeam);
+    // "Phase forty-eight": built once here (not per-candidate) so
+    // s16HasE8Ender can look up, for any E8-entrant pair it's considering,
+    // that same pair's own `.viableChamps` -- the piece e8HasFFEnder needs
+    // to check whether that pair also has a real Final-Four/championship
+    // continuation, closing the chain fully (see s16HasE8Ender above).
+    const e8RowsByKey = buildE8RegionTables(conditionRegion, conditionTeam).map(rows =>
+      new Map(rows.map(r => [r.teams.map(t => t.name).sort().join('|'), r])));
+    // "Phase forty-eight": shared across the whole outer loop below -- see
+    // s16HasE8Ender's own comment for why this matters (measured live: the
+    // unmemoized version made this search take >20 minutes on a research
+    // stack).
+    const ffEnderCache = new Map();
+    let passMass = 0, totalMass = 0, passCount = 0, totalCount = 0;
+    let preNestPassCount = 0, preNestMass = 0; // "Phase forty-seven", see reverseStageSearchE8 above
+    let sliceStart = performance.now();
+    const n0 = regionTables[0].length;
+    for (let i0 = 0; i0 < n0; i0++) {
+      const c0 = regionTables[0][i0];
+      for (const c1 of regionTables[1]) for (const c2 of regionTables[2]) for (const c3 of regionTables[3]) {
+        const mass = c0.prob * c1.prob * c2.prob * c3.prob;
+        totalMass += mass;
+        totalCount++;
+        const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
+        const regionOutLike = [{ round32: c0.teams }, { round32: c1.teams }, { round32: c2.teams }, { round32: c3.teams }];
+        if (!s16StageCheckOk(cohort, regionOutLike)) continue;
+        if (s16Cand.length && !candGroupTrialPassesGroup(s16Cand, { S16: cohort })) continue;
+        preNestPassCount++;
+        preNestMass += mass;
+        // "Phase forty": a Sweet-16 outcome only really counts if it has a
+        // real Elite-Eight-stage continuation -- otherwise it's a dead
+        // end. (Its own feeder, Round of 32, stays out of scope -- see the
+        // Phase forty changelog entry for why.)
+        if (!s16HasE8Ender([c0, c1, c2, c3], e8Cand, e8RowsByKey, ffCand, ffEnderCache)) continue;
+        passMass += mass;
+        passCount++;
+      }
+      if (performance.now() - sliceStart > 40) {
+        if (onCallProgress) onCallProgress((i0 + 1) / n0);
+        await new Promise(r => setTimeout(r, 0));
+        sliceStart = performance.now();
+      }
+    }
+    if (onCallProgress) onCallProgress(1);
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null, preNestPassCount, preNestMass, caughtCount: preNestPassCount - passCount };
   }
 
   // Final Four is its own driver: passesFFPathCheck depends on the SPECIFIC
@@ -8093,24 +8547,69 @@
       for (const leaf of filtered) {
         const c = leaf.champion;
         let row = byChamp.get(c.name);
-        if (!row) { row = { team: c, totalProb: 0, pathPassProb: 0 }; byChamp.set(c.name, row); }
+        // "Phase forty" addition: `feeders`, this champion's distinct
+        // Elite-Eight-stage ('sweet16') team-sets, restricted (same as
+        // pathPassProb below) to leaves whose own path check passes --
+        // everything the Final-Four feeder-check needs.
+        if (!row) { row = { team: c, totalProb: 0, pathPassProb: 0, feeders: new Map() }; byChamp.set(c.name, row); }
         row.totalProb += leaf.prob;
-        if (regionPathCheckOk(leaf.games, c)) row.pathPassProb += leaf.prob;
+        if (regionPathCheckOk(leaf.games, c)) {
+          row.pathPassProb += leaf.prob;
+          const sKey = leaf.sweet16.map(t => t.name).sort().join('|');
+          if (!row.feeders.has(sKey)) row.feeders.set(sKey, leaf.sweet16);
+        }
       }
       regionTables.push([...byChamp.values()]);
     }
     return regionTables;
   }
 
+  // Does this Final-Four combo (one row per region, each with its own
+  // `.feeders` map) have >=1 combination of feeders -- one per region --
+  // that together pass Elite-Eight-stage checks?
+  function ffHasE8Feeder(rows, e8Cand) {
+    const f0 = [...rows[0].feeders.values()], f1 = [...rows[1].feeders.values()], f2 = [...rows[2].feeders.values()], f3 = [...rows[3].feeders.values()];
+    for (const g0 of f0) for (const g1 of f1) for (const g2 of f2) for (const g3 of f3) {
+      const cohort = [...g0, ...g1, ...g2, ...g3];
+      const regionOutLike = [{ sweet16: g0 }, { sweet16: g1 }, { sweet16: g2 }, { sweet16: g3 }];
+      if (!e8StageCheckOk(cohort, regionOutLike)) continue;
+      if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
+      return true;
+    }
+    return false;
+  }
+
+  // Does this Final-Four combo have >=1 of the 8 raw national-round
+  // outcomes (semifinal 1: ffTeams[0] v ffTeams[1]; semifinal 2:
+  // ffTeams[2] v ffTeams[3]; championship: the 2 semifinal winners --
+  // exactly simulateNationalRound()'s own pairing) that passes the
+  // champion-level gate? Each region's own path check is already
+  // guaranteed by this point (only feeder-check-eligible, path-passing
+  // champions ever reach here), so this only needs the champion-level
+  // checks themselves, not a re-check of passesPathChecks().
+  function ffHasChampionEnder(ffTeams) {
+    const sf1Options = [ffTeams[0], ffTeams[1]], sf2Options = [ffTeams[2], ffTeams[3]];
+    for (const sf1Winner of sf1Options) for (const sf2Winner of sf2Options) for (const champion of [sf1Winner, sf2Winner]) {
+      const sim = { ffTeams, sf1Winner, sf2Winner, champion };
+      if (!ncStageOk(sim)) continue;
+      if (!passesChampionProfile(champion)) continue;
+      if (!candGroupChampStageOk(champion)) continue;
+      return true;
+    }
+    return false;
+  }
+
   async function reverseStageSearchFF(conditionRegion, conditionTeam, onCallProgress) {
     const stack = CHECK_STACKS[activeCheckStack];
     const candList = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
+    const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
     const regionTables = buildFFRegionTables(conditionRegion, conditionTeam);
     let passMass = 0, totalMass = 0;
-    // "Phase thirty-nine": see the matching comment in reverseStageSearch()
-    // above -- same free addition, raw combinatorial counts alongside the
-    // existing probability mass.
+    // "Phase thirty-nine": see the matching comment in
+    // reverseStageSearchE8() above -- same free addition, raw
+    // combinatorial counts alongside the existing probability mass.
     let passCount = 0, totalCount = 0;
+    let preNestPassCount = 0, preNestMass = 0; // "Phase forty-seven", see reverseStageSearchE8 above
     let sliceStart = performance.now();
     const n0 = regionTables[0].length;
     for (let i0 = 0; i0 < n0; i0++) {
@@ -8122,8 +8621,116 @@
         const ffTeams = [c0.team, c1.team, c2.team, c3.team];
         if (!ffStageNonPathChecksOk(ffTeams)) continue;
         if (candList.length && !candGroupTrialPassesGroup(candList, { FF: ffTeams })) continue;
+        preNestPassCount++;
+        preNestMass += c0.pathPassProb * c1.pathPassProb * c2.pathPassProb * c3.pathPassProb;
+        // "Phase forty": a Final-Four outcome only really counts if it has
+        // a real Elite-Eight-stage feeder AND a real national-round
+        // continuation that clears the champion-level gate -- otherwise
+        // it's a dead end.
+        const rows = [c0, c1, c2, c3];
+        if (!ffHasE8Feeder(rows, e8Cand)) continue;
+        if (!ffHasChampionEnder(ffTeams)) continue;
         passMass += c0.pathPassProb * c1.pathPassProb * c2.pathPassProb * c3.pathPassProb;
         passCount++;
+      }
+      if (performance.now() - sliceStart > 40) {
+        if (onCallProgress) onCallProgress((i0 + 1) / n0);
+        await new Promise(r => setTimeout(r, 0));
+        sliceStart = performance.now();
+      }
+    }
+    if (onCallProgress) onCallProgress(1);
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null, preNestPassCount, preNestMass, caughtCount: preNestPassCount - passCount };
+  }
+
+  // "Phase forty-seven", explicit request: "add natty the 4th round to the
+  // report... winner of 4 into 2" -- the 4th Analyze stage, one level past
+  // Final Four: every raw national-round outcome (semifinal 1: ffTeams[0]
+  // v ffTeams[1]; semifinal 2: ffTeams[2] v ffTeams[3]; championship: the 2
+  // semifinal winners -- exactly simulateNationalRound()'s own pairing and
+  // ffHasChampionEnder()'s own enumeration, just counted exhaustively here
+  // instead of stopping at the first passing one) for every FF-stage
+  // reachable champion combo. "Reachable" here means the SAME gate
+  // reverseStageSearchFF applies before counting an FF outcome as possible
+  // (structural check, FF-stage candidates, and a real Elite-Eight-stage
+  // feeder) -- but NOT ffHasChampionEnder's own yes/no existence check,
+  // since enumerating exactly which of its up to 8 raw outcomes pass is
+  // the whole point of this stage. Probability mass per raw outcome is the
+  // region-path mass (same as FF) times the actual semifinal/championship
+  // win probabilities from the Golden model (matching ncStageOk's own
+  // probFn convention, and Analyze's established "always Golden" rule).
+  // "Phase forty-eight" fix, following a direct user challenge: "the
+  // championship stage having more possibilities than final 4 is also
+  // weird considering champion stage is often 1 team fixed... final 4
+  // should still be larger no?" -- correct, and the original version above
+  // had a real bug, not just a surprising result: P(wins championship) is
+  // a subset of P(reaches Final Four) as events (you can't win it without
+  // reaching it first), so nc.rate must ALWAYS be <= ff.rate. The original
+  // code computed nc's totalMass/totalCount only over FF combos that had
+  // ALREADY cleared ffStageNonPathChecksOk+candidates+ffHasE8Feeder -- a
+  // MUCH SMALLER denominator than ff's own totalMass/totalCount (which sums
+  // over EVERY raw combo, valid or not, matching reverseStageSearchFF's own
+  // convention), so nc's reported rate was computed against the wrong
+  // population and came out inflated relative to ff's.
+  //
+  // Fixed by mirroring FF's own split exactly: totalMass/totalCount
+  // accumulate over EVERY raw (c0,c1,c2,c3) combo x all 8 raw national
+  // outcomes, unconditional on any check (using totalProb, the same
+  // unrestricted per-region mass ff.totalMass uses) -- this makes
+  // nc.totalMass provably EQUAL to ff.totalMass (confirmed live: every raw
+  // combo's mass is just split across its 8 mutually-exclusive national
+  // outcomes, which sum back to the same total). passMass/passCount only
+  // count an outcome once its own FF-level gates (structural+candidates+
+  // E8 feeder) AND its own national-round/champion gates all pass, using
+  // pathPassProb (not totalProb) for that restricted mass -- the same
+  // split ff.passMass/ff.totalMass already uses -- which guarantees
+  // nc.passMass <= ff.passMass term-by-term (each FF combo's nc contribution
+  // is at most its own ff.passMass contribution, since it's that same
+  // pathPassProb mass split across at most 8 outcomes whose probabilities
+  // can sum to at most 1). Net effect: nc.rate <= ff.rate is now a
+  // mathematical guarantee, not just usually true.
+  async function reverseStageSearchNC(conditionRegion, conditionTeam, onCallProgress) {
+    const stack = CHECK_STACKS[activeCheckStack];
+    const ffCandList = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
+    const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
+    const regionTables = buildFFRegionTables(conditionRegion, conditionTeam);
+    let passMass = 0, totalMass = 0, passCount = 0, totalCount = 0;
+    let sliceStart = performance.now();
+    const n0 = regionTables[0].length;
+    for (let i0 = 0; i0 < n0; i0++) {
+      const c0 = regionTables[0][i0];
+      for (const c1 of regionTables[1]) for (const c2 of regionTables[2]) for (const c3 of regionTables[3]) {
+        const ffTeams = [c0.team, c1.team, c2.team, c3.team];
+        // Unrestricted mass (matches ff.totalMass's own convention) -- used
+        // for every raw outcome's totalMass contribution below, REGARDLESS
+        // of whether this FF combo passes any check.
+        const rawFFMass = c0.totalProb * c1.totalProb * c2.totalProb * c3.totalProb;
+        const rows = [c0, c1, c2, c3];
+        const ffPasses = ffStageNonPathChecksOk(ffTeams) &&
+          (!ffCandList.length || candGroupTrialPassesGroup(ffCandList, { FF: ffTeams })) &&
+          ffHasE8Feeder(rows, e8Cand);
+        // Restricted mass (matches ff.passMass's own convention) -- only
+        // meaningful, and only computed, when ffPasses.
+        const pathFFMass = ffPasses ? (c0.pathPassProb * c1.pathPassProb * c2.pathPassProb * c3.pathPassProb) : 0;
+        const pSF1 = winProbGolden(ffTeams[0], ffTeams[1], 4);
+        const pSF2 = winProbGolden(ffTeams[2], ffTeams[3], 4);
+        const sf1Options = [[ffTeams[0], pSF1], [ffTeams[1], 1 - pSF1]];
+        const sf2Options = [[ffTeams[2], pSF2], [ffTeams[3], 1 - pSF2]];
+        for (const [sf1Winner, p1] of sf1Options) for (const [sf2Winner, p2] of sf2Options) {
+          const pChamp = winProbGolden(sf1Winner, sf2Winner, 5);
+          const champOptions = [[sf1Winner, pChamp], [sf2Winner, 1 - pChamp]];
+          for (const [champion, p3] of champOptions) {
+            totalCount++;
+            totalMass += rawFFMass * p1 * p2 * p3;
+            if (!ffPasses) continue;
+            const sim = { ffTeams, sf1Winner, sf2Winner, champion };
+            if (!ncStageOk(sim)) continue;
+            if (!passesChampionProfile(champion)) continue;
+            if (!candGroupChampStageOk(champion)) continue;
+            passMass += pathFFMass * p1 * p2 * p3;
+            passCount++;
+          }
+        }
       }
       if (performance.now() - sliceStart > 40) {
         if (onCallProgress) onCallProgress((i0 + 1) / n0);
@@ -8151,11 +8758,19 @@
         weight: (cr, ct) => buildFFRegionTables(cr, ct).reduce((p, t) => p * t.length, 1),
         run: (cr, ct, cb) => reverseStageSearchFF(cr, ct, cb) },
       { key: 'e8', label: 'Elite Eight',
-        weight: (cr, ct) => buildCohortRegionTables('sweet16', cr, ct).reduce((p, t) => p * t.length, 1),
-        run: (cr, ct, cb) => reverseStageSearch('sweet16', e8StageCheckOk, 'E8', cr, ct, cb) },
+        weight: (cr, ct) => buildE8RegionTables(cr, ct).reduce((p, t) => p * t.length, 1),
+        run: (cr, ct, cb) => reverseStageSearchE8(cr, ct, cb) },
       { key: 's16', label: 'Sweet 16',
-        weight: (cr, ct) => buildCohortRegionTables('round32', cr, ct).reduce((p, t) => p * t.length, 1),
-        run: (cr, ct, cb) => reverseStageSearch('round32', s16StageCheckOk, 'S16', cr, ct, cb) },
+        weight: (cr, ct) => buildS16RegionTables(cr, ct).reduce((p, t) => p * t.length, 1),
+        run: (cr, ct, cb) => reverseStageSearchS16(cr, ct, cb) },
+      // "Phase forty-seven": the 4th reported round -- winner of the Final
+      // Four (semifinals) into the championship game, i.e. the national
+      // champion itself. Weighted like FF (same region tables) times 8 (the
+      // raw semifinal/championship outcomes this stage additionally walks
+      // per FF combo), so the progress bar still tracks real wall time.
+      { key: 'nc', label: 'Championship (natty)',
+        weight: (cr, ct) => buildFFRegionTables(cr, ct).reduce((p, t) => p * t.length, 1) * 8,
+        run: (cr, ct, cb) => reverseStageSearchNC(cr, ct, cb) },
     ];
     // Upfront weight pass: every call this run will make, each with its own
     // estimated iteration count, so the bar can move smoothly across all of
@@ -8176,8 +8791,11 @@
         if (onProgress) onProgress(call.text, (completedWeight + call.weight * frac) / totalWeight);
       });
       if (!results[call.spec.key]) results[call.spec.key] = { baseline: null, perScenario: [] };
+      // "Phase forty-seven": carry the caught-by-nesting counters through
+      // too (undefined for 'nc', which has none -- see reverseStageSearchNC).
+      const scenEntry = { team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate, passCount: r.passCount, totalCount: r.totalCount, preNestPassCount: r.preNestPassCount, preNestMass: r.preNestMass, caughtCount: r.caughtCount };
       if (call.cr === null) results[call.spec.key].baseline = r;
-      else results[call.spec.key].perScenario.push({ team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate, passCount: r.passCount, totalCount: r.totalCount });
+      else results[call.spec.key].perScenario.push(scenEntry);
       completedWeight += call.weight;
     }
     if (onProgress) onProgress("Done.", 1);
@@ -8193,10 +8811,58 @@
         // combination counts add up the same way.
         const aggPassCount = res.perScenario.reduce((s, r) => s + r.passCount, 0);
         const aggTotalCount = res.perScenario.reduce((s, r) => s + r.totalCount, 0);
-        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, passCount: aggPassCount, totalCount: aggTotalCount, perScenario: res.perScenario };
+        const hasCaught = res.perScenario.length && res.perScenario[0].caughtCount != null;
+        const aggCaughtCount = hasCaught ? res.perScenario.reduce((s, r) => s + r.caughtCount, 0) : null;
+        const aggPreNestPassCount = hasCaught ? res.perScenario.reduce((s, r) => s + r.preNestPassCount, 0) : null;
+        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, passCount: aggPassCount, totalCount: aggTotalCount, caughtCount: aggCaughtCount, preNestPassCount: aggPreNestPassCount, perScenario: res.perScenario };
       }
       out.stages[spec.key] = { label: spec.label, baseline: res.baseline, conditioned };
     }
+    // "Phase forty-seven" explicit request: "when estimating the total
+    // number of brackets try and assume the first round is eliminated to
+    // 20% of orginal possibilities and then try and account for the rounds
+    // not being independent of each other, report an actual number for
+    // each stack per year, always assume we are conditioning on possible
+    // national title teams".
+    //
+    // Method (documented plainly since this is a heuristic, not an exact
+    // count): a 64-team bracket is 63 games -- Round of 64 (32 games) +
+    // Round of 32 (16 games) = 48 "first round" games out of Analyze's
+    // scope (see the Phase forty changelog entry for why R32's own feeder
+    // stays unscoped), leaving 15 games (Sweet 16 through the championship,
+    // 8+4+2+1) that Analyze/the four stages above DO cover. Per the user's
+    // own instruction, the first-round layer is assumed reduced to a flat
+    // 20% of its raw 2^48 space -- a stated assumption, not a measured one.
+    //
+    // For the remaining 15 games, the naive (explicitly rejected) approach
+    // would multiply each stage's own rate as if S16/E8/FF/Championship
+    // were independent draws: rate_s16 * rate_e8 * rate_ff * rate_nc. That
+    // double-counts: every stage here ALREADY requires (via the Phase forty
+    // nesting fix) that its own outcome have a real feeder AND a real
+    // ender, so an outcome counted as "passing" at the Championship/NC
+    // stage already had to thread a consistent, checks-passing path back
+    // through Elite Eight and Sweet 16 to get there -- that dependency is
+    // what "accounting for the rounds not being independent" means here.
+    // So the one number used for the whole 15-game remainder is the
+    // DEEPEST stage's own rate (Championship/NC, champion-conditioned per
+    // the user's explicit instruction, since NC's probability mass is
+    // already weighted by real per-game win probabilities, not a flat
+    // count) -- not a product of all four.
+    const FIRST_ROUND_GAMES = 48; // Round of 64 (32) + Round of 32 (16)
+    const FIRST_ROUND_ASSUMED_FRACTION = 0.20; // the user's own stated heuristic
+    const ncStage = out.stages.nc;
+    const ncRate = (ncStage.conditioned && ncStage.conditioned.rate != null) ? ncStage.conditioned.rate : ncStage.baseline.rate;
+    const ncRateIsConditioned = !!(ncStage.conditioned && ncStage.conditioned.rate != null);
+    const firstRoundSpace = Math.pow(2, FIRST_ROUND_GAMES);
+    out.bracketEstimate = {
+      stack: activeCheckStack,
+      firstRoundGames: FIRST_ROUND_GAMES,
+      firstRoundSpace,
+      firstRoundAssumedFraction: FIRST_ROUND_ASSUMED_FRACTION,
+      laterRoundsRate: ncRate,
+      laterRoundsRateIsChampionConditioned: ncRateIsConditioned,
+      estimate: ncRate == null ? null : firstRoundSpace * FIRST_ROUND_ASSUMED_FRACTION * ncRate,
+    };
     return out;
   }
 
@@ -8220,16 +8886,24 @@
     // combinations this stack's checks actually let through -- free,
     // since the same search already walks every one of them.
     const cnt = (p, t) => (p == null || t == null) ? '' : ' <span class="fine-print">(' + fmtInt(p) + ' / ' + fmtInt(t) + ' combinations)</span>';
+    // "Phase forty-seven" explicit request: "report the number of each
+    // round was caught" -- caughtCount is how many outcomes this stage's
+    // own structural+candidate checks called possible before the Phase
+    // forty feeder/ender nesting check ruled some of them out as dead
+    // ends; 'nc' (added this same phase, the "natty" round) has no further
+    // nesting check of its own (it's the last link in the chain), so it
+    // never shows a caught figure.
+    const caught = s => (s.caughtCount == null) ? '' : ' <span class="fine-print">&mdash; caught ' + fmtInt(s.caughtCount) + ' dead end' + (s.caughtCount === 1 ? '' : 's') + ' (of ' + fmtInt(s.preNestPassCount) + ' structurally possible)</span>';
     html += '<table class="mc-table"><thead><tr><th>Stage</th><th>Baseline (unconditioned)</th><th>Champion-conditioned</th></tr></thead><tbody>';
-    for (const key of ['ff', 'e8', 's16']) {
+    for (const key of ['s16', 'e8', 'ff', 'nc']) {
       const s = result.stages[key];
-      html += '<tr><td>' + escapeHtml(s.label) + '</td><td>' + pct(s.baseline.rate) + cnt(s.baseline.passCount, s.baseline.totalCount) + '</td><td>' +
-        (s.conditioned ? pct(s.conditioned.rate) + cnt(s.conditioned.passCount, s.conditioned.totalCount) : 'n/a') + '</td></tr>';
+      html += '<tr><td>' + escapeHtml(s.label) + '</td><td>' + pct(s.baseline.rate) + cnt(s.baseline.passCount, s.baseline.totalCount) + caught(s.baseline) + '</td><td>' +
+        (s.conditioned ? pct(s.conditioned.rate) + cnt(s.conditioned.passCount, s.conditioned.totalCount) + caught(s.conditioned) : 'n/a') + '</td></tr>';
     }
     html += '</tbody></table>';
     if (result.scenarios.length) {
       html += '<div style="overflow-x:auto;margin-top:8px;"><table class="mc-table"><thead><tr><th>Stage</th><th>Team</th><th>Region</th><th>Own region-champion probability</th><th>Conditioned pass rate</th></tr></thead><tbody>';
-      for (const key of ['ff', 'e8', 's16']) {
+      for (const key of ['s16', 'e8', 'ff', 'nc']) {
         const s = result.stages[key];
         if (!s.conditioned) continue;
         for (const row of s.conditioned.perScenario) {
@@ -8237,6 +8911,19 @@
         }
       }
       html += '</tbody></table></div>';
+    }
+    // "Phase forty-seven" explicit request: "report an actual number for
+    // each stack per year".
+    if (result.bracketEstimate && result.bracketEstimate.estimate != null) {
+      const be = result.bracketEstimate;
+      html += '<div class="fine-print" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border,#444);">' +
+        '<strong>Estimated whole-bracket count, ' + escapeHtml(be.stack) + ':</strong> ~' + fmtInt(Math.round(be.estimate)) +
+        ' brackets (of 2<sup>63</sup> &asymp; 9.22&times;10<sup>18</sup> raw). Method: assumes Round of 64 + Round of 32 (' + be.firstRoundGames +
+        ' games, 2<sup>' + be.firstRoundGames + '</sup> = ' + fmtInt(be.firstRoundSpace) + ' raw combinations) is reduced to a flat ' +
+        (be.firstRoundAssumedFraction * 100).toFixed(0) + '% of its original possibilities (a stated assumption, not measured), times the ' +
+        (be.laterRoundsRateIsChampionConditioned ? 'champion-conditioned' : 'baseline, UNCONDITIONED -- no champion-level checks are active to condition on') +
+        ' Championship-stage pass rate (' + pct(be.laterRoundsRate) + ') for the remaining 15 games (Sweet 16 through the championship) -- the deepest nested stage alone, not a naive product of all four stages\' own rates, since every stage here already requires a real feeder and a real ender into the next, so a Championship-stage pass already implies a consistent chain back through Elite Eight and Sweet 16.' +
+        '</div>';
     }
     el.innerHTML = html;
   }
@@ -8334,6 +9021,23 @@
       });
       const stack = CHECK_STACKS[activeCheckStack];
       const ffCand = stack ? stack.regionCandidates.filter(c => c.stage === 'FF') : [];
+      // "Phase forty-eight": precompute, ONCE per (region, champion) pair
+      // here rather than re-filtering/re-collapsing raw leaves on every
+      // single sampler attempt that happens to redraw the same champion --
+      // the Elite-Eight-stage ('sweet16'-cohort) rows, each carrying a
+      // `.feeders` map to its own round32 options, restricted to path-
+      // check-passing leaves (same restriction sampleOneExactBracket's own
+      // per-attempt filtering already applied, just done once here and
+      // reused -- see sweet16RowsByChamp below, which sampleOneExactBracket
+      // now reads directly instead of rebuilding).
+      const sweet16RowsByChamp = byChamp.map(m => {
+        const out = new Map();
+        for (const [name, leaves] of m) {
+          const passing = leaves.filter(l => regionPathCheckOk(l.games, l.champion));
+          if (passing.length) out.set(name, collapseLeavesWithFeeder(passing, 'sweet16', 'round32'));
+        }
+        return out;
+      });
       const names = byChamp.map(m => [...m.keys()]);
       const ffCombos = [];
       for (const n0 of names[0]) for (const n1 of names[1]) for (const n2 of names[2]) for (const n3 of names[3]) {
@@ -8349,9 +9053,23 @@
           mass *= m;
         }
         if (!ok || mass <= 0) continue;
+        // "Phase forty-eight" tried an extra existence-check pre-filter
+        // here (reusing ffHasE8Feeder against sweet16RowsByChamp, built
+        // just above) to reject champion combos with no real Elite-Eight
+        // continuation before they ever reach weightedPick. Measured
+        // directly (controlled A/B on 2022/old_all, same machine, same
+        // candidate data): it did NOT pay for itself -- attempts/success
+        // came out comparable or worse than without it (one paired trial:
+        // 8.4 attempts/success baseline vs 14.7 attempts/success with this
+        // filter added), because the existence check itself does a cross
+        // product scan over feeders that costs about as much as just
+        // trying the real downstream search and discovering it's empty.
+        // Reverted for that reason -- kept only the sweet16RowsByChamp
+        // precompute-and-reuse below, which IS a measured, risk-free win
+        // (same data, computed once instead of re-filtered per attempt).
         ffCombos.push({ champs: combo, teams, mass });
       }
-      return { scenario: scen, byChamp, ffCombos, totalMass: ffCombos.reduce((s, c) => s + c.mass, 0) };
+      return { scenario: scen, byChamp, sweet16RowsByChamp, ffCombos, totalMass: ffCombos.reduce((s, c) => s + c.mass, 0) };
     }).filter(sc => sc.ffCombos.length);
     if (!perScenario.length) return null;
     return { scenarios: perScenario };
@@ -8391,6 +9109,16 @@
     const s16Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'S16') : [];
     const r32Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'R32') : [];
     const bracketCand = stack ? stack.regionCandidates.filter(c => c.stage === 'BRACKET') : [];
+    // Whether every bracketCand rule is one buildBracketCandInvariantPartials
+    // can actually decompose (see its own long comment) -- checked ONCE per
+    // sampling session, not per attempt, since a check stack's candidate
+    // kinds don't change mid-session. Confirmed true for every stack
+    // exercised in testing (scratch_bracketcand_diff.mjs: old/old_pos_neutral/
+    // old_all, 2022 and 2024, ~983K real round64-level candidates, 0
+    // mismatches against the original full check) -- false here just means
+    // "skip the fast path for this stack", never "skip a check".
+    const bracketCandFastEligible = bracketCand.length > 0 &&
+      bracketCand.every(c => c.kind === 'single' || c.kind === 'pair' || c.kind === 'triple' || c.kind === 'seedcount');
     const nationalOk = s => ncStageOk(s) && passesChampionProfile(s.champion) && passesPathChecks(s) && candGroupChampStageOk(s.champion);
 
     for (let attempt = 0; attempt < 400; attempt++) {
@@ -8398,17 +9126,30 @@
       if (!ffCombo) return null;
 
       // Elite-Eight-stage: conditional sweet16 tables per region, given the
-      // champion (and this region's own path check) fixed.
-      const sweet16Tables = [0, 1, 2, 3].map(ri => {
-        const leaves = scenCtx.byChamp[ri].get(ffCombo.champs[ri]).filter(l => regionPathCheckOk(l.games, l.champion));
-        return collapseLeavesByCohort(leaves, 'sweet16');
-      });
+      // champion (and this region's own path check) fixed. "Phase forty-
+      // eight": reused directly from the one-time precompute
+      // (scenCtx.sweet16RowsByChamp, built in buildExactSamplingContext())
+      // instead of re-filtering/re-collapsing this region's raw leaves on
+      // every single attempt -- exact same result, since the filter
+      // (regionPathCheckOk) and champion (ffCombo.champs[ri]) are the only
+      // two things this ever depended on, and both are already baked into
+      // that precomputed table.
+      const sweet16Tables = [0, 1, 2, 3].map(ri => scenCtx.sweet16RowsByChamp[ri].get(ffCombo.champs[ri]) || []);
       const e8Combos = [];
       for (const c0 of sweet16Tables[0]) for (const c1 of sweet16Tables[1]) for (const c2 of sweet16Tables[2]) for (const c3 of sweet16Tables[3]) {
         const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
         const regionOutLike = [{ sweet16: c0.teams }, { sweet16: c1.teams }, { sweet16: c2.teams }, { sweet16: c3.teams }];
         if (!e8StageCheckOk(cohort, regionOutLike)) continue;
         if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
+        // "Phase forty-eight" tried an existence-check pre-filter here too
+        // (reusing e8HasS16Feeder, which c0/c1/c2/c3's `.feeders` maps make
+        // an exact, not just loose, continuation check). Reverted along
+        // with the ffCombos-level version above for the same measured
+        // reason: a controlled A/B on 2022/old_all showed no net win on
+        // attempts/success, because the existence check's own cross-product
+        // scan costs about as much as just trying round32Tables directly
+        // and finding it empty. The real, measured win here is the
+        // sweet16Tables precompute-and-reuse two lines up.
         e8Combos.push({ sweet16: [c0.teams, c1.teams, c2.teams, c3.teams], mass: c0.prob * c1.prob * c2.prob * c3.prob });
       }
       const e8Combo = weightedPick(e8Combos, c => c.mass);
@@ -8465,12 +9206,26 @@
           l.sweet16.map(t => t.name).sort().join('|') === sweet16Key &&
           l.round32.map(t => t.name).sort().join('|') === round32Key);
       });
+      // bracketCand's own cohort is [r64Teams, s16Teams, e8Teams, ffTeams] --
+      // of those, only r64Teams actually varies across the candLists cross
+      // product below (s16Teams/e8Teams are fixed by this e8Combo/s16Combo
+      // draw, and ffTeams is fixed by ffCombo, since candLists[ri] is already
+      // filtered to this region's champion). Precompute the invariant
+      // contribution ONCE here instead of inside the (up to 65,536-iteration)
+      // loop -- see regionStageOkRoundOf64Remainder's own comment.
+      let bracketCandInvariantPartials = null;
+      if (bracketCandFastEligible) {
+        const s16TeamsInv = [], e8TeamsInv = [];
+        for (let ri = 0; ri < 4; ri++) { s16TeamsInv.push(...s16Combo.round32[ri]); e8TeamsInv.push(...e8Combo.sweet16[ri]); }
+        const invariantTeams = [...s16TeamsInv, ...e8TeamsInv, ...ffCombo.teams];
+        bracketCandInvariantPartials = buildBracketCandInvariantPartials(bracketCand, invariantTeams);
+      }
       const leafCombos = [];
       for (const l0 of candLists[0]) for (const l1 of candLists[1]) for (const l2 of candLists[2]) for (const l3 of candLists[3]) {
         const leaves = [l0, l1, l2, l3];
         const regionOutCand = leaves.map(l => ({ round64: l.round64, round32: l.round32, sweet16: l.sweet16, finalFourTeam: l.champion, games: l.games, opening: [] }));
         const ffTeamsCand = regionOutCand.map(r => r.finalFourTeam);
-        if (!regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand)) continue;
+        if (!regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand, bracketCandInvariantPartials)) continue;
         leafCombos.push({ regionOut: regionOutCand, ffTeams: ffTeamsCand, mass: l0.prob * l1.prob * l2.prob * l3.prob });
       }
       const leafCombo = weightedPick(leafCombos, c => c.mass);
@@ -8536,6 +9291,44 @@
     return out;
   }
 
+  // "Phase forty-seven" explicit request: "I want it so the all check
+  // stack will not time out for any years". The deep root cause (found by
+  // direct profiling, scratch_perf_tmp.mjs/scratch_analyze_perf.mjs,
+  // deleted after use) is that bracket GENERATION, not Analyze, is the
+  // dominant cost for "+ ALL qualifying" -- ~20s/bracket measured directly
+  // (matching this file's own prior "~20s/bracket" documentation), so the
+  // requested 1,000 brackets can genuinely take ~5.5 hours in a slow year,
+  // which is what pushed 4 of 11 old_all years past GitHub's own 360-minute
+  // hard per-job ceiling even with full job isolation (see
+  // .github/workflows/multi_year_backtest.yml's "Phase forty-two" comment).
+  // candGroupTrialPassesGroup() already early-exits on the first failing
+  // candidate (confirmed by reading it directly), and this phase ALSO adds
+  // selectivity-ordering (sortBySelectivity() above) and exact memoization
+  // (candGroupPassCache above) -- both safe, verified real wins for
+  // Analyze's own exhaustive search (2016/old_all: 910s -> 612s, -33%,
+  // measured live) -- but a live before/after comparison found the
+  // GENERATION loop's own cache hit rate is only ~2.7% (its attempts draw
+  // champion/region combos via weightedPick, not an exhaustive walk, so the
+  // same exact cohort rarely recurs within one batch), meaning neither
+  // change meaningfully speeds up the ~20s/bracket figure itself. A correct
+  // fix for THAT would need incremental branch-and-bound pruning inside the
+  // e8Combos/s16Combos cross-product loops (bounding each candidate's
+  // partial sum before the full cohort is built) -- a substantially larger,
+  // higher-risk rewrite of the exact-sampling core that this phase does NOT
+  // attempt, given what a silent correctness bug would mean for a page whose
+  // whole purpose is exact probability accounting.
+  //
+  // What this phase does instead, to make "will not time out" literally
+  // true rather than merely "usually true": an optional time budget
+  // (window.__exactGenTimeBudgetMs, unset by default -- a human clicking
+  // the button on the live page gets EXACT PRIOR BEHAVIOR, no change) that
+  // this loop checks between brackets. If set and exceeded, generation
+  // stops with whatever brackets it has (same honest "graceful degrade"
+  // convention this file already uses everywhere else -- MAX_PROFILE_
+  // RETRIES, the E8/S16 dead-end redraw, etc.) and says so plainly, instead
+  // of running for hours and being silently killed by GitHub with nothing
+  // to show at all. ci/multi_year_backtest.mjs sets this before clicking
+  // the button (see its own comment for the specific budget chosen).
   async function runExactGeneration(n, onProgress) {
     const probFn = currentProbFn();
     if (onProgress) onProgress("Building exact sampling tables (champion + Final Four stage)...", 0);
@@ -8546,13 +9339,18 @@
     resetResults();
     RECENT_TRIALS_CAP = n;
     exactGenFallbackCount = 0;
+    const timeBudgetMs = (typeof window !== 'undefined' && window.__exactGenTimeBudgetMs) || Infinity;
+    const genStart = performance.now();
+    let truncated = false, completed = 0;
     // The precompute above is normally a small, fixed share of the total
     // wall time (see the changelog) -- budget it a flat 10% of the bar so
     // the bar still moves somewhere while it runs, then the remaining 90%
     // tracks bracket count directly (exact, not estimated).
     let sliceStart = performance.now();
     for (let i = 0; i < n; i++) {
+      if (performance.now() - genStart > timeBudgetMs) { truncated = true; break; }
       recordExactTrial(ctx, probFn);
+      completed = i + 1;
       if (performance.now() - sliceStart > 40) {
         if (onProgress) onProgress("Generating bracket " + (i + 1) + " / " + n + "...", 0.1 + 0.9 * (i + 1) / n);
         await new Promise(r => setTimeout(r, 0));
@@ -8570,7 +9368,7 @@
       scoresExportEl.textContent = JSON.stringify(recentTrials.map(r => r.score ? r.score.totalPoints : null));
     }
     if (onProgress) onProgress("Done.", 1);
-    return { ctx, counts, n, fallbackCount: exactGenFallbackCount };
+    return { ctx, counts, n, completed, truncated, fallbackCount: exactGenFallbackCount };
   }
 
   function renderExactGenResults(result) {
@@ -8593,7 +9391,7 @@
       html += '<tr><td>' + escapeHtml(sc.scenario.name) + '</td><td>' + (sc.scenario.region + 1) + '</td><td>' + fmt(sc.ffCombos.length) + '</td></tr>';
     }
     html += '</tbody></table></div>';
-    html += '<p class="fine-print" style="margin-top:8px;">Generated ' + fmt(result.n) + ' brackets this way, every one of them an exact match to the champion-conditioned scenario above' +
+    html += '<p class="fine-print" style="margin-top:8px;">Generated ' + fmt(result.completed != null ? result.completed : result.n) + (result.truncated ? ' / ' + fmt(result.n) + ' requested &mdash; stopped early, time budget reached (see &quot;Phase forty-seven&quot; in the changelog)' : '') + ' brackets this way, every one of them an exact match to the champion-conditioned scenario above' +
       (result.fallbackCount ? ' except ' + fmt(result.fallbackCount) + ' that fell back to standard random generation for that one draw (the sampler could not find a fully consistent chain within its attempt budget)' : '') +
       '. Every bracket here also passed <code>regionStageOk()</code>, the same region-stage gate (Round-of-64-level and R32-stage checks included) every other generation path on this page uses &mdash; see the changelog, &quot;Phase thirty-seven.&quot;</p>';
     el.innerHTML = html;
@@ -8675,6 +9473,13 @@
             if (statusEl) statusEl.textContent = msg + (frac != null ? " (" + Math.round(frac * 100) + "%)" : "");
             if (fillEl && frac != null) fillEl.style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
           });
+          // "Phase forty-seven": stash the raw (pre-render) result so CI
+          // scripts (ci/multi_year_backtest.mjs) can read the structured
+          // numbers directly instead of regex-scraping rendered table text
+          // -- the rendered table combines several numbers (pct, raw
+          // combinations, caught-count) into one cell for readability,
+          // which is exactly the kind of string DOM-scraping breaks on.
+          window.__lastReverseAnalysis = result;
           renderReverseAnalysisResults(result);
           if (statusEl) statusEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) + "s.";
           if (fillEl) fillEl.style.width = "100%";
@@ -8711,10 +9516,17 @@
           });
           renderExactGenResults(result);
           setControlsRunning(false);
-          if (statusEl) statusEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) + "s.";
+          // "Phase forty-seven": keep "Done" as the FIRST word either way --
+          // ci/multi_year_backtest.mjs's waitForFunction matches /^done/i,
+          // and a truncated run completing honestly (with whatever brackets
+          // it got) is still a DONE run, not a failed one.
+          const doneMsg = result.truncated
+            ? "Done (time budget reached -- generated " + fmtInt(result.completed) + " / " + fmtInt(n) + " requested) in " + ((performance.now() - t0) / 1000).toFixed(1) + "s."
+            : "Done in " + ((performance.now() - t0) / 1000).toFixed(1) + "s.";
+          if (statusEl) statusEl.textContent = doneMsg;
           if (fillEl) fillEl.style.width = "100%";
           if (result.ctx) {
-            runMsg("Generated " + fmtInt(n) + " brackets via exact sampling" + (result.fallbackCount ? " (" + fmtInt(result.fallbackCount) + " fell back to random generation)" : "") + " — step through them below.");
+            runMsg("Generated " + fmtInt(result.completed) + (result.truncated ? " / " + fmtInt(n) + " requested (time budget reached)" : "") + " brackets via exact sampling" + (result.fallbackCount ? " (" + fmtInt(result.fallbackCount) + " fell back to random generation)" : "") + " — step through them below.");
           } else {
             runMsg("No champion-level research checks are active, so generated " + fmtInt(n) + " brackets the standard random way — step through them below.");
           }
