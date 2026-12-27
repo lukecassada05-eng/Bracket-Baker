@@ -238,24 +238,55 @@ for (const year of years) {
       })}</td>`).join('') + '</tr>';
   }
 
+  // Follow-up explicit request: "tell me how many combinations we have for
+  // each round... surviving the checks and analyse and feeder/ender
+  // stage" -- the one round the table above doesn't reach is Round of 64
+  // (its true space, conditioned on a specific champion/Elite-Eight/Sweet-
+  // 16 draw, is up to 16^4=65,536 combinations PER draw, and there can be
+  // well over 100,000 distinct Sweet-16-level draws for a research stack --
+  // not tractable to enumerate exactly; see estimateRound64PassRate's own
+  // long comment in docs/simulator.html). This row reports the MEASURED
+  // replacement for the old flat 20% guess: real (champion, Elite Eight,
+  // Sweet Sixteen)-conditioned draws, each one's own Round-of-64-level pass
+  // rate measured directly via the same check regionStageOkRoundOf64Remainder
+  // uses -- not a literal combination count, an averaged RATE with a
+  // reported spread and sample size, clearly distinct from the exact counts
+  // above. Falls back to the flat heuristic only for a stack with no
+  // champion-level checks to condition a sample on (plain OLD).
+  html += '<tr><td class="rowlabel" colspan="4"><em>Round of 64 level: measured pass-rate sample (fraction of a Sweet-16-conditioned draw\'s own Round-of-64 completions that also pass)</em></td></tr>';
+  html += `<tr><td class="rowlabel">&nbsp;&nbsp;Measured rate (mean, range, sample size)</td>` +
+    STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
+      const r64 = s.round64Estimate;
+      if (!r64) return '<span class="na">n/a</span>';
+      if (r64.estimateSource === 'heuristic') {
+        return `<span class="fine">flat ${(r64.heuristicFraction * 100).toFixed(0)}% heuristic -- no champion-level checks to condition a sample on</span>`;
+      }
+      const spread = `${(r64.meanRate * 100).toFixed(1)}% <span class="fine">(range ${(r64.minRate * 100).toFixed(1)}%&ndash;${(r64.maxRate * 100).toFixed(1)}%, n=${r64.sampleSize}${r64.timedOut ? ' of ' + r64.requestedSampleSize + ' requested, time-budget-capped' : ''})</span>`;
+      return spread;
+    })}</td>`).join('') + '</tr>';
+
   // "Phase forty-seven" explicit request: "it will estimate the number of
   // possible valid brackets after post each check stack... report an
   // actual number for each stack per year". See runReverseStageAnalysis()'s
-  // own long comment (docs/simulator.html) for the full method: assumes
-  // Round of 64 + Round of 32 (48 games) reduced to a flat 20% of its raw
-  // 2^48 space (the user's own stated heuristic, not measured), times the
+  // own long comment (docs/simulator.html) for the full method: Round of 64
+  // + Round of 32 (48 games) reduced to the measured rate above when
+  // available (falling back to the original flat 20% heuristic only when
+  // there's no champion-conditioning to sample from), times the
   // champion-conditioned Championship-stage pass rate for the remaining 15
   // games -- the deepest nested stage alone, not a naive product of all
   // four stages' own rates, since the nesting mechanic already makes a
   // Championship-stage pass imply a consistent chain back through Elite
   // Eight and Sweet 16.
-  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated whole-bracket count (20% first-round heuristic &times; champion-conditioned Championship-stage rate)</em></td></tr>';
+  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated whole-bracket count (measured Round-of-64 rate, or 20% heuristic where unmeasurable, &times; champion-conditioned Championship-stage rate)</em></td></tr>';
   html += `<tr class="hi"><td class="rowlabel">&nbsp;&nbsp;Estimated valid brackets, this stack/year</td>` +
     STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
       const be = s.bracketEstimate;
       if (!be || be.estimate == null) return '<span class="na">n/a</span>';
       const condNote = be.laterRoundsRateIsChampionConditioned ? '' : ' <span class="fine">(UNCONDITIONED -- no champion-level checks active)</span>';
-      return `~${Math.round(be.estimate).toLocaleString()}${condNote}`;
+      const srcNote = be.firstRoundFractionSource === 'measured'
+        ? ` <span class="fine">(measured Round-of-64 rate, n=${be.firstRoundSampleSize})</span>`
+        : ' <span class="fine">(20% heuristic, not measured)</span>';
+      return `~${Math.round(be.estimate).toLocaleString()}${condNote}${srcNote}`;
     })}</td>`).join('') + '</tr>';
   html += '</tbody></table>';
 
@@ -381,12 +412,15 @@ const footer = `+ ALL qualifying's own structural checks are the bottleneck for 
   `outcome's OWN national-round continuation, closing the one gap flagged after Phase forty-six shipped) ruled out as ` +
   `dead ends -- each stat is still per-stage (Sweet 16 / Elite Eight / Final Four / Championship separately), not one ` +
   `whole-bracket total. "Estimated whole-bracket count" (Phase forty-seven, explicit request) is that whole-bracket ` +
-  `total: a flat 20% assumed survival rate for Round of 64 + Round of 32 (the user's own stated heuristic, not measured, ` +
-  `since an exact Round-of-32-stage search is the same 10-hour/80-minute search noted above) times the champion-` +
+  `total: Round of 64 + Round of 32's own survival rate (the "Round of 64 level" row directly above -- a MEASURED rate ` +
+  `where champion-level checks exist to condition a sample on, since an exact Round-of-32-stage search is the same ` +
+  `10-hour/80-minute search noted above; falls back to the original flat 20% heuristic only for a stack with no ` +
+  `champion-conditioning available) times the champion-` +
   `conditioned Championship-stage pass rate for the remaining 15 games -- the deepest nested stage alone rather than a ` +
   `naive product of all four stages' own rates, since the nesting mechanic already makes a Championship-stage pass ` +
-  `imply a consistent, checks-passing chain back through Elite Eight and Sweet 16. This is a stated-assumption estimate, ` +
-  `not an exact count. "Phase forty-eight" fix, following a direct user challenge that the Championship row showing a ` +
+  `imply a consistent, checks-passing chain back through Elite Eight and Sweet 16. The Round-of-64-level piece is ` +
+  `always an estimate with real sampling variance (reported as a range, not a point value), never an exact count. ` +
+  `"Phase forty-eight" fix, following a direct user challenge that the Championship row showing a ` +
   `HIGHER pass rate than Final Four was illogical (winning the championship is a strict subset of reaching the Final ` +
   `Four, so its rate can never exceed Final Four's): confirmed as a real bug, not a surprising-but-correct result -- the ` +
   `Championship search's own totalMass/totalCount were computed over an already-FF-filtered population (a smaller ` +

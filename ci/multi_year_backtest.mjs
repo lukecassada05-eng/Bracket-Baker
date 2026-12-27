@@ -130,7 +130,7 @@ function emptyResult(extra) {
     model: MODEL_KEY, modelLabel: MODEL_LABELS[MODEL_KEY], genCountRequested: GEN_COUNT,
     shard: SHARD, shardCount: SHARD_COUNT,
     feasibilityText: null, genStatus: null, genTimeBudgetMs: null, genTruncated: null,
-    analyze: {}, bracketEstimate: null, rounds: [], overallAccuracyPct: null,
+    analyze: {}, bracketEstimate: null, round64Estimate: null, rounds: [], overallAccuracyPct: null,
     bestScore: null, maxScore: null, scores: null, error: null, ...extra,
   };
 }
@@ -269,6 +269,14 @@ function emptyResult(extra) {
           };
         }
         result.bracketEstimate = rawAnalysis.bracketEstimate || null;
+        // New this phase: the measured (or, for a plain stack with no
+        // champion-level checks to condition on, heuristic-fallback)
+        // Round-of-64-level pass-rate sample that now backs
+        // bracketEstimate.firstRoundFraction -- carried through separately,
+        // not just folded into bracketEstimate, so ci/build_multi_year_pdf.mjs
+        // can report its own sample size/min/max spread on its own row
+        // rather than just the single number bracketEstimate already has.
+        result.round64Estimate = rawAnalysis.round64Estimate || null;
       }
     }
 
