@@ -45,7 +45,7 @@ const PAGE_PATH = process.argv[2] || path.join(__dirname, '..', 'docs', 'simulat
 const OUT_PDF = process.argv[3] || 'tbc_report.pdf';
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] }); // same fix as ci/multi_year_backtest.mjs -- real CI failure traced to Chromium's renderer exhausting Linux CI's default /dev/shm during a long session
   const page = await browser.newPage();
   const errors = [];
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });

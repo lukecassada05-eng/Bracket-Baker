@@ -18,7 +18,7 @@ const PAGE_PATH = process.argv[2] || path.join(__dirname, '..', 'docs', 'simulat
 const EXCLUDE = (process.argv[3] || '').split(',').map(s => s.trim()).filter(Boolean).map(Number);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] }); // same fix as ci/multi_year_backtest.mjs -- real CI failure traced to Chromium's renderer exhausting Linux CI's default /dev/shm during a long session
   const page = await browser.newPage();
   await page.goto('file://' + path.resolve(PAGE_PATH));
   await page.waitForSelector('#yearSelect');

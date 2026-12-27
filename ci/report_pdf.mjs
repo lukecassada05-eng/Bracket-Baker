@@ -34,7 +34,11 @@ export async function renderReportPdf({ title, subtitle, bodyHtml, footer, outPa
     ${footer ? `<div class="foot">${footer}</div>` : ''}
   </body></html>`;
 
-  const browser = await chromium.launch();
+  // Same fix as ci/multi_year_backtest.mjs -- a real CI failure traced to
+  // "Target crashed" there (Chromium's renderer exhausting Linux CI's
+  // default /dev/shm). This script's renders are small/short-lived so it's
+  // a much lower-risk spot, but there's no reason to leave it unprotected.
+  const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: 'load' });

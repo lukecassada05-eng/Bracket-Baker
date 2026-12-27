@@ -30,7 +30,13 @@ function check(label, cond, detail) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  // Same fix as ci/multi_year_backtest.mjs, applied here for consistency
+  // even though this script's own runs are much shorter: a real CI
+  // failure traced to "Target crashed" (Chromium's renderer dying from
+  // exhausting Linux CI's default /dev/shm size during a long, memory-
+  // churning headless session) -- --disable-dev-shm-usage makes it use
+  // /tmp instead, which doesn't have that ceiling.
+  const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
   const page = await browser.newPage();
   const consoleErrors = [];
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });

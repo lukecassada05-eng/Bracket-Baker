@@ -154,7 +154,23 @@ function emptyResult(extra) {
   // still works as a manual override when passed explicitly.
   const jobStartMs = Date.now();
   try {
-    browser = await chromium.launch();
+    // Real CI failure, explicit request to fix: "page.waitForFunction:
+    // Target crashed" during the long exact-generation wait, for
+    // old_pos_neutral (full 1,000-bracket count) and old_all shards --
+    // "Target crashed" is Playwright's own signal that the Chromium
+    // renderer process itself died, not a JS exception (the script's own
+    // try/catch/finally still ran and wrote a real error to the JSON, but
+    // the browser was already gone by then). --disable-dev-shm-usage is
+    // the standard, well-documented fix for exactly this failure mode on
+    // Linux CI runners: Chromium uses /dev/shm for its shared-memory
+    // needs by default, which defaults to a size that a long, memory-
+    // churning headless session (this one builds and discards thousands
+    // of candidate objects per bracket, over hundreds to a thousand
+    // brackets) can exhaust, crashing the renderer outright; this flag
+    // makes Chromium fall back to /tmp instead, which doesn't have that
+    // ceiling. Doesn't change anything about how the simulator itself
+    // computes -- it only changes how the browser manages its own memory.
+    browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
     const page = await browser.newPage();
     const consoleErrors = [];
     page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
