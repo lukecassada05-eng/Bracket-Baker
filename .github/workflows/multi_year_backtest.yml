@@ -19,39 +19,86 @@ name: Multi-year, multi-stack backtest + PDF
 # at 50 brackets/year instead of the requested 1,000, since it was sharing
 # its budget with the other 2 stacks and 3 Analyze runs.
 #
-# Now the matrix is TWO-dimensional: year x stack, 11 x 3 = 33 jobs, each
-# doing exactly one (year, stack) pair. Benefits: (1) a slow or failing
-# stack can't take any other stack or year down with it -- the worst case
-# is now one missing/failed cell in the final PDF, not a whole year gone;
-# (2) each job gets the FULL per-job timeout instead of splitting it 3
-# ways, which is what makes it safe to run + ALL qualifying at the SAME
-# 1,000 brackets as the other 2 stacks now (the user's original ask) --
-# see ci/multi_year_backtest.mjs for the full reasoning and the measured
-# ~20s/bracket number behind that stack's risk of still timing out in an
-# unusually slow year, which this design now isolates instead of avoiding.
+# Then the matrix went TWO-dimensional: year x stack, 11 x 3 = 33 jobs, each
+# doing exactly one (year, stack) pair, each with its own full per-job
+# timeout. This fixed the "one slow stack sinks the whole year" problem and
+# let + ALL qualifying run the same 1,000-bracket count as the other 2
+# stacks -- but + ALL qualifying's own structural checks are so restrictive
+# (this page's own UI warns it keeps only ~0.1% of an already-passing bank)
+# that even a FULL 360-minute job, by itself, measured at only ~20-26s per
+# successful bracket (see ci/multi_year_backtest.mjs and
+# ci/build_multi_year_pdf.mjs's own footer) -- meaning 1,000 brackets can
+# genuinely take 5.5+ hours, more wall-clock time than any single GitHub-
+# hosted job is ever allowed to have, timeout budget tricks included.
+#
+# "Phase forty-nine" fix, direct follow-up request ("could we try and
+# improve the timeout issue with the full check stack"): two different
+# sampler-level speedups were tried and measured directly against this
+# exact stack (existence-check pre-filtering, both unmemoized and
+# memoized) -- neither paid for itself (see docs/simulator.html's own
+# comments and this project's chat history for the A/B numbers), so
+# instead of a code-level speedup, this is a STRUCTURAL one: + ALL
+# qualifying's generation step is now SHARDED across OLD_ALL_SHARD_COUNT
+# parallel jobs per year, each requesting 1,000 / OLD_ALL_SHARD_COUNT
+# brackets with its OWN full per-job timeout. A single job can't do 1,000
+# brackets of this stack in time, but N jobs running the SAME budget in
+# PARALLEL can collectively cover N times the wall-clock-equivalent work --
+# turning a serial 5.5-hour problem into an N-way parallel one that fits
+# well inside GitHub's per-job ceiling. Only shard 0 runs Analyze (passed
+# --skipAnalyze on the others) since Analyze's own numbers don't depend on
+# which shard this is or how many brackets it generates -- running it N
+# times would just waste N-1 shards' worth of CI minutes repeating an
+# identical ~7-8 minute call for nothing. ci/build_multi_year_pdf.mjs now
+# merges all shards for the same (year, stack) into one logical row before
+# building the PDF (summed round-by-round accuracy, concatenated score
+# list, max best-score, total requested/completed) -- see that script's
+# own mergeShardResults() comment for the exact method.
+#
+# old and old_pos_neutral don't need this: old's own structural-only
+# checks pass easily (near-instant generation), and old_pos_neutral's own
+# measured cost is well within one job's budget -- sharding those too would
+# just be 2x the jobs for no real benefit, so they stay single-job as
+# before.
 
 on:
   workflow_dispatch: {}
+
+env:
+  # "Phase forty-nine": how many parallel jobs old_all's generation is
+  # split across per year. 4 was chosen as a starting point -- each shard
+  # then requests 1,000/4 = 250 brackets, which at this stack's own
+  # measured ~20-26s/bracket cost should comfortably finish inside one
+  # job's dynamic time budget (see ci/multi_year_backtest.mjs) in most
+  # years, rather than the single-job design's near-guaranteed truncation
+  # at 1,000. Raise this (e.g. to 8) if a real run still shows old_all
+  # shards hitting their time budget in several years.
+  #
+  # IMPORTANT: GitHub Actions can't read this env var inside a matrix
+  # definition, so backtest_old_all's own `matrix.shard` list below is a
+  # literal array that must be kept in sync by hand -- changing this
+  # number to N means that list must become [0, 1, ..., N-1] too.
+  OLD_ALL_SHARD_COUNT: 4
 
 jobs:
   backtest:
     runs-on: ubuntu-latest
     # "Phase forty-two" bump, found from a real CI run: 4 of 11 old_all
     # years (2019/2022/2023/2025) ran past 300 minutes and got cancelled by
-    # GitHub, even with job isolation (so only those 4 cells came back
-    # missing in the PDF -- everything else that run succeeded cleanly, the
-    # Analyze-timeout and exact-gen fixes both held). 300 min left 60 min of
-    # margin under GitHub's hard per-job cap on purpose, but old_all's own
-    # measured cost (~5.5 hours in a slow year, see ci/build_multi_year_pdf.mjs's
-    # footer) was already close enough to that cap that a slow year or a
-    # slow runner tips it over. Raised to 360 -- GitHub's actual maximum for
-    # a single job; there is no more headroom to give beyond this number.
+    # GitHub, even with job isolation. 300 min left 60 min of margin under
+    # GitHub's hard per-job cap on purpose, but old_all's own measured cost
+    # was already close enough to that cap that a slow year or a slow
+    # runner tips it over. Raised to 360 -- GitHub's actual maximum for a
+    # single job; there is no more headroom to give beyond this number.
+    # (old_all itself moved to its own sharded job below in Phase forty-
+    # nine; this job now only covers old/old_pos_neutral, which never
+    # measured anywhere close to needing the full 360, but there's no
+    # reason to give them less.)
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
         year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
-        stack: [old, old_pos_neutral, old_all]
+        stack: [old, old_pos_neutral]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,8 +114,46 @@ jobs:
           path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json
           if-no-files-found: ignore
 
+  backtest_old_all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
+        # Must match OLD_ALL_SHARD_COUNT above (0..N-1) -- see that env
+        # var's own comment.
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      # "Phase forty-nine": --count divides the requested 1,000 across
+      # OLD_ALL_SHARD_COUNT shards (bash arithmetic, not YAML, since the
+      # matrix doesn't expose env vars to its own values); --skipAnalyze on
+      # every shard but 0 (see this workflow's header comment for why).
+      - name: Run shard
+        run: |
+          COUNT=$(( 1000 / ${{ env.OLD_ALL_SHARD_COUNT }} ))
+          SKIP_FLAG=""
+          if [ "${{ matrix.shard }}" != "0" ]; then SKIP_FLAG="--skipAnalyze"; fi
+          node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=old_all \
+            --count=$COUNT --shard=${{ matrix.shard }} --shardCount=${{ env.OLD_ALL_SHARD_COUNT }} \
+            $SKIP_FLAG \
+            --out=ci/output/results_${{ matrix.year }}_old_all_shard${{ matrix.shard }}.json \
+            docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}-old_all-shard${{ matrix.shard }}
+          path: ci/output/results_${{ matrix.year }}_old_all_shard${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
   build-pdf:
-    needs: backtest
+    needs: [backtest, backtest_old_all]
     if: always()
     runs-on: ubuntu-latest
     steps:
