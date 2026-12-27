@@ -32,7 +32,7 @@
 // Actions UI, but the PDF step can see exactly which (year, stack) failed
 // and why instead of a silent gap.
 //
-// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [page.html]
+// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [--genTimeBudgetMinutes=N] [--shard=0 --shardCount=4] [--skipAnalyze] [page.html]
 //
 // "Phase forty-three" addition: --model lets this same driver run any of
 // the page's 12 shipped win-probability models, not just Golden (the
@@ -115,11 +115,22 @@ function combinationsToNum(s) {
   return { passing: parseInt(m[1].replace(/,/g, ''), 10), total: parseInt(m[2].replace(/,/g, ''), 10) };
 }
 
+// "Phase forty-nine": shard/shardCount let ci/build_multi_year_pdf.mjs
+// recognize and merge multiple partial results for the SAME (year, stack)
+// -- see .github/workflows/multi_year_backtest.yml's old_all sharding and
+// that script's own merge-step comment. Omit --shard entirely (the
+// default, shard=0/shardCount=1) for byte-identical behavior to every
+// prior single-job (year, stack) run.
+const SHARD = args.shard ? parseInt(args.shard, 10) : 0;
+const SHARD_COUNT = args.shardCount ? parseInt(args.shardCount, 10) : 1;
+
 function emptyResult(extra) {
   return {
     year: YEAR, stack: STACK_KEY, label: STACK_LABELS[STACK_KEY],
     model: MODEL_KEY, modelLabel: MODEL_LABELS[MODEL_KEY], genCountRequested: GEN_COUNT,
-    feasibilityText: null, genStatus: null, analyze: {}, rounds: [], overallAccuracyPct: null,
+    shard: SHARD, shardCount: SHARD_COUNT,
+    feasibilityText: null, genStatus: null, genTimeBudgetMs: null, genTruncated: null,
+    analyze: {}, bracketEstimate: null, rounds: [], overallAccuracyPct: null,
     bestScore: null, maxScore: null, scores: null, error: null, ...extra,
   };
 }
@@ -127,6 +138,21 @@ function emptyResult(extra) {
 (async () => {
   let browser;
   const result = emptyResult({});
+  // "Phase forty-eight" fix, following up on Phase forty-seven's own fixed
+  // 300-minute generation budget: that number assumed Analyze was
+  // "negligible" next to generation's cost, which was true before this
+  // phase's Sweet-16-to-Elite-Eight nesting closure -- measured live, a
+  // research stack's Analyze call now genuinely costs several minutes
+  // (~7-8 min for old_pos_neutral/old_all on this sandbox, vs under a
+  // minute pre-Phase-forty-eight), and a slower/busier GitHub-hosted
+  // runner could cost more. A FIXED 300-minute generation budget on top of
+  // that no longer leaves the originally-intended margin in every case --
+  // so the budget is now DYNAMIC: tracked from this process's own start
+  // (jobStartMs), it allocates whatever time remains under a safe total
+  // ceiling, after subtracting Analyze's own real measured cost THIS run,
+  // rather than assuming Analyze costs nothing. --genTimeBudgetMinutes
+  // still works as a manual override when passed explicitly.
+  const jobStartMs = Date.now();
   try {
     browser = await chromium.launch();
     const page = await browser.newPage();
@@ -187,56 +213,124 @@ function emptyResult(extra) {
     result.feasibilityText = (await page.textContent('#checkStackFeasibility').catch(() => '')) || '';
 
     // --- 1. Analyze -------------------------------------------------
-    // "Phase forty-one" fix, found from a real CI failure: a 2016/old_all
-    // run hit this wait's old 15-minute cap and died with "Timeout 900000ms
-    // exceeded" -- that cap was left over from before the Phase-thirty-eight
-    // revision gave this job its own full per-(year,stack) timeout budget;
-    // the exact-gen wait right below got widened to match (5 hours) but
-    // this one was missed. Not a CI fluke: timed live in this sandbox for
-    // the exact failing case (2016/old_all) and Analyze alone took 910.4s --
-    // already past the old 900s cap even here, so a slightly slower CI
-    // runner was always going to trip it. Matched to the same 5-hour
-    // constant as the exact-gen wait below for the same reason: this job
-    // now owns its own full timeout budget, so there's no shared pool to
-    // protect by keeping this tight.
-    await page.click('#reverseAnalyzeBtn', { noWaitAfter: true });
-    await page.waitForFunction(() => {
-      const b = document.getElementById('reverseAnalyzeBtn');
-      return b && !b.disabled;
-    }, null, { timeout: 5 * 60 * 60 * 1000 });
-    // NOTE: must be the FIRST <table> in document order specifically, not
-    // `table:first-of-type` -- when champion-conditioned scenarios exist,
-    // renderReverseAnalysisResults() appends a SECOND per-scenario detail
-    // table wrapped in its own <div>, and `:first-of-type` matches once
-    // per parent, so it silently matched BOTH tables' rows (discovered via
-    // a real 3-stack smoke test: old_pos_neutral/old_all came back with
-    // every analyze.*.{baseline,conditioned}Pct null, clobbered by the
-    // second table's Team/Region columns having no "%" to parse).
-    const analyzeRows = await page.$$eval('#reverseAnalyzeResults table', tables =>
-      Array.from(tables[0].querySelectorAll('tbody tr')).map(tr =>
-        Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())));
-    for (const row of analyzeRows) {
-      const [stageLabel, baseline, conditioned] = row;
-      let key = null;
-      if (/sweet 16/i.test(stageLabel)) key = 's16';
-      else if (/elite eight/i.test(stageLabel)) key = 'e8';
-      else if (/final four/i.test(stageLabel)) key = 'ff';
-      if (key) {
-        result.analyze[key] = {
-          baselinePct: pctToNum(baseline), conditionedPct: pctToNum(conditioned),
-          baselineCombinations: combinationsToNum(baseline), conditionedCombinations: combinationsToNum(conditioned),
-        };
+    // "Phase forty-nine" addition, part of sharding old_all's generation
+    // across multiple parallel CI jobs (see this script's header and
+    // .github/workflows/multi_year_backtest.yml): Analyze's own numbers
+    // are identical regardless of which generation shard this is (it
+    // doesn't depend on --count or any random seed), so running it fresh
+    // in every shard would waste real CI minutes repeating an identical
+    // ~7-8 minute call (measured live, post-Phase-forty-eight) 1 time per
+    // shard for no benefit. --skipAnalyze lets shards other than shard 0
+    // skip it entirely; ci/build_multi_year_pdf.mjs's shard-merge step
+    // expects exactly one shard per (year, stack) to carry the real
+    // analyze/bracketEstimate/feasibilityText data.
+    const SKIP_ANALYZE = !!args.skipAnalyze;
+    if (!SKIP_ANALYZE) {
+      // "Phase forty-one" fix, found from a real CI failure: a 2016/old_all
+      // run hit this wait's old 15-minute cap and died with "Timeout 900000ms
+      // exceeded" -- that cap was left over from before the Phase-thirty-eight
+      // revision gave this job its own full per-(year,stack) timeout budget;
+      // the exact-gen wait right below got widened to match (5 hours) but
+      // this one was missed. Not a CI fluke: timed live in this sandbox for
+      // the exact failing case (2016/old_all) and Analyze alone took 910.4s --
+      // already past the old 900s cap even here, so a slightly slower CI
+      // runner was always going to trip it. Matched to the same 5-hour
+      // constant as the exact-gen wait below for the same reason: this job
+      // now owns its own full timeout budget, so there's no shared pool to
+      // protect by keeping this tight.
+      await page.click('#reverseAnalyzeBtn', { noWaitAfter: true });
+      await page.waitForFunction(() => {
+        const b = document.getElementById('reverseAnalyzeBtn');
+        return b && !b.disabled;
+      }, null, { timeout: 5 * 60 * 60 * 1000 });
+      // "Phase forty-seven": read the raw (pre-render) analysis object
+      // directly off window.__lastReverseAnalysis instead of DOM-scraping
+      // rendered table text. The old approach (still noted above for
+      // history) had already hit one real bug from table text ambiguity, and
+      // the Phase forty-seven render additionally packs a 4th stage (NC/
+      // "natty") and a caught-count clause into the SAME table cell as the
+      // pct+combinations text -- reading the structured object the page
+      // itself already builds (stashed right before rendering) is far more
+      // robust than adding yet another regex to parse that out of prose.
+      const rawAnalysis = await page.evaluate(() => window.__lastReverseAnalysis || null);
+      if (rawAnalysis) {
+        for (const key of ['s16', 'e8', 'ff', 'nc']) {
+          const s = rawAnalysis.stages && rawAnalysis.stages[key];
+          if (!s) continue;
+          result.analyze[key] = {
+            baselinePct: s.baseline && s.baseline.rate != null ? s.baseline.rate * 100 : null,
+            conditionedPct: s.conditioned && s.conditioned.rate != null ? s.conditioned.rate * 100 : null,
+            baselineCombinations: s.baseline ? { passing: s.baseline.passCount, total: s.baseline.totalCount } : null,
+            conditionedCombinations: s.conditioned ? { passing: s.conditioned.passCount, total: s.conditioned.totalCount } : null,
+            baselineCaughtCount: s.baseline ? s.baseline.caughtCount : null,
+            baselinePreNestPassCount: s.baseline ? s.baseline.preNestPassCount : null,
+            conditionedCaughtCount: s.conditioned ? s.conditioned.caughtCount : null,
+            conditionedPreNestPassCount: s.conditioned ? s.conditioned.preNestPassCount : null,
+          };
+        }
+        result.bracketEstimate = rawAnalysis.bracketEstimate || null;
       }
     }
 
     // --- 2. Generate brackets (exact) --------------------------------
+    // "Phase forty-seven" fix, explicit request: "I want it so the all
+    // check stack will not time out for any years". Direct profiling
+    // (scratch_perf_tmp.mjs, deleted after use) confirmed bracket
+    // generation, not Analyze, is the dominant cost for old_all -- this
+    // file's own long-standing "~20s/bracket" estimate means the requested
+    // 1,000 brackets can genuinely take ~5.5 hours in a slow year, which is
+    // exactly what pushed 4 of 11 old_all years past GitHub's 360-minute
+    // hard per-job ceiling even with full job isolation (see this script's
+    // own header comment and .github/workflows/multi_year_backtest.yml's
+    // "Phase forty-two" entry). GEN_TIME_BUDGET_MS makes the job ALWAYS
+    // finish within budget instead of hoping it does: runExactGeneration()
+    // (docs/simulator.html) now checks window.__exactGenTimeBudgetMs
+    // between brackets and stops early with whatever it has, the same
+    // honest graceful-degrade convention used everywhere else on this page
+    // -- so a slow year comes back with a smaller-than-requested but REAL
+    // bracket count and a note, not a silently killed job with nothing.
+    // 300 minutes restores this project's own original intended margin --
+    // "300 min left 60 min of margin under GitHub's hard per-job cap on
+    // purpose" (the comment that got overridden by real-world runs still
+    // exceeding it) -- now enforced as a hard guarantee instead of a hope.
+    // --count can still ask for however many brackets; this just bounds
+    // how long the ask is allowed to take.
+    //
+    // "Phase forty-eight": the budget below is now DYNAMIC by default
+    // instead of a flat 300 minutes (see jobStartMs comment above for why).
+    // GITHUB_JOB_CEILING_MS is GitHub's actual hard per-job maximum (360
+    // min, confirmed against GitHub's own docs, not extendable). Reserved
+    // time comes off the top for things this script can't measure from
+    // inside itself: PRE_SCRIPT_OVERHEAD_MS is a conservative estimate for
+    // checkout + npm install + playwright install + page load (steps that
+    // happen before jobStartMs is captured, so their real cost never shows
+    // up in Date.now() - jobStartMs); POST_GEN_SAFETY_MARGIN_MS covers the
+    // JSON write + artifact upload steps plus general variance on a slower
+    // or busier runner than this sandbox. What's left, minus however long
+    // Analyze itself already took THIS run (elapsedBeforeGenMs), is what
+    // generation gets -- floored at GEN_TIME_BUDGET_FLOOR_MS so a
+    // pathologically slow Analyze still leaves generation a real chance to
+    // produce something rather than being handed zero or negative time.
+    const GITHUB_JOB_CEILING_MS = 360 * 60 * 1000;
+    const PRE_SCRIPT_OVERHEAD_MS = 5 * 60 * 1000;
+    const POST_GEN_SAFETY_MARGIN_MS = 25 * 60 * 1000;
+    const GEN_TIME_BUDGET_FLOOR_MS = 30 * 60 * 1000;
+    const elapsedBeforeGenMs = Date.now() - jobStartMs;
+    const dynamicBudgetMs = Math.max(
+      GEN_TIME_BUDGET_FLOOR_MS,
+      GITHUB_JOB_CEILING_MS - PRE_SCRIPT_OVERHEAD_MS - POST_GEN_SAFETY_MARGIN_MS - elapsedBeforeGenMs
+    );
+    const GEN_TIME_BUDGET_MS = args.genTimeBudgetMinutes ? parseInt(args.genTimeBudgetMinutes, 10) * 60 * 1000 : dynamicBudgetMs;
+    await page.evaluate((ms) => { window.__exactGenTimeBudgetMs = ms; }, GEN_TIME_BUDGET_MS);
     await page.fill('#exactGenCountInput', String(GEN_COUNT));
     await page.click('#exactGenBtn', { noWaitAfter: true });
     await page.waitForFunction(() => {
       const el = document.getElementById('exactGenStatus');
       return el && (/^done/i.test(el.textContent || '') || /^generation failed/i.test(el.textContent || ''));
-    }, null, { timeout: 5 * 60 * 60 * 1000 }); // generous -- this job now owns its own full timeout budget
+    }, null, { timeout: 5 * 60 * 60 * 1000 }); // generous -- GEN_TIME_BUDGET_MS above is the real bound now, this is just a backstop
     result.genStatus = (await page.textContent('#exactGenStatus').catch(() => '')) || '';
+    result.genTimeBudgetMs = GEN_TIME_BUDGET_MS;
+    result.genTruncated = /time budget reached/i.test(result.genStatus);
 
     const roundRows = await page.$$eval('#roundAccTableWrap table tbody tr', trs =>
       trs.map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())));

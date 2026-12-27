@@ -50,16 +50,102 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-// byYear[year][stack] = the parsed per-(year,stack) result object
+// "Phase forty-nine" addition: old_all's generation is now sharded across
+// multiple parallel CI jobs (see .github/workflows/multi_year_backtest.yml
+// and ci/multi_year_backtest.mjs's --shard/--shardCount/--skipAnalyze),
+// since a single job's own time budget couldn't get old_all close to its
+// requested bracket count in a slow year even with every other fix applied
+// (measured live: this stack's ~20-26s/successful-bracket cost means 1,000
+// brackets can genuinely take 5.5+ hours -- more wall time than one job
+// safely has, but easily covered by N jobs running that same budget in
+// PARALLEL). Each shard produces its own partial JSON for the SAME (year,
+// stack) pair -- group by (year, stack) first, then merge each group into
+// one logical result, before doing anything else with it. A (year, stack)
+// with only one file (every non-sharded combo, i.e. old/old_pos_neutral,
+// and any already-existing single-shard run) merges trivially to itself.
+function mergeShardResults(dataList) {
+  if (dataList.length === 1) return dataList[0];
+  const sorted = dataList.slice().sort((a, b) => (a.shard || 0) - (b.shard || 0));
+  // The shard carrying real Analyze data (shard 0, unless --skipAnalyze
+  // wasn't set the way the workflow expects) is the source for every
+  // field Analyze alone produces -- generation count/seed doesn't change
+  // those numbers, so there is nothing to merge there, only something to
+  // pick.
+  const primary = sorted.find(d => d.analyze && Object.keys(d.analyze).length) || sorted[0];
+  const merged = {
+    ...primary,
+    shard: null, shardCount: sorted.length,
+    genCountRequested: sorted.reduce((s, d) => s + (d.genCountRequested || 0), 0),
+  };
+
+  // rounds: sum pointsEarned/graded/correct per round across shards (match
+  // by round label, same order every shard reports them in), then
+  // recompute each round's own accuracyPct and the overall one from the
+  // summed totals -- never average the shards' own already-rounded
+  // percentages, which would silently misweight a shard that completed
+  // fewer brackets than another.
+  const roundMap = new Map();
+  for (const d of sorted) {
+    for (const r of (d.rounds || [])) {
+      let acc = roundMap.get(r.round);
+      if (!acc) { acc = { round: r.round, pointsEarned: 0, graded: 0, correct: 0 }; roundMap.set(r.round, acc); }
+      acc.pointsEarned += r.pointsEarned || 0;
+      acc.graded += r.graded || 0;
+      acc.correct += r.correct || 0;
+    }
+  }
+  merged.rounds = ROUND_ORDER.filter(r => roundMap.has(r)).map(r => {
+    const acc = roundMap.get(r);
+    return { ...acc, accuracyPct: acc.graded > 0 ? (100 * acc.correct / acc.graded) : null };
+  });
+  const totalGraded = merged.rounds.reduce((s, r) => s + r.graded, 0);
+  const totalCorrect = merged.rounds.reduce((s, r) => s + r.correct, 0);
+  merged.overallAccuracyPct = totalGraded > 0 ? (100 * totalCorrect / totalGraded) : null;
+
+  merged.scores = sorted.flatMap(d => d.scores || []);
+  merged.bestScore = sorted.reduce((best, d) => (d.bestScore != null && (best == null || d.bestScore > best)) ? d.bestScore : best, null);
+  merged.maxScore = sorted.map(d => d.maxScore).find(v => v != null) ?? null;
+
+  const anyTruncated = sorted.some(d => d.genTruncated);
+  const totalCompleted = sorted.reduce((s, d) => {
+    const m = /generated\s+([\d,]+)\s*\/\s*([\d,]+)\s*requested/i.exec(d.genStatus || '');
+    return s + (m ? parseInt(m[1].replace(/,/g, ''), 10) : (d.genTruncated === false ? (d.genCountRequested || 0) : 0));
+  }, 0);
+  merged.genTruncated = anyTruncated;
+  merged.genStatus = anyTruncated
+    ? `Done across ${sorted.length} shards (generated ${totalCompleted.toLocaleString()} / ${merged.genCountRequested.toLocaleString()} requested total -- at least one shard hit its time budget)`
+    : `Done across ${sorted.length} shards (generated ${totalCompleted.toLocaleString()} / ${merged.genCountRequested.toLocaleString()} requested total)`;
+
+  merged.consoleErrorCount = sorted.reduce((s, d) => s + (d.consoleErrorCount || 0), 0);
+  merged.consoleErrors = sorted.flatMap(d => d.consoleErrors || []).slice(0, 20);
+  const shardErrors = sorted.filter(d => d.error).map(d => `shard ${d.shard}: ${d.error}`);
+  merged.error = shardErrors.length ? shardErrors.join(' | ') : null;
+
+  return merged;
+}
+
+// byYear[year][stack] = the merged per-(year,stack) result object
 const byYear = {};
-let totalConsoleErrors = 0;
-const erroredCombos = []; // { year, stack, error }
+const rawGroups = new Map(); // "year|stack" -> [data, ...]
 for (const f of files) {
   const data = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const key = `${data.year}|${data.stack}`;
+  if (!rawGroups.has(key)) rawGroups.set(key, []);
+  rawGroups.get(key).push(data);
+}
+let totalConsoleErrors = 0;
+const erroredCombos = []; // { year, stack, error }
+const truncatedCombos = []; // "Phase forty-seven": { year, stack, completed, requested }
+for (const [, dataList] of rawGroups) {
+  const data = mergeShardResults(dataList);
   if (!byYear[data.year]) byYear[data.year] = {};
   byYear[data.year][data.stack] = data;
   totalConsoleErrors += data.consoleErrorCount || 0;
   if (data.error) erroredCombos.push({ year: data.year, stack: data.stack, error: data.error });
+  if (data.genTruncated) {
+    const m = /generated\s+([\d,]+)\s*\/\s*([\d,]+)\s*requested/i.exec(data.genStatus || '');
+    truncatedCombos.push({ year: data.year, stack: data.stack, completed: m ? m[1] : '?', requested: m ? m[2] : (data.genCountRequested || '?') });
+  }
 }
 const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
 
@@ -101,9 +187,15 @@ for (const year of years) {
       s.bestScore == null ? '<span class="na">n/a</span>' : `${s.bestScore} / ${s.maxScore} <span class="fine">(${s.genCountRequested} brackets)</span>`
     )}</td>`).join('') + '</tr>';
 
-  // Estimated number of possibilities, Sweet 16 -> Final Four (Analyze's baseline pass rates)
-  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated possibilities, Sweet 16 &rarr; Final Four (Analyze, baseline unconditioned pass rate)</em></td></tr>';
-  for (const [key, label] of [['s16', 'Reaches Sweet 16'], ['e8', 'Reaches Elite Eight'], ['ff', 'Reaches Final Four / title game']]) {
+  // "Phase forty-seven" explicit request: "add natty the 4th round to the
+  // report" -- NC (the national championship game) joins S16/E8/FF below,
+  // in the user's own restated round order (R32 winners -> Sweet 16;
+  // Sweet-16 winners -> Elite Eight; Elite-Eight winners -> Final Four;
+  // Final-Four winners -> the championship/"natty" game).
+  //
+  // Estimated number of possibilities, Sweet 16 -> Championship (Analyze's baseline pass rates)
+  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated possibilities, Sweet 16 &rarr; Championship (Analyze, baseline unconditioned pass rate)</em></td></tr>';
+  for (const [key, label] of [['s16', 'Reaches Sweet 16'], ['e8', 'Reaches Elite Eight'], ['ff', 'Reaches Final Four'], ['nc', 'Wins the championship ("natty")']]) {
     html += `<tr><td class="rowlabel">&nbsp;&nbsp;${label}</td>` +
       STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
         const a = s.analyze && s.analyze[key];
@@ -120,20 +212,51 @@ for (const year of years) {
   // Analyze search above, not an extra workflow step. "Passing" is the
   // count of combinations that clear the stack's checks at that stage;
   // "considered" is the full unconditioned size of that stage's search
-  // space. Both are per-stage, not a single whole-bracket total (a true
-  // whole-bracket count would need the Round-of-64/R32-stage search that
-  // Analyze itself deliberately leaves out -- see the note below).
-  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated bracket combinations passing / considered at each stage</em></td></tr>';
-  for (const [key, label] of [['s16', 'Sweet 16 stage'], ['e8', 'Elite Eight stage'], ['ff', 'Final Four stage']]) {
+  // space. Each is per-stage, not a single whole-bracket total (see the
+  // "Estimated whole-bracket count" row below for that).
+  //
+  // "Phase forty-seven" addition, explicit request: "make sure the
+  // ender/feeder mechanic is working properly and report the number of
+  // each round was caught" -- "caught N" is how many of a stage's own
+  // structurally-possible outcomes (passing JUST the stage's own checks)
+  // the Phase forty feeder/ender nesting check went on to rule out as dead
+  // ends (no real continuation to the next stage, or no real feeder from
+  // the previous one). NC has none of its own (it's the last link in the
+  // chain), so it never shows a caught figure.
+  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated bracket combinations passing / considered at each stage (and how many the feeder/ender check caught)</em></td></tr>';
+  for (const [key, label] of [['s16', 'Sweet 16 stage'], ['e8', 'Elite Eight stage'], ['ff', 'Final Four stage'], ['nc', 'Championship stage']]) {
     html += `<tr><td class="rowlabel">&nbsp;&nbsp;${label}</td>` +
       STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
         const a = s.analyze && s.analyze[key];
         if (!a || !a.baselineCombinations) return '<span class="na">n/a</span>';
         const b = a.baselineCombinations;
+        const caught = a.baselineCaughtCount != null
+          ? ` <span class="fine">(caught ${a.baselineCaughtCount.toLocaleString()} dead end${a.baselineCaughtCount === 1 ? '' : 's'} of ${a.baselinePreNestPassCount.toLocaleString()})</span>`
+          : '';
         const cond = a.conditionedCombinations ? ` <span class="fine">(conditioned: ${a.conditionedCombinations.passing.toLocaleString()} / ${a.conditionedCombinations.total.toLocaleString()})</span>` : '';
-        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${cond}`;
+        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${caught}${cond}`;
       })}</td>`).join('') + '</tr>';
   }
+
+  // "Phase forty-seven" explicit request: "it will estimate the number of
+  // possible valid brackets after post each check stack... report an
+  // actual number for each stack per year". See runReverseStageAnalysis()'s
+  // own long comment (docs/simulator.html) for the full method: assumes
+  // Round of 64 + Round of 32 (48 games) reduced to a flat 20% of its raw
+  // 2^48 space (the user's own stated heuristic, not measured), times the
+  // champion-conditioned Championship-stage pass rate for the remaining 15
+  // games -- the deepest nested stage alone, not a naive product of all
+  // four stages' own rates, since the nesting mechanic already makes a
+  // Championship-stage pass imply a consistent chain back through Elite
+  // Eight and Sweet 16.
+  html += '<tr><td class="rowlabel" colspan="4"><em>Estimated whole-bracket count (20% first-round heuristic &times; champion-conditioned Championship-stage rate)</em></td></tr>';
+  html += `<tr class="hi"><td class="rowlabel">&nbsp;&nbsp;Estimated valid brackets, this stack/year</td>` +
+    STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
+      const be = s.bracketEstimate;
+      if (!be || be.estimate == null) return '<span class="na">n/a</span>';
+      const condNote = be.laterRoundsRateIsChampionConditioned ? '' : ' <span class="fine">(UNCONDITIONED -- no champion-level checks active)</span>';
+      return `~${Math.round(be.estimate).toLocaleString()}${condNote}`;
+    })}</td>`).join('') + '</tr>';
   html += '</tbody></table>';
 
   // "Phase forty" explicit request: "add a histogram of bracket scores to
@@ -223,6 +346,15 @@ if (erroredCombos.length) {
 const errWarn = totalConsoleErrors > 0
   ? `<div class="warn"><strong>${totalConsoleErrors} browser console error(s)</strong> were logged across the runs that produced this report -- see each job's log for detail.</div>`
   : '';
+// "Phase forty-seven": a stack that hit its generation time budget still
+// completed its job and still produced real results (same honest
+// graceful-degrade convention as the rest of this page) -- flagged here,
+// not as an error, since nothing actually failed; the bracket count for
+// that cell is just smaller than requested.
+const truncWarn = truncatedCombos.length
+  ? `<div class="warn"><strong>${truncatedCombos.length} (year/stack) combo(s) hit their generation time budget</strong> and completed with fewer brackets than requested (this is the Phase forty-seven fix working as intended -- a bounded, honest result instead of a silently killed job): ` +
+    truncatedCombos.map(c => `${c.year}/${c.stack}: ${c.completed} / ${c.requested}`).join(' &middot; ') + `</div>`
+  : '';
 
 const subtitle = `2015&ndash;2026 (2020 excluded, no tournament that year) &middot; ` +
   `${STACK_ORDER.length} check stacks, each its own job &middot; Analyze run once per year/stack &middot; ` +
@@ -232,14 +364,55 @@ const footer = `+ ALL qualifying's own structural checks are the bottleneck for 
   `averages roughly 20 seconds/bracket, so 1,000/year can take ~5.5 hours in a slow year. Since each (year, stack) pair is ` +
   `now its own CI job (Phase thirty-eight revision), a slow year for this stack no longer risks the other 2 stacks' or ` +
   `other years' results -- only that one cell can come back missing or marked failed above if it runs past its own job's ` +
-  `timeout. "Estimated possibilities, Sweet 16 to Final Four" numbers are Analyze's (Phase thirty-three) own baseline, ` +
-  `unconditioned pass rates for each stage -- an exact Round-of-32-stage number was investigated and deliberately left off ` +
+  `timeout. "Phase forty-seven" fix: generation now stops itself at a 300-minute budget (leaving margin under GitHub's ` +
+  `360-minute hard per-job cap) instead of hoping it finishes in time -- a year/stack combo that hits this budget comes ` +
+  `back with a smaller, honestly-labeled bracket count (flagged above) instead of a job GitHub silently kills with nothing ` +
+  `to show; Analyze itself was also sped up (candidate check ordering + exact memoization, verified ~33% faster on the ` +
+  `worst measured case) but was never the dominant cost for this stack. "Estimated possibilities, Sweet 16 to ` +
+  `Championship" numbers are Analyze's (Phase thirty-three, extended Phase forty-seven with the 4th/Championship stage) ` +
+  `own baseline, unconditioned pass rates for each stage -- an exact Round-of-32-stage number was investigated and ` +
+  `deliberately left off ` +
   `this report for the same reason it was left off the simulator page itself (measured ~10 hours unconditioned / 80+ ` +
   `minutes per conditioned scenario, with no possible shortcut). "Estimated bracket combinations passing / considered" ` +
-  `(Phase thirty-nine) are literal counts from that same Analyze search, not an extra step: passing is how many of a ` +
-  `stage's candidate combinations clear this stack's checks, considered is the full unconditioned size of that stage's ` +
-  `search space -- each is per-stage (Sweet 16 / Elite Eight / Final Four separately), not one whole-bracket total, since ` +
-  `a true whole-bracket count would need the same Round-of-32-stage search Analyze itself leaves out above. "Score ` +
+  `(Phase thirty-nine, extended Phase forty-seven) are literal counts from that same Analyze search, not an extra step: ` +
+  `passing is how many of a stage's candidate combinations clear this stack's checks, considered is the full ` +
+  `unconditioned size of that stage's search space, and "caught N" is how many of the stage's own structurally-possible ` +
+  `outcomes the feeder/ender nesting check (Phase forty, tightened Phase forty-seven to also require a Final-Four ` +
+  `outcome's OWN national-round continuation, closing the one gap flagged after Phase forty-six shipped) ruled out as ` +
+  `dead ends -- each stat is still per-stage (Sweet 16 / Elite Eight / Final Four / Championship separately), not one ` +
+  `whole-bracket total. "Estimated whole-bracket count" (Phase forty-seven, explicit request) is that whole-bracket ` +
+  `total: a flat 20% assumed survival rate for Round of 64 + Round of 32 (the user's own stated heuristic, not measured, ` +
+  `since an exact Round-of-32-stage search is the same 10-hour/80-minute search noted above) times the champion-` +
+  `conditioned Championship-stage pass rate for the remaining 15 games -- the deepest nested stage alone rather than a ` +
+  `naive product of all four stages' own rates, since the nesting mechanic already makes a Championship-stage pass ` +
+  `imply a consistent, checks-passing chain back through Elite Eight and Sweet 16. This is a stated-assumption estimate, ` +
+  `not an exact count. "Phase forty-eight" fix, following a direct user challenge that the Championship row showing a ` +
+  `HIGHER pass rate than Final Four was illogical (winning the championship is a strict subset of reaching the Final ` +
+  `Four, so its rate can never exceed Final Four's): confirmed as a real bug, not a surprising-but-correct result -- the ` +
+  `Championship search's own totalMass/totalCount were computed over an already-FF-filtered population (a smaller ` +
+  `denominator) while Final Four's were computed over the full raw search space, so the two rates weren't comparable. ` +
+  `Fixed by making Championship's totalMass match Final Four's own convention exactly (confirmed live: now identical to ` +
+  `6 decimal places), which guarantees Championship's rate &le; Final Four's rate going forward, not just usually true. ` +
+  `The same user message also flagged, correctly, that a plain OLD stack's whole-bracket estimate coming out LOWER than ` +
+  `a research stack's (fewer checks should only ever mean MORE valid brackets, never fewer) pointed at the same root ` +
+  `cause: OLD has no champion-level research checks, so its Championship-stage rate was being computed completely ` +
+  `unconditioned (any possible champion) while a research stack's was conditioned on one single feasible team -- this ` +
+  `same denominator fix resolves that comparison too, confirmed live on 2022 (OLD's estimate is now the larger number, ` +
+  `as it must be). Separately, Sweet 16's own ender check (flagged as a known, deliberately-deferred gap when Phase ` +
+  `forty-seven shipped) didn't itself require the Elite Eight continuation it found to have a real Final-Four/` +
+  `Championship continuation -- now it does, fully closing the nesting chain at every link, so every Sweet-16 "pass" ` +
+  `has a genuinely completable path to a valid champion. Note this is NOT the same guarantee as Final-Four-vs-` +
+  `Championship above: Sweet 16 and Elite Eight each apply their OWN separate structural rule set to a different team ` +
+  `cohort, not a pure narrowing of the same event, so Elite Eight's rate CAN legitimately exceed Sweet 16's even with ` +
+  `every feeder/ender link closed (confirmed live: it still does, for 2022/"+ Positive & Neutral") -- that is not a bug. ` +
+  `A follow-up user suggestion to speed up bracket ` +
+  `GENERATION (not Analyze) by pruning dead-end champion/Elite-Eight combinations before drawing them, using the same ` +
+  `feeder/ender existence checks, was implemented and measured directly rather than assumed to help: a controlled ` +
+  `before/after comparison on 2022/"+ ALL qualifying" showed the extra existence-check itself costs about as much as ` +
+  `simply attempting the downstream search and finding it empty, so it was reverted. What was kept is a smaller, ` +
+  `risk-free piece of the same idea -- the per-region Sweet-16-stage lookup table is now computed once per champion ` +
+  `instead of re-filtered on every sampler attempt that redraws the same champion -- since that is mathematically ` +
+  `identical data, just reused instead of recomputed. "Score ` +
   `distribution" (Phase forty) histograms the full per-trial score list each run exports (not just its best score, ` +
   `already shown above), using the SAME bins for all 3 stacks in a given year -- gold bar marks whichever bin the ` +
   `batch's best score fell into -- so a stack that looks wider here genuinely has a wider spread of outcomes that year, ` +
@@ -260,7 +433,7 @@ const css = `
   .hbar-best-label { color: #c9972e; font-weight: 700; }
 `;
 
-const bodyHtml = `<style>${css}</style>${warn}${errWarn}${totalsHtml}${yearSections}`;
+const bodyHtml = `<style>${css}</style>${warn}${errWarn}${truncWarn}${totalsHtml}${yearSections}`;
 
 await renderReportPdf({
   title: 'Multi-Year, Multi-Stack Backtest',
