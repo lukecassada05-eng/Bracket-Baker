@@ -8849,19 +8849,31 @@
     // already weighted by real per-game win probabilities, not a flat
     // count) -- not a product of all four.
     const FIRST_ROUND_GAMES = 48; // Round of 64 (32) + Round of 32 (16)
-    const FIRST_ROUND_ASSUMED_FRACTION = 0.20; // the user's own stated heuristic
+    const FIRST_ROUND_HEURISTIC_FRACTION = 0.20; // the user's own originally-stated heuristic, kept as a fallback only
     const ncStage = out.stages.nc;
     const ncRate = (ncStage.conditioned && ncStage.conditioned.rate != null) ? ncStage.conditioned.rate : ncStage.baseline.rate;
     const ncRateIsConditioned = !!(ncStage.conditioned && ncStage.conditioned.rate != null);
     const firstRoundSpace = Math.pow(2, FIRST_ROUND_GAMES);
+    // Explicit follow-up request: measure this instead of assuming it,
+    // where it's tractable to measure (see estimateRound64PassRate's own
+    // long comment for method and why a full exact count isn't tractable
+    // for a research stack). Falls back to the flat heuristic only when no
+    // champion-conditioning exists to sample from (plain OLD) -- clearly
+    // flagged via estimateSource so the PDF never presents the fallback as
+    // a measured number.
+    const r64Sample = estimateRound64PassRate(currentProbFn(), 20, window.__round64EstimateTimeBudgetMs || 15000);
+    const firstRoundFraction = r64Sample ? r64Sample.meanRate : FIRST_ROUND_HEURISTIC_FRACTION;
+    out.round64Estimate = r64Sample ? { ...r64Sample, estimateSource: 'measured' } : { estimateSource: 'heuristic', heuristicFraction: FIRST_ROUND_HEURISTIC_FRACTION };
     out.bracketEstimate = {
       stack: activeCheckStack,
       firstRoundGames: FIRST_ROUND_GAMES,
       firstRoundSpace,
-      firstRoundAssumedFraction: FIRST_ROUND_ASSUMED_FRACTION,
+      firstRoundFraction,
+      firstRoundFractionSource: r64Sample ? 'measured' : 'heuristic',
+      firstRoundSampleSize: r64Sample ? r64Sample.sampleSize : null,
       laterRoundsRate: ncRate,
       laterRoundsRateIsChampionConditioned: ncRateIsConditioned,
-      estimate: ncRate == null ? null : firstRoundSpace * FIRST_ROUND_ASSUMED_FRACTION * ncRate,
+      estimate: ncRate == null ? null : firstRoundSpace * firstRoundFraction * ncRate,
     };
     return out;
   }
@@ -8916,11 +8928,13 @@
     // each stack per year".
     if (result.bracketEstimate && result.bracketEstimate.estimate != null) {
       const be = result.bracketEstimate;
+      const fracLabel = be.firstRoundFractionSource === 'measured'
+        ? 'a MEASURED ' + (be.firstRoundFraction * 100).toFixed(1) + '% (sampled ' + fmtInt(be.firstRoundSampleSize) + ' real champion/Elite-Eight/Sweet-16-conditioned draws' + (result.round64Estimate && result.round64Estimate.timedOut ? ', stopped early by its own time budget -- fewer samples than requested, still real measurements' : '') + ' and averaged each one\'s own Round-of-64-level pass rate -- an estimate with real variance, not an exact count, but grounded in measurement rather than assumed)'
+        : 'a flat, STATED-ASSUMPTION ' + (be.firstRoundFraction * 100).toFixed(0) + '% (no champion-level research checks are active to condition a sample on, so this falls back to the original un-measured guess)';
       html += '<div class="fine-print" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border,#444);">' +
         '<strong>Estimated whole-bracket count, ' + escapeHtml(be.stack) + ':</strong> ~' + fmtInt(Math.round(be.estimate)) +
         ' brackets (of 2<sup>63</sup> &asymp; 9.22&times;10<sup>18</sup> raw). Method: assumes Round of 64 + Round of 32 (' + be.firstRoundGames +
-        ' games, 2<sup>' + be.firstRoundGames + '</sup> = ' + fmtInt(be.firstRoundSpace) + ' raw combinations) is reduced to a flat ' +
-        (be.firstRoundAssumedFraction * 100).toFixed(0) + '% of its original possibilities (a stated assumption, not measured), times the ' +
+        ' games, 2<sup>' + be.firstRoundGames + '</sup> = ' + fmtInt(be.firstRoundSpace) + ' raw combinations) is reduced to ' + fracLabel + ' of its original possibilities, times the ' +
         (be.laterRoundsRateIsChampionConditioned ? 'champion-conditioned' : 'baseline, UNCONDITIONED -- no champion-level checks are active to condition on') +
         ' Championship-stage pass rate (' + pct(be.laterRoundsRate) + ') for the remaining 15 games (Sweet 16 through the championship) -- the deepest nested stage alone, not a naive product of all four stages\' own rates, since every stage here already requires a real feeder and a real ender into the next, so a Championship-stage pass already implies a consistent chain back through Elite Eight and Sweet 16.' +
         '</div>';
@@ -9251,6 +9265,153 @@
     }
     return null;
   }
+
+  // Explicit request: "tell me how many combinations we have for each
+  // round... surviving the checks and analyse and feeder/ender stage".
+  // Final Four/Elite Eight/Sweet 16/Championship already get an EXACT
+  // literal combination count out of Analyze's own reverseStageSearch*
+  // functions (see runReverseStageAnalysis's own "Estimated bracket
+  // combinations passing / considered" section). The one level those don't
+  // reach is Round of 64 (the `round64` field -- per this file's own
+  // naming convention, the WINNERS of the actual Round-of-64 games,
+  // i.e. Round-of-32 entrants): its true search space, conditioned on a
+  // specific champion+Elite-Eight+Sweet-16 draw, is up to 16^4=65,536
+  // combinations PER draw, and there can be well over 100,000 distinct
+  // Sweet-16-level draws for a research stack (confirmed directly this
+  // phase: 176,045 for 2022/"+ ALL qualifying") -- exhaustively enumerating
+  // every one of those and running a full Round-of-64-level scan on each
+  // is NOT tractable in a CI-friendly time budget (that NESTED product is
+  // why the "Estimated whole-bracket count" row below has always used a
+  // flat, stated-assumption 20% guess for this layer instead of a measured
+  // number).
+  //
+  // This function measures a grounded REPLACEMENT for that guess instead:
+  // draw `sampleSize` real (champion, Elite-Eight, Sweet-16) completions
+  // via the EXACT SAME weighted chain sampleOneExactBracket() itself uses
+  // (duplicated here deliberately, rather than refactoring the already-
+  // shipped generator, to avoid any risk to it), discard and redraw on any
+  // FF/E8/S16-level dead end exactly as the real sampler does (so the
+  // sample is drawn from the TRUE Sweet-16-level-passing population,
+  // weighted by real mass, not uniformly) -- then for EACH of those
+  // sampleSize completions, run the real Round-of-64-level scan
+  // (regionStageOkRoundOf64Remainder over the full candLists cross
+  // product) and record that ONE draw's own (passing, total) count. The
+  // mean pass rate across the sample is an unbiased estimate of "given a
+  // real Sweet-16-level-passing draw, what fraction of its Round-of-64-
+  // level completions also pass" -- exactly the quantity the flat 20%
+  // guess was standing in for. Reports sampleSize and the sample's own
+  // min/max rate alongside the mean, so the PDF can show this as a labeled
+  // estimate with a sense of its spread, never as false precision.
+  // `timeBudgetMs` caps TOTAL wall-clock time, not per-draw -- same
+  // graceful-degrade convention as runExactGeneration's own
+  // window.__exactGenTimeBudgetMs (see its "Phase forty-seven" comment):
+  // each full candLists cross-product scan here costs the same as ONE
+  // sampleOneExactBracket() draw (confirmed directly this phase via
+  // scratch_profile_posneutral.mjs: 1.7-16.8s/draw for "+ Positive &
+  // Neutral" on default sample data, dominated by up to 65,536-combination
+  // round64-level scans), so a naive fixed sampleSize could itself take
+  // minutes on a slow stack -- stopping early with fewer, honestly-
+  // labeled samples (sampleSize in the result reflects what was actually
+  // gathered) is far better than blocking the page or a CI job for
+  // minutes just to firm up this one estimate's confidence interval.
+  function estimateRound64PassRate(probFn, sampleSize, timeBudgetMs) {
+    const ctx = buildExactSamplingContext(probFn);
+    if (!ctx) return null; // no champion-conditioning available for this stack (e.g. plain OLD) -- caller falls back to the heuristic
+    const stack = CHECK_STACKS[activeCheckStack];
+    const e8Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'E8') : [];
+    const s16Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'S16') : [];
+    const r32Cand = stack ? stack.regionCandidates.filter(c => c.stage === 'R32') : [];
+    const bracketCand = stack ? stack.regionCandidates.filter(c => c.stage === 'BRACKET') : [];
+    const bracketCandFastEligible = bracketCand.length > 0 &&
+      bracketCand.every(c => c.kind === 'single' || c.kind === 'pair' || c.kind === 'triple' || c.kind === 'seedcount');
+
+    const startTime = Date.now();
+    const budget = timeBudgetMs || 15000;
+    const rates = [];
+    let totalPassingSum = 0, totalConsideredSum = 0, timedOut = false;
+    for (let draw = 0; draw < sampleSize; draw++) {
+      if (Date.now() - startTime > budget) { timedOut = true; break; }
+      let drewOne = false;
+      for (let attempt = 0; attempt < 400 && !drewOne; attempt++) {
+        if (Date.now() - startTime > budget) { timedOut = true; break; }
+        const scenCtx = weightedPick(ctx.scenarios, s => s.totalMass);
+        if (!scenCtx) break;
+        const ffCombo = weightedPick(scenCtx.ffCombos, c => c.mass);
+        if (!ffCombo) continue;
+        const sweet16Tables = [0, 1, 2, 3].map(ri => scenCtx.sweet16RowsByChamp[ri].get(ffCombo.champs[ri]) || []);
+        const e8Combos = [];
+        for (const c0 of sweet16Tables[0]) for (const c1 of sweet16Tables[1]) for (const c2 of sweet16Tables[2]) for (const c3 of sweet16Tables[3]) {
+          const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
+          const regionOutLike = [{ sweet16: c0.teams }, { sweet16: c1.teams }, { sweet16: c2.teams }, { sweet16: c3.teams }];
+          if (!e8StageCheckOk(cohort, regionOutLike)) continue;
+          if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
+          e8Combos.push({ sweet16: [c0.teams, c1.teams, c2.teams, c3.teams], mass: c0.prob * c1.prob * c2.prob * c3.prob });
+        }
+        const e8Combo = weightedPick(e8Combos, c => c.mass);
+        if (!e8Combo) continue;
+
+        const round32Tables = [0, 1, 2, 3].map(ri => {
+          const sweet16Key = e8Combo.sweet16[ri].map(t => t.name).sort().join('|');
+          const leaves = scenCtx.byChamp[ri].get(ffCombo.champs[ri]).filter(l =>
+            regionPathCheckOk(l.games, l.champion) && l.sweet16.map(t => t.name).sort().join('|') === sweet16Key);
+          return collapseLeavesByCohort(leaves, 'round32');
+        });
+        const s16Combos = [];
+        for (const c0 of round32Tables[0]) for (const c1 of round32Tables[1]) for (const c2 of round32Tables[2]) for (const c3 of round32Tables[3]) {
+          const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
+          const regionOutLike = [{ round32: c0.teams }, { round32: c1.teams }, { round32: c2.teams }, { round32: c3.teams }];
+          if (!s16StageCheckOk(cohort, regionOutLike)) continue;
+          if (s16Cand.length && !candGroupTrialPassesGroup(s16Cand, { S16: cohort })) continue;
+          s16Combos.push({ round32: [c0.teams, c1.teams, c2.teams, c3.teams], mass: c0.prob * c1.prob * c2.prob * c3.prob });
+        }
+        const s16Combo = weightedPick(s16Combos, c => c.mass);
+        if (!s16Combo) continue;
+
+        const candLists = [0, 1, 2, 3].map(ri => {
+          const sweet16Key = e8Combo.sweet16[ri].map(t => t.name).sort().join('|');
+          const round32Key = s16Combo.round32[ri].map(t => t.name).sort().join('|');
+          return scenCtx.byChamp[ri].get(ffCombo.champs[ri]).filter(l =>
+            regionPathCheckOk(l.games, l.champion) &&
+            l.sweet16.map(t => t.name).sort().join('|') === sweet16Key &&
+            l.round32.map(t => t.name).sort().join('|') === round32Key);
+        });
+        if (candLists.some(l => l.length === 0)) continue;
+        const total = candLists.reduce((p, l) => p * l.length, 1);
+
+        let bracketCandInvariantPartials = null;
+        if (bracketCandFastEligible) {
+          const s16TeamsInv = [], e8TeamsInv = [];
+          for (let ri = 0; ri < 4; ri++) { s16TeamsInv.push(...s16Combo.round32[ri]); e8TeamsInv.push(...e8Combo.sweet16[ri]); }
+          const invariantTeams = [...s16TeamsInv, ...e8TeamsInv, ...ffCombo.teams];
+          bracketCandInvariantPartials = buildBracketCandInvariantPartials(bracketCand, invariantTeams);
+        }
+        let passing = 0;
+        for (const l0 of candLists[0]) for (const l1 of candLists[1]) for (const l2 of candLists[2]) for (const l3 of candLists[3]) {
+          const leaves = [l0, l1, l2, l3];
+          const regionOutCand = leaves.map(l => ({ round64: l.round64, round32: l.round32, sweet16: l.sweet16, finalFourTeam: l.champion, games: l.games, opening: [] }));
+          const ffTeamsCand = regionOutCand.map(r => r.finalFourTeam);
+          if (regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand, bracketCandInvariantPartials)) passing++;
+        }
+        rates.push(passing / total);
+        totalPassingSum += passing; totalConsideredSum += total;
+        drewOne = true;
+      }
+    }
+    if (!rates.length) return null;
+    const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
+    return {
+      sampleSize: rates.length,
+      requestedSampleSize: sampleSize,
+      timedOut,
+      elapsedMs: Date.now() - startTime,
+      meanRate: mean,
+      minRate: Math.min(...rates),
+      maxRate: Math.max(...rates),
+      totalPassingSampled: totalPassingSum,
+      totalConsideredSampled: totalConsideredSum,
+    };
+  }
+  window.__round64Estimate = { estimateRound64PassRate, currentProbFn };
 
   let exactGenFallbackCount = 0;
   function recordExactTrial(ctx, probFn) {
