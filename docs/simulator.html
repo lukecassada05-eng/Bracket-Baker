@@ -3042,6 +3042,34 @@
   let candGroupPassCacheEpoch = 0;
   const candGroupPassCache = new Map(); // `${epoch}|${candidates.length}|${perStageSignatures}` -> boolean
   const candGroupPassCacheStats = { hits: 0, misses: 0 };
+  // Real CI failure, explicit request to fix: "page.waitForFunction:
+  // Target crashed" during a full 1,000-bracket exact-generation run for
+  // old_pos_neutral/old_all. Root-caused to THIS cache: bumping
+  // candGroupPassCacheEpoch (e.g. a new year/model load) makes old entries
+  // unreachable by key, but never actually deletes them -- they stay
+  // allocated forever -- and this cache is also populated from the
+  // GENERATION path (regionStageOkRoundOf64Remainder's own R32Cand check,
+  // called once per Round-of-64-level candidate inside the up-to-65,536-
+  // combination cross product), not just Analyze's exhaustive search. This
+  // file's own "Phase forty-seven" comment already measured generation's
+  // hit rate on this cache at only ~2.7% (vs Analyze's 80.8%) -- meaning
+  // generation adds a nearly-always-unique new entry for almost every
+  // candidate it ever checks, with almost no reuse to show for it. Over a
+  // real 1,000-bracket run (with redraws), that's enough distinct 32-team-
+  // name-string keys to plausibly reach multiple GB, which a shared CI
+  // runner doesn't have to spare -- not a /dev/shm-specific issue (that
+  // fix, already shipped, didn't resolve this), genuine heap growth.
+  // CANDGROUP_PASS_CACHE_MAX_SIZE bounds it: once the cache would grow
+  // past this many entries, clear it outright (simpler and lower-risk
+  // than true LRU eviction) instead of letting it grow without limit.
+  // Chosen generously above Analyze's own typical distinct-cohort working
+  // set (its hit rate comes from "revisiting the same small per-region
+  // feeder/ender cohorts constantly" per this cache's own original
+  // comment, not from an enormous distinct-key count), so Analyze's hit
+  // rate should be unaffected in practice; generation's hit rate was
+  // already only 2.7%, so a periodic clear costs it nothing it was
+  // actually using.
+  const CANDGROUP_PASS_CACHE_MAX_SIZE = 200000;
   function candGroupTrialPassesGroup(candidates, cohorts) {
     if (!candidates.length) return true;
     let keyable = true;
@@ -3065,7 +3093,10 @@
     for (let i = 0; i < candidates.length; i++) {
       if (!candGroupCandidatePasses(candidates[i], cohorts)) { pass = false; break; }
     }
-    if (key !== null) candGroupPassCache.set(key, pass);
+    if (key !== null) {
+      if (candGroupPassCache.size >= CANDGROUP_PASS_CACHE_MAX_SIZE) candGroupPassCache.clear();
+      candGroupPassCache.set(key, pass);
+    }
     return pass;
   }
   function candGroupRegionCohorts(regionOut, ffTeams) {
