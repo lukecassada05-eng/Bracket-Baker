@@ -32,7 +32,7 @@
 // Actions UI, but the PDF step can see exactly which (year, stack) failed
 // and why instead of a silent gap.
 //
-// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [--genTimeBudgetMinutes=N] [--shard=0 --shardCount=4] [--skipAnalyze] [page.html]
+// Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [--genTimeBudgetMinutes=N] [--analyzeTimeBudgetMinutes=N] [--shard=0 --shardCount=4] [--skipAnalyze] [page.html]
 //
 // "Phase forty-three" addition: --model lets this same driver run any of
 // the page's 12 shipped win-probability models, not just Golden (the
@@ -131,7 +131,9 @@ function emptyResult(extra) {
     shard: SHARD, shardCount: SHARD_COUNT,
     feasibilityText: null, genStatus: null, genTimeBudgetMs: null, genTruncated: null,
     analyze: {}, bracketEstimate: null, round64Estimate: null, rounds: [], overallAccuracyPct: null,
-    bestScore: null, maxScore: null, scores: null, error: null, ...extra,
+    bestScore: null, maxScore: null, scores: null, error: null,
+    analyzeTruncated: null, analyzeTimeBudgetMs: null, analyzeElapsedMs: null, // "Phase fifty-six"
+    ...extra,
   };
 }
 
@@ -254,11 +256,53 @@ function emptyResult(extra) {
       // constant as the exact-gen wait below for the same reason: this job
       // now owns its own full timeout budget, so there's no shared pool to
       // protect by keeping this tight.
+      //
+      // "Phase fifty-six" fix, real CI failure: 2023/old_all hit this same
+      // 5-hour constant head-on -- "page.waitForFunction: Timeout
+      // 18000000ms exceeded" -- because Analyze itself (not generation)
+      // had no self-stop mechanism at all, unlike runExactGeneration()
+      // below (which has had window.__exactGenTimeBudgetMs since Phase
+      // forty-seven). Root-caused by direct measurement (ci/diag_s16_tmp.mjs
+      // and ci/analyze_diag.mjs, both deleted after use): 2023/old_all's
+      // Sweet-16-stage baseline search alone was still only ~20% done after
+      // 4+ minutes, where every other year/stack checked (2015-2026)
+      // finished its ENTIRE Analyze run (all 4 stages) in under 11 minutes
+      // post-Phase-forty-seven -- Sweet 16 and Elite Eight's own region
+      // tables are collapsed by COHORT (not by champion), which measured
+      // 2-3 orders of magnitude larger than Final Four/Championship's
+      // champion-collapsed tables for every year checked (181M-764M raw
+      // Sweet-16-level combinations vs low thousands for Final Four) -- a
+      // season where this stage's early structural checks screen out
+      // unusually few combinations (2023 specifically, this stack) makes
+      // that already-huge cross product pay its full per-combination cost
+      // instead of mostly early-exiting, with no bound on how long that
+      // can run. docs/simulator.html's runReverseStageAnalysis() now takes
+      // the exact same self-stop treatment as runExactGeneration() already
+      // has: window.__analyzeTimeBudgetMs, checked between every stage/
+      // scenario call (and inside each one's own per-slice yield point),
+      // stopping with whatever stages it has completed instead of running
+      // unbounded -- and (same phase) Final Four and Championship, the two
+      // stages explicitly asked for by name below, now run FIRST (cheap,
+      // measured in the thousands of combinations) so a tight budget
+      // sacrifices Sweet 16/Elite Eight (already-shipped, more expensive)
+      // before ever touching the ones this report actually highlights.
+      //
+      // ANALYZE_TIME_BUDGET_MS is a flat cap (not dynamic like generation's
+      // own budget below, since Analyze runs FIRST with no prior elapsed
+      // time of its own to adapt from): 90 minutes is ~9x the worst
+      // documented NORMAL case (2016/old_all, 611.8s total, Phase
+      // forty-seven) with a wide safety margin, while still guaranteeing
+      // generation (below) keeps at least 330 - 90 = 240 minutes even if
+      // Analyze maxes out completely -- comfortably above its own 30-minute
+      // floor. --analyzeTimeBudgetMinutes overrides it manually, mirroring
+      // --genTimeBudgetMinutes below.
+      const ANALYZE_TIME_BUDGET_MS = args.analyzeTimeBudgetMinutes ? parseInt(args.analyzeTimeBudgetMinutes, 10) * 60 * 1000 : 90 * 60 * 1000;
+      await page.evaluate((ms) => { window.__analyzeTimeBudgetMs = ms; }, ANALYZE_TIME_BUDGET_MS);
       await page.click('#reverseAnalyzeBtn', { noWaitAfter: true });
       await page.waitForFunction(() => {
         const b = document.getElementById('reverseAnalyzeBtn');
         return b && !b.disabled;
-      }, null, { timeout: 5 * 60 * 60 * 1000 });
+      }, null, { timeout: 5 * 60 * 60 * 1000 }); // generous -- ANALYZE_TIME_BUDGET_MS above is the real bound now, this is just a backstop
       // "Phase forty-seven": read the raw (pre-render) analysis object
       // directly off window.__lastReverseAnalysis instead of DOM-scraping
       // rendered table text. The old approach (still noted above for
@@ -278,10 +322,17 @@ function emptyResult(extra) {
             conditionedPct: s.conditioned && s.conditioned.rate != null ? s.conditioned.rate * 100 : null,
             baselineCombinations: s.baseline ? { passing: s.baseline.passCount, total: s.baseline.totalCount } : null,
             conditionedCombinations: s.conditioned ? { passing: s.conditioned.passCount, total: s.conditioned.totalCount } : null,
+            // "Phase fifty-six" addition: 'nc''s own distinct-FF-combo count
+            // (<= ff's own count by construction -- see
+            // reverseStageSearchNC's long comment in docs/simulator.html),
+            // null for every other stage (they have no such field).
+            baselineDistinctCombinations: s.baseline && s.baseline.distinctTotalCount != null ? { passing: s.baseline.distinctPassCount, total: s.baseline.distinctTotalCount } : null,
+            conditionedDistinctCombinations: s.conditioned && s.conditioned.distinctTotalCount != null ? { passing: s.conditioned.distinctPassCount, total: s.conditioned.distinctTotalCount } : null,
             baselineCaughtCount: s.baseline ? s.baseline.caughtCount : null,
             baselinePreNestPassCount: s.baseline ? s.baseline.preNestPassCount : null,
             conditionedCaughtCount: s.conditioned ? s.conditioned.caughtCount : null,
             conditionedPreNestPassCount: s.conditioned ? s.conditioned.preNestPassCount : null,
+            skippedByBudget: !!s.skippedByBudget,
           };
         }
         result.bracketEstimate = rawAnalysis.bracketEstimate || null;
@@ -293,6 +344,10 @@ function emptyResult(extra) {
         // can report its own sample size/min/max spread on its own row
         // rather than just the single number bracketEstimate already has.
         result.round64Estimate = rawAnalysis.round64Estimate || null;
+        // "Phase fifty-six" addition.
+        result.analyzeTruncated = !!rawAnalysis.analyzeTruncated;
+        result.analyzeTimeBudgetMs = ANALYZE_TIME_BUDGET_MS;
+        result.analyzeElapsedMs = rawAnalysis.analyzeElapsedMs || null;
       }
     }
 

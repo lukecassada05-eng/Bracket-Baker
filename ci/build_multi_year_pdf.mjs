@@ -136,6 +136,7 @@ for (const f of files) {
 let totalConsoleErrors = 0;
 const erroredCombos = []; // { year, stack, error }
 const truncatedCombos = []; // "Phase forty-seven": { year, stack, completed, requested }
+const analyzeTruncatedCombos = []; // "Phase fifty-six": { year, stack }
 for (const [, dataList] of rawGroups) {
   const data = mergeShardResults(dataList);
   if (!byYear[data.year]) byYear[data.year] = {};
@@ -145,6 +146,9 @@ for (const [, dataList] of rawGroups) {
   if (data.genTruncated) {
     const m = /generated\s+([\d,]+)\s*\/\s*([\d,]+)\s*requested/i.exec(data.genStatus || '');
     truncatedCombos.push({ year: data.year, stack: data.stack, completed: m ? m[1] : '?', requested: m ? m[2] : (data.genCountRequested || '?') });
+  }
+  if (data.analyzeTruncated) {
+    analyzeTruncatedCombos.push({ year: data.year, stack: data.stack });
   }
 }
 const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
@@ -199,6 +203,7 @@ for (const year of years) {
     html += `<tr><td class="rowlabel">&nbsp;&nbsp;${label}</td>` +
       STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
         const a = s.analyze && s.analyze[key];
+        if (a && a.skippedByBudget) return '<span class="na">not completed (time budget reached)</span>';
         if (!a) return '<span class="na">n/a</span>';
         const cond = a.conditionedPct != null ? ` <span class="fine">(conditioned: ${a.conditionedPct.toFixed(1)}%)</span>` : '';
         return pctCell(a.baselinePct) + cond;
@@ -228,15 +233,49 @@ for (const year of years) {
     html += `<tr><td class="rowlabel">&nbsp;&nbsp;${label}</td>` +
       STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
         const a = s.analyze && s.analyze[key];
+        // "Phase fifty-six": a stage the Analyze time budget cut off before
+        // it ever started (see ci/multi_year_backtest.mjs's own changelog)
+        // comes back with skippedByBudget true and every count null --
+        // show that honestly instead of a bare "n/a", which would look
+        // identical to "no champion-level checks to condition on."
+        if (a && a.skippedByBudget) return '<span class="na">not completed (time budget reached)</span>';
         if (!a || !a.baselineCombinations) return '<span class="na">n/a</span>';
-        const b = a.baselineCombinations;
+        // "Phase fifty-six" explicit complaint: "natty game should not have
+        // more than ff since its less team and 1 team is already always in
+        // it." Championship's distinct-Final-Four-combo count
+        // (baselineDistinctCombinations, only present for 'nc') is now the
+        // PRIMARY number shown for that row -- it's bounded by Final
+        // Four's own count by construction (reverseStageSearchNC in
+        // docs/simulator.html), unlike the raw per-outcome count below.
+        const b = (key === 'nc' && a.baselineDistinctCombinations) ? a.baselineDistinctCombinations : a.baselineCombinations;
         const caught = a.baselineCaughtCount != null
           ? ` <span class="fine">(caught ${a.baselineCaughtCount.toLocaleString()} dead end${a.baselineCaughtCount === 1 ? '' : 's'} of ${a.baselinePreNestPassCount.toLocaleString()})</span>`
           : '';
-        const cond = a.conditionedCombinations ? ` <span class="fine">(conditioned: ${a.conditionedCombinations.passing.toLocaleString()} / ${a.conditionedCombinations.total.toLocaleString()})</span>` : '';
-        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${caught}${cond}`;
+        const condSrc = (key === 'nc' && a.conditionedDistinctCombinations) ? a.conditionedDistinctCombinations : a.conditionedCombinations;
+        const cond = condSrc ? ` <span class="fine">(conditioned: ${condSrc.passing.toLocaleString()} / ${condSrc.total.toLocaleString()})</span>` : '';
+        // Raw per-outcome enumeration still shown for 'nc' specifically,
+        // clearly labeled -- it answers a different, still-real question
+        // (how many of a Final-Four combo's up to 8 raw semifinal+
+        // championship outcomes pass), it's just no longer the number
+        // compared 1:1 against Final Four's own count.
+        const raw = (key === 'nc' && a.baselineDistinctCombinations)
+          ? ` <span class="fine">(raw semifinal+championship outcomes, up to 8 per Final Four combo: ${a.baselineCombinations.passing.toLocaleString()} / ${a.baselineCombinations.total.toLocaleString()})</span>`
+          : '';
+        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${caught}${cond}${raw}`;
       })}</td>`).join('') + '</tr>';
   }
+  // "Phase fifty-six" explicit request: "natty game should not have more
+  // than ff since its less team and 1 team is already always in it" --
+  // a visible, per-year sanity-check row confirming the invariant
+  // actually holds for every stack that completed both stages this run,
+  // rather than asking the reader to compare two rows above by eye.
+  html += '<tr><td class="rowlabel">&nbsp;&nbsp;Championship &le; Final Four? (sanity check)</td>' +
+    STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
+      const ff = s.analyze && s.analyze.ff, nc = s.analyze && s.analyze.nc;
+      if (!ff || !nc || nc.skippedByBudget || !nc.baselineDistinctCombinations || !ff.baselineCombinations) return '<span class="na">n/a</span>';
+      const ok = nc.baselineDistinctCombinations.total <= ff.baselineCombinations.total && nc.baselineDistinctCombinations.passing <= ff.baselineCombinations.passing;
+      return ok ? '<span class="fine">yes</span>' : '<span class="errcell">NO -- invariant violated, see docs/simulator.html</span>';
+    })}</td>`).join('') + '</tr>';
 
   // Follow-up explicit request: "tell me how many combinations we have for
   // each round... surviving the checks and analyse and feeder/ender
@@ -386,6 +425,17 @@ const truncWarn = truncatedCombos.length
   ? `<div class="warn"><strong>${truncatedCombos.length} (year/stack) combo(s) hit their generation time budget</strong> and completed with fewer brackets than requested (this is the Phase forty-seven fix working as intended -- a bounded, honest result instead of a silently killed job): ` +
     truncatedCombos.map(c => `${c.year}/${c.stack}: ${c.completed} / ${c.requested}`).join(' &middot; ') + `</div>`
   : '';
+// "Phase fifty-six": same honest graceful-degrade convention as
+// truncWarn above, for Analyze's own new time budget -- real CI failure
+// this fixes: 2023/old_all's Analyze call ran past the job's 5-hour hard
+// backstop with NO escape valve at all before this phase (see
+// ci/multi_year_backtest.mjs's own changelog entry). A combo listed here
+// still has real, exact numbers for whichever stage(s) finished -- just
+// not all 4 -- see that (year, stack)'s own "not completed" cells below.
+const analyzeTruncWarn = analyzeTruncatedCombos.length
+  ? `<div class="warn"><strong>${analyzeTruncatedCombos.length} (year/stack) combo(s) hit their Analyze time budget</strong> and completed with one or more stages not run (Sweet Sixteen/Elite Eight, the two most expensive stages, are sacrificed first -- see "not completed" cells below -- Final Four and Championship run first and are the least likely to be cut short): ` +
+    analyzeTruncatedCombos.map(c => `${c.year}/${c.stack}`).join(' &middot; ') + `</div>`
+  : '';
 
 const subtitle = `2015&ndash;2026 (2020 excluded, no tournament that year) &middot; ` +
   `${STACK_ORDER.length} check stacks, each its own job &middot; Analyze run once per year/stack &middot; ` +
@@ -467,7 +517,7 @@ const css = `
   .hbar-best-label { color: #c9972e; font-weight: 700; }
 `;
 
-const bodyHtml = `<style>${css}</style>${warn}${errWarn}${truncWarn}${totalsHtml}${yearSections}`;
+const bodyHtml = `<style>${css}</style>${warn}${errWarn}${truncWarn}${analyzeTruncWarn}${totalsHtml}${yearSections}`;
 
 await renderReportPdf({
   title: 'Multi-Year, Multi-Stack Backtest',
