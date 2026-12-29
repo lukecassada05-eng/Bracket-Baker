@@ -61,7 +61,15 @@ name: Multi-year, multi-stack backtest + PDF
 # before.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Which win-probability model to run this full report against (was silently hardcoded to golden before -- see multi_year_backtest.mjs's own --model flag)"
+        required: true
+        default: "golden"
+        type: choice
+        options: ["golden", "golden_v2", "diamond", "baseline", "threeway", "hybrid", "hybrid2", "hybrid2recal", "roundopt",
+                   "search1", "search2", "search3", "search4", "search5"]
 
 env:
   # "Phase forty-nine": how many parallel jobs old_all's generation is
@@ -106,7 +114,7 @@ jobs:
           node-version: lts/*
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }} --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json docs/simulator.html
+      - run: node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }} --model=${{ inputs.model }} --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json docs/simulator.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -141,6 +149,7 @@ jobs:
           SKIP_FLAG=""
           if [ "${{ matrix.shard }}" != "0" ]; then SKIP_FLAG="--skipAnalyze"; fi
           node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=old_all \
+            --model=${{ inputs.model }} \
             --count=$COUNT --shard=${{ matrix.shard }} --shardCount=${{ env.OLD_ALL_SHARD_COUNT }} \
             $SKIP_FLAG \
             --out=ci/output/results_${{ matrix.year }}_old_all_shard${{ matrix.shard }}.json \
