@@ -1,5 +1,11 @@
 name: True-by-construction check
 
+# Fast sanity check: does every check currently on the page still accept
+# every one of the 23 real historical brackets? Runs on every push/PR that
+# touches the simulator, finishes in well under a minute. This is the
+# project's core guarantee -- a check is only allowed to ship if it never
+# rejects a real bracket -- enforced automatically instead of by hand.
+
 on:
   push:
     paths:
