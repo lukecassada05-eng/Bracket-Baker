@@ -94,7 +94,11 @@ const RISK_NA = 'N/A';
 // own "single"/"path" entries (every pair/triple candidate references stats
 // by this same index).
 const SI_NAME = {};
-for (const group of Object.values(candidateData.groups)) {
+// Skip the non-array `counts` metadata key (added "Phase fifty-six" era)
+// alongside positive/neutral_shaky/negative -- iterating it as a group
+// would try to for-of a plain tally object.
+for (const [catKey, group] of Object.entries(candidateData.groups)) {
+  if (catKey === 'counts') continue;
   for (const c of group) if (c.si !== undefined && c.stat) SI_NAME[c.si] = c.stat;
 }
 const STAT_LABEL = {
@@ -271,12 +275,28 @@ function describeCandidate(c) {
 {
   let candIdx = 0;
   for (const [catKey, list] of Object.entries(candidateData.groups)) {
+    if (catKey === 'counts') continue; // non-array metadata tally, not a candidate list
     for (const c of list) {
       const stage = c.stage || 'CHAMP_PATH';
       const risk = fmtRisk(FRAGILITY && FRAGILITY.cand[candIdx++]);
       rows.push({
         stage, cat: CAT_LABEL[catKey], desc: describeCandidate(c), threshold: fmtNum(c.cutoff),
         note: `overall acc ${c.overallAccDelta >= 0 ? '+' : ''}${c.overallAccDelta}pp`, risk,
+        // "Phase fifty-eight" 2026, explicit follow-up request ("update the
+        // checks pdf"), right after the Phase fifty-six/fifty-seven safety
+        // scheme shipped: c.robust is the live blind-leave-one-out
+        // classification now embedded directly on every candidate in
+        // candidate-groups-data (see that block's own
+        // robust_fragile_safety_scheme_2026_phase56 changelog note for the
+        // full methodology). true = never fails a blind fold across the 24
+        // real seasons, stays a hard gate under old_pos_neutral/old_all
+        // exactly like every OLD check. false = fails exactly 1 of 24 blind
+        // folds and is now only a hard gate up to this season's own live
+        // safety threshold T -- see CANDGROUP_SAFETY_REGRESSIONS in
+        // docs/simulator.html. c.robust is undefined for the 18 "path"-kind
+        // candidates (not covered by the blind-LOO study), which default to
+        // robust/hard-gate the same conservative way the live page does.
+        robustLabel: c.robust === false ? 'Fragile (tolerant, up to live T)' : 'Robust (hard gate)',
       });
     }
   }
@@ -286,12 +306,32 @@ function describeCandidate(c) {
 const CAT_ORDER = ['OLD', 'NEW (+)', 'NEW (neutral)', 'NEW (\u2212)'];
 const CAT_CLASS = { 'OLD': 'cat-old', 'NEW (+)': 'cat-pos', 'NEW (neutral)': 'cat-neu', 'NEW (\u2212)': 'cat-neg' };
 
+// Every OLD (shipped 404) row is, and always has been, an unconditional
+// hard gate -- the Phase fifty-six/fifty-seven safety scheme only ever
+// applies to the research-candidate bank (NEW +/neutral/-), so OLD rows
+// default to "Robust (hard gate)" here rather than being left blank.
+for (const r of rows) { if (r.robustLabel === undefined) r.robustLabel = 'Robust (hard gate)'; }
+
 let body = '';
 const totalByCat = {};
 for (const cat of CAT_ORDER) totalByCat[cat] = rows.filter(r => r.cat === cat).length;
 body += '<div class="warn"><strong>Totals:</strong> ' +
   CAT_ORDER.map(c => `${c}: ${totalByCat[c].toLocaleString()}`).join(' &middot; ') +
   ` &middot; grand total: ${rows.length.toLocaleString()}</div>`;
+
+const fragileCount = rows.filter(r => r.robustLabel.startsWith('Fragile')).length;
+body += '<div class="warn" style="margin-top:6px;"><strong>"Robust / Fragile" column:</strong> added this phase, right after the ' +
+  'safety-first adaptive-threshold scheme shipped into docs/simulator.html. Robust means the check never fails a genuinely blind ' +
+  '24-fold leave-one-out test (recompute from the other 23 real seasons, check whether the held-out season\u2019s real outcome would ' +
+  'have passed) and stays an unconditional hard gate, exactly as every check always has been. Fragile means it fails exactly 1 of ' +
+  '24 blind folds (isolated single-season outliers, never clustered) and is now only a hard gate up to this season\u2019s own live ' +
+  'safety threshold T -- computed from pre-game seed-strength-gap features (AdjEM 1-vs-4-seed gap for old_pos_neutral; AdjDE ' +
+  '4-vs-13-seed gap + natrank 1-vs-5-seed gap for old_all), not a flat constant, which is what lets both research stacks reach ' +
+  'literal 24/24 blind survival instead of the 23/24 ceiling a flat threshold is mathematically unable to beat. This only ever ' +
+  'applies to NEW (research-candidate) rows -- every OLD row is, and always was, a hard gate. ' + fragileCount.toLocaleString() +
+  ' of ' + rows.length.toLocaleString() + ' rows are fragile under this classification. See ' +
+  'ci/robust_fragile_threshold_test.mjs / ci/safety_scheme_live_test.mjs for the measured Monte Carlo selectivity/accuracy cost of ' +
+  'this choice.</div>';
 
 const riskModeled = rows.filter(r => r.risk && r.risk !== RISK_NA).length;
 body += '<div class="warn" style="margin-top:6px;"><strong>"Est. break risk" column:</strong> the heuristic chance a genuinely ' +
@@ -316,10 +356,13 @@ for (const stage of STAGE_ORDER) {
     const catRows = stageRows.filter(r => r.cat === cat);
     if (!catRows.length) continue;
     body += `<h3 class="${CAT_CLASS[cat]}">${esc(cat)} <span class="stagecount">(${catRows.length.toLocaleString()})</span></h3>`;
-    body += '<table class="checktable"><thead><tr><th>Check</th><th>Threshold</th><th title="Heuristic chance a new real season breaks this check -- see the legend above">Est. break risk</th><th>Note</th></tr></thead><tbody>';
+    body += '<table class="checktable"><thead><tr><th>Check</th><th>Threshold</th><th title="Heuristic chance a new real season breaks this check -- see the legend above">Est. break risk</th>' +
+      '<th title="Hard gate always, or tolerant up to this season\'s live safety threshold -- see the legend above">Robust / Fragile</th><th>Note</th></tr></thead><tbody>';
     for (const r of catRows) {
       const riskClass = r.risk === RISK_NA ? 'fine' : 'num risk';
-      body += `<tr><td>${esc(r.desc)}</td><td class="num">${esc(r.threshold || '')}</td><td class="${riskClass}">${esc(r.risk || RISK_NA)}</td><td class="fine">${esc(r.note || '')}</td></tr>`;
+      const robustClass = r.robustLabel.startsWith('Fragile') ? 'fragile' : 'fine';
+      body += `<tr><td>${esc(r.desc)}</td><td class="num">${esc(r.threshold || '')}</td><td class="${riskClass}">${esc(r.risk || RISK_NA)}</td>` +
+        `<td class="${robustClass}">${esc(r.robustLabel)}</td><td class="fine">${esc(r.note || '')}</td></tr>`;
     }
     body += '</tbody></table>';
   }
@@ -336,13 +379,15 @@ const css = `
   table.checktable td.num { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
   table.checktable td.risk { font-weight: 600; }
   table.checktable td.fine { color: #8a8f99; font-size: 8px; white-space: nowrap; }
+  table.checktable td.fragile { color: #a23; font-size: 8px; white-space: nowrap; font-weight: 600; }
 `;
 
 await renderReportPdf({
   title: 'Every Check in Bracket Baker',
   subtitle: `Grouped by round/stage, then by status: OLD (${totalByCat['OLD']} shipped) / NEW (+) (${totalByCat['NEW (+)']} research, improved accuracy) / ` +
     `NEW (neutral) (${totalByCat['NEW (neutral)']}, no measured effect) / NEW (\u2212) (${totalByCat['NEW (\u2212)']} research, hurt accuracy but non-vacuous &amp; non-redundant, ` +
-    `only live under + ALL qualifying) &middot; source: docs/simulator.html's own embedded check data, read live, not hand-copied -- these counts are computed from that data, never hardcoded`,
+    `only live under + ALL qualifying) &middot; ${fragileCount.toLocaleString()} of ${rows.length.toLocaleString()} rows are Fragile under the live safety scheme (see legend) ` +
+    `&middot; source: docs/simulator.html's own embedded check data, read live, not hand-copied -- these counts are computed from that data, never hardcoded`,
   bodyHtml: `<style>${css}</style>${body}`,
   footer: esc('Generated by ci/build_all_checks_pdf.mjs. "Combined-229" rows are a Phase-26 block shipped together, ' +
     'not individually named in the UI -- each row here is still one real, individually-evaluated check, reconstructed ' +
@@ -351,7 +396,11 @@ await renderReportPdf({
     'from a direct line-by-line read of regionStageOk()/ncStageOk()/passesChampionProfile()/passesPathChecks() -- see ' +
     'that script\'s source comments for exactly which. "Est. break risk" is a heuristic from ci/compute_check_fragility.mjs, ' +
     'run separately against docs/simulator.html\'s own window.__probeCheckValues() hook -- see the legend near the top of ' +
-    'this PDF for the full methodology and its caveats.'),
+    'this PDF for the full methodology and its caveats. "Robust / Fragile" reflects the safety-first adaptive-threshold ' +
+    'scheme shipped this session (see that legend entry above); research/check_fragility.json and this PDF were both ' +
+    'regenerated after fixing a bug where natrank was never actually copied onto the live page\'s working team data when ' +
+    'loading a real season (loadHistoricalYear() silently dropped it, same failure mode Phase twenty-two already fixed once ' +
+    'for Quality Elo/Clutch Elo/Recent-Quality Elo) -- every natrank-involving row\'s "Est. break risk" here reflects that fix.'),
   outPath: OUT_PDF,
 });
 console.log(`Wrote ${OUT_PDF}: ${rows.length} total checks (${CAT_ORDER.map(c => `${c}=${totalByCat[c]}`).join(', ')})`);

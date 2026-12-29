@@ -36,12 +36,12 @@ const STACK_HEADERS = {
 const ROUND_ORDER = ['Round of 64', 'Round of 32', 'Sweet 16', 'Elite Eight', 'Final Four', 'Championship'];
 // Golden first (the long-standing default/reference), then the rest in the
 // same order the page's own model selector lists them.
-const MODEL_ORDER = ['golden', 'hybrid2', 'hybrid2recal', 'roundopt', 'hybrid', 'baseline', 'threeway', 'search1', 'search2', 'search3', 'search4', 'search5'];
+const MODEL_ORDER = ['golden', 'golden_v2', 'diamond', 'hybrid2', 'hybrid2recal', 'roundopt', 'hybrid', 'baseline', 'threeway', 'search1', 'search2', 'search3', 'search4', 'search5'];
 const MODEL_LABELS = {
   baseline: 'Baseline', threeway: '3-way', hybrid: 'Hybrid 1.0', hybrid2: 'Hybrid 2.0',
   hybrid2recal: 'Hybrid 2.0 Recalibrated', roundopt: 'Round-Optimized',
   search1: 'Search 1', search2: 'Search 2', search3: 'Search 3', search4: 'Search 4', search5: 'Search 5',
-  golden: 'Golden',
+  golden: 'Golden', golden_v2: 'Golden v2', diamond: 'Diamond',
 };
 
 function findResultFiles(dir) {
@@ -112,7 +112,7 @@ function summaryTable(title, cellFn, note) {
     STACK_ORDER.map(k => `<th>${STACK_HEADERS[k]}</th>`).join('') + '</tr></thead><tbody>';
   for (const m of models) {
     const p = pooledByModel[m];
-    html += `<tr${m === 'golden' ? ' class="hi"' : ''}><td class="rowlabel">${esc(MODEL_LABELS[m] || m)}</td>` +
+    html += `<tr${(m === 'golden' || m === 'diamond') ? ' class="hi"' : ''}><td class="rowlabel">${esc(MODEL_LABELS[m] || m)}</td>` +
       STACK_ORDER.map(k => `<td>${cellFn(p[k])}</td>`).join('') + '</tr>';
   }
   html += '</tbody></table>';
@@ -125,7 +125,7 @@ const accSummary = summaryTable(
     const pct = p.graded ? 100 * p.correct / p.graded : null;
     return pct == null ? '<span class="na">no data</span>' : `${pct.toFixed(2)}% <span class="fine">(${p.nYears}/${ALL_YEARS.length} yr${p.nErr ? `, ${p.nErr} failed` : ''}${p.nMissing ? `, ${p.nMissing} missing` : ''})</span>`;
   },
-  'Golden\u2019s row is the long-standing default this project has always run with; every other row is the same (year, stack) matrix with a different win-probability model selected instead, nothing else changed.'
+  'Golden and Diamond\u2019s rows are highlighted -- Golden is the long-standing default this project has always run with, Diamond is its later re-searched successor and the page\u2019s current shipped default; every other row is the same (year, stack) matrix with a different win-probability model selected instead, nothing else changed.'
 );
 
 const bestSummary = summaryTable(
@@ -236,7 +236,8 @@ const subtitle = `2015&ndash;2026 (2020 excluded) &middot; ${models.length} mode
 const footer = `This report exists to close a gap in this project's own earlier model-comparison research (182/186_build_model_comparison_report.py, ` +
   `pretourney_v2): that work measured which win-probability model best complements the checks, but only ever against the OLD-era structural stack -- ` +
   `it predates the + Positive &amp; Neutral and + ALL qualifying research-candidate stacks entirely and was never re-run against them. This is that ` +
-  `re-run, for real, across all 3 stacks. "Golden" is the long-standing default (highlighted) that every other report in this project has used; every ` +
+  `re-run, for real, across all 3 stacks. "Golden" (highlighted) is the long-standing default that every other report in this project has used; ` +
+  `"Diamond" (also highlighted) is Golden's own later re-searched successor and the page's current shipped default. Every ` +
   `other row/section here is the exact same (year, stack) matrix with nothing changed except which model drives the simulation. As with every other ` +
   `multi-year report, + ALL qualifying remains the slow stack (~20s/bracket, up to ~5.5 hours/year in a slow year) -- that cost comes from the checks' ` +
   `own restrictiveness, not from which model is selected, so swapping models here does not materially change any one job's own timeout risk.`;

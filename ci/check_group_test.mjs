@@ -538,7 +538,7 @@ const COHORT_EVAL_HELPERS = `
   console.log(`Wrote ${OUT_JSON}`);
 
   // ======================================================================= PDF
-  const MODEL_LABELS = { golden: 'Golden', golden_v2: 'Golden v2' };
+  const MODEL_LABELS = { golden: 'Golden', golden_v2: 'Golden v2', diamond: 'Diamond' };
   const mlabel = (m) => MODEL_LABELS[m] || m;
   const isComparison = MODELS.length > 1;
 

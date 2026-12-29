@@ -120,7 +120,11 @@ function fragilityFromSlackGap(slack, gap) {
   const combined229Series = {}; // combined229Series[cohort] = [[v_season0...], ...] indexed by spec position
   const p17Series = {};
   const champMomTempo = [];
-  const candSeries = Array(Object.values(candidateData.groups).reduce((s, g) => s + g.length, 0)).fill(null).map(() => []);
+  // candidate-groups-data's `groups` object carries a non-array `counts`
+  // metadata key alongside positive/neutral_shaky/negative (added "Phase
+  // fifty-six" era) -- exclude it here so this reduce doesn't try to read
+  // .length off a plain {positive,neutral_shaky,negative} tally object.
+  const candSeries = Array(Object.entries(candidateData.groups).filter(([k]) => k !== 'counts').reduce((s, [, g]) => s + g.length, 0)).fill(null).map(() => []);
 
   let seasonsProbed = 0;
   for (const season of years) {

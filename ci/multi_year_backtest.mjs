@@ -35,7 +35,7 @@
 // Usage: node ci/multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=ci/output/results_2026_old_all.json] [--count=1000] [--genTimeBudgetMinutes=N] [--analyzeTimeBudgetMinutes=N] [--shard=0 --shardCount=4] [--skipAnalyze] [page.html]
 //
 // "Phase forty-three" addition: --model lets this same driver run any of
-// the page's 12 shipped win-probability models, not just Golden (the
+// the page's 14 shipped win-probability models, not just Golden (the
 // implicit default every prior run used, since no model button was ever
 // clicked and the page loads with Golden selected). Added per explicit
 // request, following up on the already-completed "which model best
@@ -44,6 +44,13 @@
 // research-candidate stacks (+ Pos & Neutral / + ALL qualifying) existed,
 // so it has never actually been measured against them -- this is the
 // multi-year, multi-stack, multi-model matrix that closes that gap.
+//
+// Later addition: multi_year_backtest.yml used to call this with no
+// --model at all (every run silently used this default, even though the
+// flag already existed) -- the workflow now exposes --model as a real
+// workflow_dispatch choice input, and golden_v2/diamond were added to
+// MODEL_LABELS below once those models shipped, so this is no longer a
+// Golden-only report unless Golden is what's actually chosen.
 import { chromium } from 'playwright';
 import path from 'path';
 import fs from 'fs';
@@ -68,15 +75,15 @@ if (!YEAR || !STACK_KEY) {
 const PAGE_PATH = positional || path.join(__dirname, '..', 'docs', 'simulator.html');
 const OUT_PATH = args.out || path.join(__dirname, 'output', `results_${YEAR}_${STACK_KEY}_${MODEL_KEY}.json`);
 
-// The page's own 12 model buttons (data-model="..."), labels as shown live
-// -- "custom" (a 13th button, a user-fittable model) is deliberately
+// The page's own 14 model buttons (data-model="..."), labels as shown live
+// -- "custom" (a 15th button, a user-fittable model) is deliberately
 // excluded: it has no fixed coefficients, so there's nothing stable for a
-// CI matrix to reproduce.
+// CI matrix to reproduce. golden_v2/diamond added once those models shipped.
 const MODEL_LABELS = {
   baseline: 'Baseline', threeway: '3-way', hybrid: 'Hybrid 1.0', hybrid2: 'Hybrid 2.0',
   hybrid2recal: 'Hybrid 2.0 Recalibrated', roundopt: 'Round-Optimized',
   search1: 'Search 1', search2: 'Search 2', search3: 'Search 3', search4: 'Search 4', search5: 'Search 5',
-  golden: 'Golden',
+  golden: 'Golden', golden_v2: 'Golden v2', diamond: 'Diamond',
 };
 if (!MODEL_LABELS[MODEL_KEY]) { console.error(`Unknown model "${MODEL_KEY}". Expected one of: ${Object.keys(MODEL_LABELS).join(', ')}`); process.exit(2); }
 

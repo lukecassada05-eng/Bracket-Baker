@@ -63,6 +63,13 @@ const TRIALS_PER_SEASON = parseInt(process.argv[2] || '1000', 10);
 const OUT_JSON = process.argv[3] || 'check_filter_sweep_results.json';
 const OUT_PDF = process.argv[4] || 'check_filter_sweep_report.pdf';
 const PAGE_PATH = process.argv[5] || path.join(__dirname, '..', 'docs', 'simulator.html');
+// MODEL used to be hardcoded to "golden" (button[data-model="golden"] was
+// clicked directly below with no variable at all) -- added as a 6th CLI arg
+// so check_filter_sweep.yml can expose model choice instead of always
+// measuring against Golden specifically.
+const MODEL = process.argv[6] || 'golden';
+const MODEL_LABELS = { golden: 'Golden', golden_v2: 'Golden v2', diamond: 'Diamond' };
+const MODEL_LABEL = MODEL_LABELS[MODEL] || MODEL;
 
 const STATS = ['seed', 'adjem', 'elo', 'adjoe', 'adjde', 'rs', 'sos', 'momentum', 'adjtempo', 'luck',
   'volatility', 'volatility_pos', 'volatility_neg', 'quality_elo', 'clutch_elo', 'recent_quality_elo'];
@@ -140,7 +147,11 @@ function buildHarnessCopy(pagePath) {
   const harnessPath = buildHarnessCopy(PAGE_PATH);
   await page.goto('file://' + path.resolve(harnessPath));
   await page.waitForSelector('#runBatchBtn');
-  await page.click('button[data-model="golden"]');
+  const modelBtn = `button[data-model="${MODEL}"]`;
+  if (await page.locator(modelBtn).count() === 0) {
+    throw new Error(`no button[data-model="${MODEL}"] on this page -- check the id against the page's model picker`);
+  }
+  await page.click(modelBtn);
   await page.check('#profileFilterToggle');
 
   const years = await page.evaluate(() => Array.from(document.getElementById('yearSelect').options).map(o => o.value));
@@ -575,8 +586,8 @@ function buildHarnessCopy(pagePath) {
       ${Object.entries(byCategory).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.toLocaleString()}</td></tr>`).join('')}
     </table>
     <p class="section-note">${nVacuous.toLocaleString()} candidates are <strong>vacuous</strong> (reject 0% of the
-    Golden-model Monte Carlo bank even though they're true-by-construction against real seasons).</p>
-    <p class="section-note">Baseline (current 397-check stack, Golden model, ${bankSize.toLocaleString()} banked trials
+    ${esc(MODEL_LABEL)}-model Monte Carlo bank even though they're true-by-construction against real seasons).</p>
+    <p class="section-note">Baseline (current 397-check stack, ${esc(MODEL_LABEL)} model, ${bankSize.toLocaleString()} banked trials
     across ${TRIALS_PER_SEASON}/season &times; 23 seasons): ${ROUND_LABELS.map((l, i) => `${esc(l)} ${baseRoundAcc[i] != null ? baseRoundAcc[i].toFixed(2) : 'n/a'}%`).join(', ')},
     overall ${baseOverall != null ? baseOverall.toFixed(2) : 'n/a'}%.</p>
   `;
@@ -616,7 +627,7 @@ function buildHarnessCopy(pagePath) {
     then does pure array arithmetic, never a per-candidate name lookup -- see this script's own file header for the
     56-second-vs-6.5-minutes benchmark that this architecture is built around.</p>
     <p class="section-note">4. Round-by-round / overall accuracy impact remains a DISCARD-only approximation: the SAME
-    bank of Golden-model Monte Carlo trials (generated once, under the full current 397-check stack) is re-filtered
+    bank of ${esc(MODEL_LABEL)}-model Monte Carlo trials (generated once, under the full current 397-check stack) is re-filtered
     per candidate and round accuracy recomputed on the surviving subset -- a rejected trial is dropped, not re-rolled
     to a fresh replacement the way a live "Run batch" with the check actually shipped would behave. Any candidate this
     report recommends shipping should get a live re-roll confirmation before it goes in.</p>
@@ -624,7 +635,7 @@ function buildHarnessCopy(pagePath) {
 
   await renderReportPdf({
     title: 'Exhaustive Check/Filter Sweep',
-    subtitle: `Golden model &middot; ${bankSize.toLocaleString()} Monte Carlo trials across 23 real seasons &middot; generated ${new Date().toISOString()}`,
+    subtitle: `${esc(MODEL_LABEL)} model &middot; ${bankSize.toLocaleString()} Monte Carlo trials across 23 real seasons &middot; generated ${new Date().toISOString()}`,
     bodyHtml: `
       <h2>Summary</h2>${summaryHtml}
       <h2>Top ${top.length} candidates by |overall accuracy impact| (non-vacuous)</h2>

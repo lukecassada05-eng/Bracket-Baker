@@ -134,6 +134,7 @@ for (const f of files) {
   rawGroups.get(key).push(data);
 }
 let totalConsoleErrors = 0;
+const modelsSeen = new Set(); // distinct data.model values across every result file -- should be exactly 1
 const erroredCombos = []; // { year, stack, error }
 const truncatedCombos = []; // "Phase forty-seven": { year, stack, completed, requested }
 const analyzeTruncatedCombos = []; // "Phase fifty-six": { year, stack }
@@ -141,6 +142,7 @@ for (const [, dataList] of rawGroups) {
   const data = mergeShardResults(dataList);
   if (!byYear[data.year]) byYear[data.year] = {};
   byYear[data.year][data.stack] = data;
+  if (data.model) modelsSeen.add(data.model);
   totalConsoleErrors += data.consoleErrorCount || 0;
   if (data.error) erroredCombos.push({ year: data.year, stack: data.stack, error: data.error });
   if (data.genTruncated) {
@@ -436,8 +438,18 @@ const analyzeTruncWarn = analyzeTruncatedCombos.length
   ? `<div class="warn"><strong>${analyzeTruncatedCombos.length} (year/stack) combo(s) hit their Analyze time budget</strong> and completed with one or more stages not run (Sweet Sixteen/Elite Eight, the two most expensive stages, are sacrificed first -- see "not completed" cells below -- Final Four and Championship run first and are the least likely to be cut short): ` +
     analyzeTruncatedCombos.map(c => `${c.year}/${c.stack}`).join(' &middot; ') + `</div>`
   : '';
+// Once the workflow started exposing --model as a real choice (previously
+// every run silently used whatever MODEL_KEY defaulted to), a stale
+// artifact from a differently-configured run accidentally mixed into this
+// run's download would silently blend two models' numbers into one report
+// with no indication -- this catches that rather than letting it happen
+// quietly.
+const modelWarn = modelsSeen.size > 1
+  ? `<div class="warn"><strong>Multiple models found in this artifact set (${Array.from(modelsSeen).join(', ')})</strong> -- results below are being merged across different win-probability models, which almost certainly means stale or mismatched artifacts got mixed into this run. Re-run with a clean artifacts directory.</div>`
+  : '';
 
-const subtitle = `2015&ndash;2026 (2020 excluded, no tournament that year) &middot; ` +
+const modelLabelSeen = Object.values(byYear).flatMap(stacks => Object.values(stacks)).find(d => d.modelLabel)?.modelLabel;
+const subtitle = `${modelLabelSeen ? `${esc(modelLabelSeen)} model &middot; ` : ''}2015&ndash;2026 (2020 excluded, no tournament that year) &middot; ` +
   `${STACK_ORDER.length} check stacks, each its own job &middot; Analyze run once per year/stack &middot; ` +
   `brackets generated with the exact rejection-free sampler (Phase thirty-four/thirty-seven): up to 1,000 per year/stack`;
 const footer = `+ ALL qualifying's own structural checks are the bottleneck for this stack, not the search method -- measured ` +
@@ -517,7 +529,7 @@ const css = `
   .hbar-best-label { color: #c9972e; font-weight: 700; }
 `;
 
-const bodyHtml = `<style>${css}</style>${warn}${errWarn}${truncWarn}${analyzeTruncWarn}${totalsHtml}${yearSections}`;
+const bodyHtml = `<style>${css}</style>${modelWarn}${warn}${errWarn}${truncWarn}${analyzeTruncWarn}${totalsHtml}${yearSections}`;
 
 await renderReportPdf({
   title: 'Multi-Year, Multi-Stack Backtest',
