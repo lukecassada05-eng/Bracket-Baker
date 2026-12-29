@@ -16,6 +16,11 @@ name: Exhaustive check/filter sweep
 # against it) -- manual trigger by default, plus a weekly schedule since this
 # repo is public (free Actions minutes), so drift against future simulator
 # changes gets caught automatically too.
+#
+# Later addition: the `model` input lets this same sweep run against any of
+# the page's models, not just Golden -- the weekly schedule has no inputs so
+# it always falls through to the golden default, same behavior as before
+# this was exposed.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +28,13 @@ on:
         description: "Monte Carlo trials per season (23 seasons total). 1500 takes roughly 30-35 minutes; scale accordingly."
         required: false
         default: "1500"
+      model:
+        description: "Which win-probability model's Monte Carlo bank to score every candidate check against (was hardcoded to golden before)"
+        required: false
+        default: "golden"
+        type: choice
+        options: ["golden", "golden_v2", "diamond", "baseline", "threeway", "hybrid", "hybrid2", "hybrid2recal", "roundopt",
+                   "search1", "search2", "search3", "search4", "search5"]
   schedule:
     - cron: "17 9 * * 1" # Mondays, off the hour (see create_trigger's own jitter guidance)
 
@@ -51,7 +63,9 @@ jobs:
           node ci/check_filter_sweep.mjs \
             "${{ github.event.inputs.trials_per_season || '1500' }}" \
             check_filter_sweep_results.json \
-            check_filter_sweep_report.pdf
+            check_filter_sweep_report.pdf \
+            docs/simulator.html \
+            "${{ github.event.inputs.model || 'golden' }}"
 
       - name: Upload results as a workflow artifact
         if: always()
