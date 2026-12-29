@@ -47,7 +47,7 @@ on:
         required: false
         default: "50000"
       models:
-        description: "Comma-separated model ids to compare, each run through all 3 check stacks (Phase thirty). The golden-trial accuracy bank is built separately per model (roughly linear in model count); the fair-coin universe-minimization measurement is model-independent and is NOT duplicated. Default stays 'golden' alone for the weekly schedule below; pass 'golden,golden_v2' to compare Golden against the Round-of-64/32-swapped experimental model from Model_Comparison_and_Proposed_Routing.pdf Section 6."
+        description: "Comma-separated model ids to compare, each run through all 3 check stacks (Phase thirty) -- any of the page's button[data-model=\"...\"] ids (golden, golden_v2, diamond, baseline, threeway, hybrid, hybrid2, hybrid2recal, roundopt, search1..search5). The golden-trial accuracy bank is built separately per model (roughly linear in model count); the fair-coin universe-minimization measurement is model-independent and is NOT duplicated. Default stays 'golden' alone for the weekly schedule below; pass 'golden,golden_v2' to compare Golden against the Round-of-64/32-swapped experimental model from Model_Comparison_and_Proposed_Routing.pdf Section 6, or 'golden,diamond' to compare Golden against its later re-searched successor (now the page's shipped default)."
         required: false
         default: "golden"
   schedule:
