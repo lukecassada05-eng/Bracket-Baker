@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30T06:50:39.068Z",
+ "generatedAt": "2026-12-30T09:40:14.306Z",
  "model": "diamond",
  "trialsPerSeason": 200,
  "dependenceBankSize": 4800,
@@ -3173,15 +3173,15 @@
   "dependence": {
    "all": {
     "nRaw": 872,
-    "nUsable": 578,
-    "nEffective": 37.22790602281913,
-    "pctEffective": 6.4408141907991565
+    "nUsable": 579,
+    "nEffective": 39.019972783945484,
+    "pctEffective": 6.739200826242743
    },
    "robustOnly": {
     "nRaw": 441,
-    "nUsable": 303,
-    "nEffective": 34.728196576387276,
-    "pctEffective": 11.461451015309333
+    "nUsable": 302,
+    "nEffective": 35.438590556597426,
+    "pctEffective": 11.734632634634908
    }
   }
  },
@@ -3667,15 +3667,15 @@
   "dependence": {
    "all": {
     "nRaw": 1661,
-    "nUsable": 1200,
-    "nEffective": 50.33894278491736,
-    "pctEffective": 4.194911898743113
+    "nUsable": 1204,
+    "nEffective": 53.08237804068619,
+    "pctEffective": 4.408835385439052
    },
    "robustOnly": {
     "nRaw": 869,
     "nUsable": 641,
-    "nEffective": 43.766879381732444,
-    "pctEffective": 6.827906299802253
+    "nEffective": 45.84118346144833,
+    "pctEffective": 7.151510680413155
    }
   }
  },
