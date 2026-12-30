@@ -1,0 +1,98 @@
+name: Check-stack dependence, extremes & next-season range
+
+# Explicit request: "could you make me a workflow that will look at each
+# check stack, see the dependence between checks, calculates the extremes
+# and try and figure out a range of all holding next year, add anything
+# else if you think its necessary."
+#
+# This automates (and makes repeatable -- re-run on demand whenever checks
+# change, instead of redoing it by hand) the robust/fragile blind-leave-one-
+# out classification + eigenvalue/participation-ratio dependence analysis
+# this project had previously only ever run ad hoc, via throwaway scripts,
+# across "Phase fifty-six" through "Phase sixty." It also closes two real
+# gaps those ad hoc runs left open:
+#   1. The shipped CANDGROUP_SAFETY_REGRESSIONS adaptive-tolerance scheme
+#      (docs/simulator.html) is fit on all 24 real seasons at once, so its
+#      own "24/24 blind survival" claim is true by construction for the
+#      AGGREGATE tolerance itself (the per-check classification underneath
+#      it was genuinely blind; the regression on top of it had never been).
+#      This workflow re-fits that regression 24 times, each time from 23
+#      seasons only, and tests it against the season it excluded.
+#   2. The OLD (404-check) stack has no robust/fragile tier at all, so
+#      nobody had ever tested whether its full joint AND, recomputed from
+#      23 seasons at a time, would have survived the 24th -- this workflow
+#      runs that test too.
+# See ci/stack_dependence_analysis.mjs's header comment for the complete
+# methodology, and ci/build_stack_dependence_pdf.mjs for the report layout.
+on:
+  workflow_dispatch:
+    inputs:
+      trials_per_season:
+        description: "Monte Carlo trials per season (24 seasons total), used only for the dependence/correlation estimate on the two research stacks. 200 takes roughly 5 minutes; scale accordingly."
+        required: false
+        default: "200"
+      model:
+        description: "Which win-probability model to generate the dependence Monte Carlo bank with"
+        required: false
+        default: "golden"
+        type: choice
+        options: ["golden", "golden_v2", "diamond", "baseline", "threeway", "hybrid", "hybrid2", "hybrid2recal", "roundopt",
+                   "search1", "search2", "search3", "search4", "search5"]
+  schedule:
+    - cron: "41 14 * * 3" # Wednesdays, off the hour (see create_trigger's own jitter guidance) -- catches drift as checks are added, same rationale as check_filter_sweep.yml's weekly run
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run dependence / extremes / blind-LOO range analysis
+        run: |
+          node ci/stack_dependence_analysis.mjs \
+            "${{ github.event.inputs.model || 'golden' }}" \
+            "${{ github.event.inputs.trials_per_season || '200' }}" \
+            docs/simulator.html \
+            research/stack_dependence_analysis.json
+
+      - name: Build PDF report
+        run: node ci/build_stack_dependence_pdf.mjs research/stack_dependence_analysis.json stack_dependence_report.pdf
+
+      - name: Upload results as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stack-dependence-analysis
+          path: |
+            stack_dependence_report.pdf
+            research/stack_dependence_analysis.json
+
+      - name: Commit report into docs/output
+        if: always()
+        run: |
+          mkdir -p docs/output
+          [ -f stack_dependence_report.pdf ] && cp stack_dependence_report.pdf docs/output/stack_dependence_report.pdf
+          [ -f research/stack_dependence_analysis.json ] && cp research/stack_dependence_analysis.json docs/output/stack_dependence_analysis.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/output/stack_dependence_report.pdf docs/output/stack_dependence_analysis.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update check-stack dependence/extremes/range report [skip ci]"
+            git push
+          fi
