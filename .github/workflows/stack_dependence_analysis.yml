@@ -85,11 +85,34 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/output
-          [ -f stack_dependence_report.pdf ] && cp stack_dependence_report.pdf docs/output/stack_dependence_report.pdf
-          [ -f research/stack_dependence_analysis.json ] && cp research/stack_dependence_analysis.json docs/output/stack_dependence_analysis.json
+          # "Phase sixty-seven" fix: a real failure in either step above
+          # (this whole step runs via if: always(), specifically so a
+          # failure doesn't silently skip committing whatever DID get as
+          # far as being written) used to leave these cp's as no-ops, and
+          # then `git add` on a path that was never created failed HARD
+          # (exit 128, "did not match any files") -- which stomped the
+          # original, more informative failure with a confusing second one
+          # and never got as far as the "nothing to commit" message below.
+          # Add only whichever files actually exist; if neither does,
+          # that's a real problem with the step(s) above, but it should
+          # show up as THEIR failure, not as this housekeeping step's.
+          ADDED=0
+          if [ -f stack_dependence_report.pdf ]; then
+            cp stack_dependence_report.pdf docs/output/stack_dependence_report.pdf
+            ADDED=1
+          fi
+          if [ -f research/stack_dependence_analysis.json ]; then
+            cp research/stack_dependence_analysis.json docs/output/stack_dependence_analysis.json
+            ADDED=1
+          fi
+          if [ "$ADDED" -eq 0 ]; then
+            echo "Neither output file exists -- the analysis/PDF step(s) above must have failed. Nothing to commit; see their logs for the real error."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/output/stack_dependence_report.pdf docs/output/stack_dependence_analysis.json
+          [ -f docs/output/stack_dependence_report.pdf ] && git add docs/output/stack_dependence_report.pdf
+          [ -f docs/output/stack_dependence_analysis.json ] && git add docs/output/stack_dependence_analysis.json
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
