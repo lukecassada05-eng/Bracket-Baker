@@ -59,6 +59,24 @@ name: Multi-year, multi-stack backtest + PDF
 # measured cost is well within one job's budget -- sharding those too would
 # just be 2x the jobs for no real benefit, so they stay single-job as
 # before.
+#
+# "Phase sixty-six" follow-up: the ~20-26s/bracket cost that motivated this
+# whole sharded job is gone. docs/simulator.html's sampleOneExactBracket()
+# used to finish each bracket with an exhaustive Round-of-64-level scan (up
+# to 16^4=65,536 raw combinations per draw); it now forces the already-
+# decided champion/Elite-Eight/Sweet-16 outcome (via the same forcedPicks
+# mechanism the "what-if" feature uses) and lets generateRegions() draw only
+# the genuinely free pod-internal games, gated by the same regionStageOk()
+# every other path already trusts. Measured directly: 20 brackets on 2023/
+# "+ ALL qualifying" (this project's own hardest documented combo) in 17.9s
+# -- about 0.9s/bracket, a ~25-30x drop from this comment's own numbers. At
+# that rate 1,000 brackets is on the order of 15 minutes, comfortably inside
+# a single 360-minute job -- the sharding infrastructure below is kept
+# (OLD_ALL_SHARD_COUNT is still read everywhere it was before, and raising
+# it again costs nothing if a future, much heavier check stack ever needs
+# it), but the count itself is turned back down to 1 rather than removing
+# the job wholesale, so this stays a one-line revert if a real run ever
+# shows otherwise.
 
 on:
   workflow_dispatch:
@@ -73,19 +91,26 @@ on:
 
 env:
   # "Phase forty-nine": how many parallel jobs old_all's generation is
-  # split across per year. 4 was chosen as a starting point -- each shard
-  # then requests 1,000/4 = 250 brackets, which at this stack's own
-  # measured ~20-26s/bracket cost should comfortably finish inside one
-  # job's dynamic time budget (see ci/multi_year_backtest.mjs) in most
-  # years, rather than the single-job design's near-guaranteed truncation
-  # at 1,000. Raise this (e.g. to 8) if a real run still shows old_all
-  # shards hitting their time budget in several years.
+  # split across per year. Originally 4, chosen when this stack's own
+  # measured cost was ~20-26s/bracket (1,000 brackets could take 5.5+
+  # hours serially). "Phase sixty-six" replaced the exact sampler's own
+  # slow Round-of-64-level layer with a forced-pick draw-and-retry
+  # (docs/simulator.html, sampleOneExactBracket()) -- measured ~0.9s/
+  # bracket on this project's own hardest documented combo (2023/"+ ALL
+  # qualifying"), a ~25-30x drop -- so 1,000 brackets now fits comfortably
+  # inside one job's dynamic time budget (see ci/multi_year_backtest.mjs)
+  # without splitting at all. Turned back down to 1 rather than deleting
+  # the sharded job: the infrastructure (merge-step in
+  # ci/build_multi_year_pdf.mjs, --skipAnalyze handling, the matrix below)
+  # stays exactly as it was, so raising this again costs nothing if a
+  # future, much heavier check stack ever needs it. Raise it (e.g. back to
+  # 4) if a real run ever shows old_all shards hitting their time budget.
   #
   # IMPORTANT: GitHub Actions can't read this env var inside a matrix
   # definition, so backtest_old_all's own `matrix.shard` list below is a
   # literal array that must be kept in sync by hand -- changing this
   # number to N means that list must become [0, 1, ..., N-1] too.
-  OLD_ALL_SHARD_COUNT: 4
+  OLD_ALL_SHARD_COUNT: 1
 
 jobs:
   backtest:
@@ -131,7 +156,7 @@ jobs:
         year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
         # Must match OLD_ALL_SHARD_COUNT above (0..N-1) -- see that env
         # var's own comment.
-        shard: [0, 1, 2, 3]
+        shard: [0]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
