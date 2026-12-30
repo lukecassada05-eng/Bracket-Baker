@@ -105,7 +105,14 @@ function pool(model) {
 }
 const pooledByModel = Object.fromEntries(models.map(m => [m, pool(m)]));
 
-function summaryTable(title, cellFn, note) {
+// rawValFn is optional: a (pooled-stack-object) -> number|null extractor
+// sharing cellFn's underlying metric but without its display formatting.
+// When exactly 2 models are present (the model_a/model_b picker workflow's
+// normal case, Phase forty-three's later addition), it's used to add one
+// more row: model_b minus model_a, in percentage points, per stack -- the
+// same delta-row idea ci/check_group_test.mjs already uses for its own
+// 2-model comparisons.
+function summaryTable(title, cellFn, note, rawValFn) {
   let html = `<h2>${title}</h2>`;
   if (note) html += `<p class="section-note">${note}</p>`;
   html += '<table><thead><tr><th class="rowlabel">Model</th>' +
@@ -115,26 +122,42 @@ function summaryTable(title, cellFn, note) {
     html += `<tr${(m === 'golden' || m === 'diamond') ? ' class="hi"' : ''}><td class="rowlabel">${esc(MODEL_LABELS[m] || m)}</td>` +
       STACK_ORDER.map(k => `<td>${cellFn(p[k])}</td>`).join('') + '</tr>';
   }
+  if (rawValFn && models.length === 2) {
+    const [mA, mB] = models;
+    html += `<tr class="deltarow"><td class="rowlabel"><em>&Delta; (${esc(MODEL_LABELS[mB] || mB)} &minus; ${esc(MODEL_LABELS[mA] || mA)})</em></td>` +
+      STACK_ORDER.map(k => {
+        const a = rawValFn(pooledByModel[mA][k]);
+        const b = rawValFn(pooledByModel[mB][k]);
+        if (a == null || b == null) return '<td class="na">n/a</td>';
+        const d = b - a;
+        return `<td>${d >= 0 ? '+' : ''}${d.toFixed(2)}pp</td>`;
+      }).join('') + '</tr>';
+  }
   html += '</tbody></table>';
   return html;
 }
 
+const accPct = p => (p.graded ? 100 * p.correct / p.graded : null);
+const bestPct = p => (p.maxSum ? 100 * p.bestSum / p.maxSum : null);
+
 const accSummary = summaryTable(
   'Headline: overall accuracy by model &times; check stack (pooled across all successful years)',
   p => {
-    const pct = p.graded ? 100 * p.correct / p.graded : null;
+    const pct = accPct(p);
     return pct == null ? '<span class="na">no data</span>' : `${pct.toFixed(2)}% <span class="fine">(${p.nYears}/${ALL_YEARS.length} yr${p.nErr ? `, ${p.nErr} failed` : ''}${p.nMissing ? `, ${p.nMissing} missing` : ''})</span>`;
   },
-  'Golden and Diamond\u2019s rows are highlighted -- Golden is the long-standing default this project has always run with, Diamond is its later re-searched successor and the page\u2019s current shipped default; every other row is the same (year, stack) matrix with a different win-probability model selected instead, nothing else changed.'
+  'Golden and Diamond\u2019s rows are highlighted -- Golden is the long-standing default this project has always run with, Diamond is its later re-searched successor and the page\u2019s current shipped default; every other row is the same (year, stack) matrix with a different win-probability model selected instead, nothing else changed.',
+  accPct
 );
 
 const bestSummary = summaryTable(
   'Headline: average best-bracket score (as % of max possible) by model &times; check stack',
   p => {
-    const pct = p.maxSum ? 100 * p.bestSum / p.maxSum : null;
+    const pct = bestPct(p);
     return pct == null ? '<span class="na">no data</span>' : `${pct.toFixed(2)}% <span class="fine">(avg over ${p.bestCount} yr)</span>`;
   },
-  null
+  null,
+  bestPct
 );
 
 // ---- Per-model detail sections (reuses the original per-year layout) ----
@@ -238,14 +261,17 @@ const footer = `This report exists to close a gap in this project's own earlier 
   `it predates the + Positive &amp; Neutral and + ALL qualifying research-candidate stacks entirely and was never re-run against them. This is that ` +
   `re-run, for real, across all 3 stacks. "Golden" (highlighted) is the long-standing default that every other report in this project has used; ` +
   `"Diamond" (also highlighted) is Golden's own later re-searched successor and the page's current shipped default. Every ` +
-  `other row/section here is the exact same (year, stack) matrix with nothing changed except which model drives the simulation. As with every other ` +
-  `multi-year report, + ALL qualifying remains the slow stack (~20s/bracket, up to ~5.5 hours/year in a slow year) -- that cost comes from the checks' ` +
-  `own restrictiveness, not from which model is selected, so swapping models here does not materially change any one job's own timeout risk.`;
+  `other row/section here is the exact same (year, stack) matrix with nothing changed except which model drives the simulation. + ALL qualifying used to ` +
+  `remain the slow stack (~20s/bracket, up to ~5.5 hours/year in a slow year); "Phase sixty-six" replaced the exact sampler's slow Round-of-64-level ` +
+  `exhaustive scan with a forced-pick draw-and-retry, measured at ~0.9s/bracket on this project's own hardest documented combo -- that speed difference ` +
+  `comes from the SAMPLER, not from which model is selected, so swapping models here still does not materially change any one job's own timeout risk, ` +
+  `it's just a much smaller risk than it used to be.`;
 
 const css = `
   .stacksub { font-weight: normal; font-size: 8.5px; opacity: 0.85; }
   td.rowlabel, th.rowlabel { text-align: left; white-space: nowrap; }
   tr.hi td { font-weight: 600; background: #eef0f6 !important; }
+  tr.deltarow td { font-weight: 600; border-top: 1.5px solid #888; }
   .na { color: #aaa; font-style: italic; }
   .fine { color: #777; font-size: 9px; }
   .errcell { color: #a23; font-weight: 600; font-size: 10px; }

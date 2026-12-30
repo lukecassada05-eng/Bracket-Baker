@@ -85,29 +85,24 @@ function check(label, cond, detail) {
   const feasibilityText = await page.textContent('#checkStackFeasibility').catch(() => '');
   check('a research stack is active with a non-empty champion feasibility hint', (feasibilityText || '').trim().length > 0, JSON.stringify(feasibilityText));
 
-  // 5, not 10 or 100: the "~2s/bracket" estimate this comment used to cite
-  // (Phase thirty-seven) was stale -- direct re-profiling (this phase, see
-  // simulator.html's own buildBracketCandInvariantPartials comment) found
-  // the Round-of-64-level leafCombos cross product costs ~0.06ms/candidate
-  // today (down meaningfully from before that fix), but with up to 65,536
-  // candidates in that cross product per OUTER attempt, and a dead-end
-  // attempt (zero passing round64-level completions for a given champion/
-  // Elite-Eight/Sweet-16 draw) still has to scan the WHOLE cross product
-  // before giving up and redrawing from the top -- so per-bracket cost is
-  // dominated by cross-product SIZE x attempts-needed, not per-candidate
-  // check cost, and varies a lot bracket to bracket (measured live, this
-  // phase, same stack/sample data: 1.7s-16.8s for a single bracket, 1-5
-  // attempts). 10 brackets at that variance could occasionally exceed even
-  // a generous CI timeout; 5 is still a real exercise of the champion-
-  // purity invariant this block exists to guard (one leaked non-eligible
-  // champion in 5 is exactly as damning as one in 10), with a timeout
-  // raised to comfortably cover the worst case actually measured.
-  await page.fill('#exactGenCountInput', '5');
+  // "Phase sixty-six" follow-up: the old leafCombos-cross-product-based
+  // cost model this comment used to cite (1.7s-16.8s/bracket, which is why
+  // this test only ever asked for 5) no longer applies -- that whole layer
+  // was replaced with a forced-pick draw-and-retry (see sampleOneExactBracket()
+  // in docs/simulator.html), measured directly at ~0.9s/bracket on this
+  // project's own hardest documented combo (2023/"+ ALL qualifying", 20
+  // brackets in 17.9s). Raised from 5 to 25 brackets for a meaningfully
+  // stronger exercise of the champion-purity invariant this block exists to
+  // guard (one leaked non-eligible champion in 25 is just as damning, and
+  // 25 draws give the invariant more chances to actually catch a
+  // regression than 5 did) -- still comfortably inside the lowered timeout
+  // below even at several times the measured worst-case rate.
+  await page.fill('#exactGenCountInput', '25');
   await page.click('#exactGenBtn');
   await page.waitForFunction(() => {
     const el = document.getElementById('exactGenStatus');
     return el && (/^done/i.test(el.textContent || '') || /^generation failed/i.test(el.textContent || ''));
-  }, null, { timeout: 240000 });
+  }, null, { timeout: 60000 });
   const statusText = await page.textContent('#exactGenStatus');
   check('exact generation completed (not "Generation failed")', /^done/i.test(statusText || ''), JSON.stringify(statusText));
   const exactResultsHtml = await page.locator('#exactGenResults').innerHTML();

@@ -95,11 +95,14 @@ const STACK_LABELS = {
 // All 3 stacks now run the SAME 1,000-bracket count. Each (year, stack)
 // pair is its own job with its own full timeout, so + ALL qualifying no
 // longer needs the smaller count that sharing a job with the other 2
-// stacks used to force (Phase thirty-seven feasibility check: it still
-// averages ~20s/bracket, so 1,000 can genuinely take ~5.5 hours in a slow
-// year -- that's now an isolated risk to THIS ONE job, not the whole
-// year's results, and --count can be overridden per invocation if a
-// specific year needs a smaller number).
+// stacks used to force. It used to average ~20s/bracket (so 1,000 could
+// genuinely take ~5.5 hours in a slow year); "Phase sixty-six" replaced
+// the exact sampler's slow Round-of-64-level exhaustive scan with a
+// forced-pick draw-and-retry, measured at ~0.9s/bracket on this project's
+// own hardest documented combo (2023/"+ ALL qualifying") -- 1,000 brackets
+// is now on the order of 15 minutes even in a slow year, well inside a
+// single job's budget. --count can still be overridden per invocation if
+// a specific year ever needs a smaller number.
 const GEN_COUNT = args.count ? parseInt(args.count, 10) : 1000;
 if (!STACK_LABELS[STACK_KEY]) { console.error(`Unknown stack "${STACK_KEY}". Expected one of: ${Object.keys(STACK_LABELS).join(', ')}`); process.exit(2); }
 
@@ -381,6 +384,15 @@ function emptyResult(extra) {
     // exceeding it) -- now enforced as a hard guarantee instead of a hope.
     // --count can still ask for however many brackets; this just bounds
     // how long the ask is allowed to take.
+    //
+    // "Phase sixty-six" follow-up: the "~20s/bracket"/"~5.5 hours in a slow
+    // year" numbers above are history, not current reality -- the exact
+    // sampler's slow Round-of-64-level layer was replaced with a forced-
+    // pick draw-and-retry, measured at ~0.9s/bracket on this project's own
+    // hardest documented combo. This time-budget mechanism is kept exactly
+    // as-is regardless -- it is cheap insurance against a future, much
+    // heavier check stack reintroducing the same problem, and now simply
+    // finishes with room to spare rather than being load-bearing.
     //
     // "Phase forty-eight": the budget below is now DYNAMIC by default
     // instead of a flat 300 minutes (see jobStartMs comment above for why).

@@ -294,7 +294,29 @@ for (const year of years) {
   // reported spread and sample size, clearly distinct from the exact counts
   // above. Falls back to the flat heuristic only for a stack with no
   // champion-level checks to condition a sample on (plain OLD).
-  html += '<tr><td class="rowlabel" colspan="4"><em>Round of 64 level: measured pass-rate sample (fraction of a Sweet-16-conditioned draw\'s own Round-of-64 completions that also pass)</em></td></tr>';
+  //
+  // "Phase sixty-seven" explicit request: "I want the multi year workflow
+  // pdf to tell me how many possibilites was saved for each round" --
+  // Round of 64 and Round of 32 used to be reported as one combined rate
+  // here under this same row's old label ("Round of 64 + Round of 32").
+  // estimateRound64PassRate() already drew a PRE-FILTERED Round-of-32-
+  // level outcome (which teams reach the Sweet 16) before ever measuring
+  // the Round-of-64-level rate below it, so the Round-of-32-stage's own
+  // total-considered/passing counts were always being computed -- they
+  // just weren't being kept. They're reported now as their own row, same
+  // sampling, same cost, nothing new measured.
+  html += '<tr><td class="rowlabel" colspan="4"><em>Round of 32 level: measured pass-rate sample (fraction of a Sweet-16-conditioned draw\'s own Round-of-32-winner outcomes -- i.e. who reaches the Sweet 16 -- that also pass the Round-of-32-stage checks)</em></td></tr>';
+  html += `<tr><td class="rowlabel">&nbsp;&nbsp;Measured rate (mean, range, sample size)</td>` +
+    STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
+      const r64 = s.round64Estimate;
+      const r32 = r64 && r64.round32Estimate;
+      if (!r64) return '<span class="na">n/a</span>';
+      if (r64.estimateSource === 'heuristic' || !r32) {
+        return `<span class="fine">n/a -- no champion-level checks to condition a sample on</span>`;
+      }
+      return `${(r32.meanRate * 100).toFixed(1)}% <span class="fine">(range ${(r32.minRate * 100).toFixed(1)}%&ndash;${(r32.maxRate * 100).toFixed(1)}%, n=${r32.sampleSize}, ${r32.totalPassingSampled.toLocaleString()} / ${r32.totalConsideredSampled.toLocaleString()} outcomes sampled)</span>`;
+    })}</td>`).join('') + '</tr>';
+  html += '<tr><td class="rowlabel" colspan="4"><em>Round of 64 level: measured pass-rate sample (fraction of a Sweet-16-conditioned draw\'s own Round-of-64 completions -- given that draw\'s Round-of-32 outcome already fixed above -- that also pass)</em></td></tr>';
   html += `<tr><td class="rowlabel">&nbsp;&nbsp;Measured rate (mean, range, sample size)</td>` +
     STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
       const r64 = s.round64Estimate;
@@ -302,7 +324,7 @@ for (const year of years) {
       if (r64.estimateSource === 'heuristic') {
         return `<span class="fine">flat ${(r64.heuristicFraction * 100).toFixed(0)}% heuristic -- no champion-level checks to condition a sample on</span>`;
       }
-      const spread = `${(r64.meanRate * 100).toFixed(1)}% <span class="fine">(range ${(r64.minRate * 100).toFixed(1)}%&ndash;${(r64.maxRate * 100).toFixed(1)}%, n=${r64.sampleSize}${r64.timedOut ? ' of ' + r64.requestedSampleSize + ' requested, time-budget-capped' : ''})</span>`;
+      const spread = `${(r64.meanRate * 100).toFixed(1)}% <span class="fine">(range ${(r64.minRate * 100).toFixed(1)}%&ndash;${(r64.maxRate * 100).toFixed(1)}%, n=${r64.sampleSize}${r64.timedOut ? ' of ' + r64.requestedSampleSize + ' requested, time-budget-capped' : ''}, ${r64.totalPassingSampled.toLocaleString()} / ${r64.totalConsideredSampled.toLocaleString()} outcomes sampled)</span>`;
       return spread;
     })}</td>`).join('') + '</tr>';
 
@@ -317,7 +339,12 @@ for (const year of years) {
   // games -- the deepest nested stage alone, not a naive product of all
   // four stages' own rates, since the nesting mechanic already makes a
   // Championship-stage pass imply a consistent chain back through Elite
-  // Eight and Sweet 16.
+  // Eight and Sweet 16. This row's own number is unchanged by "Phase
+  // sixty-seven" splitting Round 64 from Round 32 above -- it still
+  // multiplies the SAME measured Round-of-64-level rate it always has
+  // (that rate was already conditional on a passing Round-of-32 outcome
+  // before the split; the split just started reporting that Round-32
+  // step's own pass rate too, instead of throwing it away unreported).
   html += '<tr><td class="rowlabel" colspan="4"><em>Estimated whole-bracket count (measured Round-of-64 rate, or 20% heuristic where unmeasurable, &times; champion-conditioned Championship-stage rate)</em></td></tr>';
   html += `<tr class="hi"><td class="rowlabel">&nbsp;&nbsp;Estimated valid brackets, this stack/year</td>` +
     STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
