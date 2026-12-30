@@ -1,0 +1,3683 @@
+{
+ "generatedAt": "2026-12-30T06:50:39.068Z",
+ "model": "diamond",
+ "trialsPerSeason": 200,
+ "dependenceBankSize": 4800,
+ "seasonsOnFile": 24,
+ "seasonsProbed": 24,
+ "old": {
+  "nChecks": 349,
+  "thinnestMarginChecks": [
+   {
+    "id": "group:FF:adjtempo",
+    "n": 24,
+    "worst": 47.5,
+    "second": 47.5,
+    "gap": 0
+   },
+   {
+    "id": "group:NC:volnegLo",
+    "n": 24,
+    "worst": 52.5,
+    "second": 52.5,
+    "gap": 0
+   },
+   {
+    "id": "group:R32:momentum",
+    "n": 24,
+    "worst": 36.71875,
+    "second": 36.65625,
+    "gap": 0.0625
+   },
+   {
+    "id": "group:S16:adjem",
+    "n": 24,
+    "worst": 20.75,
+    "second": 20.625,
+    "gap": 0.125
+   },
+   {
+    "id": "p17:delta_luck_S16_E8",
+    "n": 24,
+    "worst": 9.3125,
+    "second": 9.1875,
+    "gap": 0.125
+   },
+   {
+    "id": "p17:spread_seed_R32",
+    "n": 24,
+    "worst": 3.625,
+    "second": 3.5,
+    "gap": 0.125
+   },
+   {
+    "id": "group:R32:seed",
+    "n": 24,
+    "worst": 6.71875,
+    "second": 6.5625,
+    "gap": 0.15625
+   },
+   {
+    "id": "group:S16:luck",
+    "n": 24,
+    "worst": 35.9375,
+    "second": 35.75,
+    "gap": 0.1875
+   },
+   {
+    "id": "p17:delta_volHi_R32_S16",
+    "n": 24,
+    "worst": 6.25,
+    "second": 6.0625,
+    "gap": 0.1875
+   },
+   {
+    "id": "group:R32:adjtempo",
+    "n": 24,
+    "worst": 36.03125,
+    "second": 35.78125,
+    "gap": 0.25
+   },
+   {
+    "id": "p17:spread_volHi_S16",
+    "n": 24,
+    "worst": 32.75,
+    "second": 32.5,
+    "gap": 0.25
+   },
+   {
+    "id": "group:E8:adjem",
+    "n": 24,
+    "worst": 22.625,
+    "second": 22.25,
+    "gap": 0.375
+   },
+   {
+    "id": "group:E8:adjtempo",
+    "n": 24,
+    "worst": 45.375,
+    "second": 45,
+    "gap": 0.375
+   },
+   {
+    "id": "group:E8:luck",
+    "n": 24,
+    "worst": 39.75,
+    "second": 39.375,
+    "gap": 0.375
+   },
+   {
+    "id": "group:R32:sos",
+    "n": 24,
+    "worst": 27.03125,
+    "second": 26.5625,
+    "gap": 0.46875
+   }
+  ],
+  "loyoJointAnd": {
+   "bare": {
+    "nHolds": 0,
+    "nTotal": 24,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.13797620655132792
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2004,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "padded": {
+    "nHolds": 2,
+    "nTotal": 24,
+    "rate": 0.08333333333333333,
+    "ci95": [
+     0.023158815087796644,
+     0.2584880237049766
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   }
+  },
+  "perSeasonFailingChecks": {
+   "bare": {
+    "2002": [
+     "group:E8:momentum",
+     "group:FF:momentum",
+     "interaction:E8:rsxmomentum",
+     "interaction:FF:vollomomentum",
+     "combined229:FF:11",
+     "combined229:NC:23",
+     "p17:delta_momentum_S16_E8",
+     "p17:spread_adjtempo_E8"
+    ],
+    "2003": [
+     "p17:spread_adjtempo_S16",
+     "p17:spread_adjtempo_R32"
+    ],
+    "2004": [
+     "group:NC:volposLo",
+     "p17:delta_volHi_R32_S16"
+    ],
+    "2005": [
+     "p17:spread_volHi_S16",
+     "p17:delta_luck_E8_FF"
+    ],
+    "2006": [
+     "group:FF:adjoe",
+     "group:NC:volHi",
+     "interaction:R32:luckxadjde",
+     "interaction:S16:luckxadjde",
+     "interaction:FF:rsxmomentum",
+     "combined229:R32:3",
+     "combined229:R32:10",
+     "combined229:R32:11",
+     "combined229:R32:16",
+     "combined229:S16:0",
+     "combined229:S16:13",
+     "combined229:S16:21",
+     "combined229:S16:43",
+     "combined229:S16:44",
+     "combined229:FF:0",
+     "combined229:FF:6"
+    ],
+    "2007": [
+     "interaction:R32:luckxadjtempo",
+     "interaction:S16:luckxmomentum",
+     "combined229:R32:25",
+     "combined229:S16:1",
+     "p17:delta_adjtempo_E8_FF"
+    ],
+    "2008": [
+     "interaction:S16:rsxmomentum",
+     "combined229:R32:9",
+     "combined229:S16:9",
+     "combined229:S16:11",
+     "combined229:E8:1",
+     "p17:delta_momentum_E8_FF"
+    ],
+    "2009": [
+     "group:E8:luck",
+     "group:FF:luck",
+     "interaction:R32:adjdexmomentum",
+     "interaction:R32:luckxmomentum",
+     "interaction:FF:luckxmomentum",
+     "p17:delta_adjtempo_R32_S16",
+     "p17:spread_volHi_E8",
+     "champExtra:momentumAdjtempoProductMin"
+    ],
+    "2010": [
+     "group:S16:luck",
+     "group:E8:adjoe",
+     "interaction:S16:luckxadjoe",
+     "interaction:S16:luckxsos",
+     "interaction:S16:luckxadjtempo",
+     "interaction:E8:luckxadjoe",
+     "interaction:FF:luckxadjtempo",
+     "combined229:S16:3",
+     "combined229:S16:4",
+     "combined229:S16:30",
+     "combined229:E8:2",
+     "combined229:E8:29",
+     "combined229:NC:40"
+    ],
+    "2011": [
+     "group:E8:adjde",
+     "group:E8:rs",
+     "group:FF:seed",
+     "group:FF:adjem",
+     "group:FF:elo",
+     "group:FF:adjde",
+     "group:FF:rs",
+     "interaction:E8:adjdexsos",
+     "interaction:E8:luckxadjem",
+     "interaction:E8:luckxelo",
+     "interaction:E8:luckxadjde",
+     "interaction:E8:luckxrs",
+     "interaction:FF:adjoexrs",
+     "interaction:FF:adjemxsos",
+     "interaction:FF:adjdexsos",
+     "interaction:FF:luckxelo",
+     "interaction:FF:luckxadjde",
+     "interaction:FF:luckxrs",
+     "combined229:S16:2",
+     "combined229:S16:8",
+     "combined229:S16:31",
+     "combined229:E8:22",
+     "combined229:E8:23",
+     "combined229:E8:27",
+     "combined229:E8:30",
+     "combined229:E8:31",
+     "combined229:E8:35",
+     "combined229:E8:37",
+     "combined229:E8:38",
+     "combined229:E8:40",
+     "combined229:E8:41",
+     "combined229:FF:4",
+     "combined229:FF:5",
+     "combined229:FF:9",
+     "combined229:FF:10",
+     "combined229:FF:14",
+     "combined229:FF:17",
+     "combined229:FF:23",
+     "combined229:FF:24",
+     "combined229:FF:25",
+     "combined229:FF:27",
+     "combined229:FF:28",
+     "combined229:NC:3",
+     "combined229:NC:4",
+     "combined229:NC:6",
+     "combined229:NC:7",
+     "combined229:NC:8",
+     "combined229:NC:9",
+     "combined229:NC:11",
+     "combined229:NC:12",
+     "combined229:NC:13",
+     "combined229:NC:14",
+     "combined229:NC:18",
+     "combined229:NC:19",
+     "combined229:NC:20",
+     "combined229:NC:21",
+     "combined229:NC:24",
+     "combined229:NC:25",
+     "combined229:NC:26",
+     "combined229:NC:28",
+     "combined229:NC:29",
+     "combined229:NC:30",
+     "combined229:NC:31",
+     "combined229:NC:32",
+     "combined229:NC:33",
+     "combined229:NC:34",
+     "combined229:NC:35",
+     "combined229:NC:36",
+     "combined229:NC:38",
+     "p17:delta_momentum_R32_S16",
+     "p17:spread_seed_S16"
+    ],
+    "2012": [
+     "group:R32:adjem",
+     "group:R32:adjoe",
+     "interaction:R32:adjoexrs",
+     "interaction:R32:adjemxsos",
+     "interaction:R32:luckxadjoe",
+     "interaction:R32:luckxrs",
+     "interaction:R32:luckxsos",
+     "interaction:R32:luckxseed",
+     "interaction:R32:adjoexadjtempo",
+     "combined229:R32:5"
+    ],
+    "2013": [
+     "interaction:NC:volhixadjde",
+     "combined229:E8:9",
+     "p17:delta_volHi_S16_E8"
+    ],
+    "2014": [
+     "group:R32:adjtempo",
+     "group:S16:adjtempo",
+     "group:E8:adjtempo",
+     "interaction:S16:adjdexmomentum",
+     "interaction:S16:volhixadjtempo",
+     "interaction:E8:luckxmomentum",
+     "interaction:E8:luckxadjtempo",
+     "interaction:NC:volhixelo",
+     "interaction:NC:volhixadjem",
+     "interaction:NC:volhixrs",
+     "combined229:R32:13",
+     "combined229:E8:16",
+     "combined229:E8:18",
+     "combined229:E8:21",
+     "p17:ff_semiA_adjem_gap"
+    ],
+    "2015": [
+     "interaction:NC:volnegxmomentum",
+     "combined229:NC:0",
+     "combined229:NC:41"
+    ],
+    "2016": [
+     "group:R32:seed",
+     "group:R32:sos",
+     "interaction:R32:volnegxadjtempo",
+     "combined229:R32:17",
+     "combined229:R32:32",
+     "combined229:S16:15",
+     "combined229:S16:20",
+     "combined229:S16:23",
+     "combined229:S16:27",
+     "combined229:E8:6",
+     "combined229:E8:25"
+    ],
+    "2017": [
+     "group:E8:volposLo",
+     "combined229:FF:18",
+     "combined229:FF:19",
+     "p17:delta_adjtempo_S16_E8",
+     "p17:delta_volHi_E8_FF"
+    ],
+    "2018": [
+     "group:E8:volnegLo",
+     "interaction:E8:luckxseed",
+     "interaction:FF:volloluck",
+     "combined229:S16:17",
+     "combined229:S16:18",
+     "combined229:S16:26",
+     "combined229:S16:29",
+     "combined229:FF:1",
+     "combined229:FF:2",
+     "combined229:FF:3",
+     "combined229:FF:8",
+     "combined229:FF:12",
+     "combined229:FF:13",
+     "combined229:FF:15",
+     "combined229:FF:16",
+     "combined229:FF:20",
+     "combined229:FF:21",
+     "combined229:FF:22",
+     "combined229:FF:26",
+     "combined229:FF:29",
+     "combined229:FF:31",
+     "p17:spread_seed_R32"
+    ],
+    "2019": [
+     "group:NC:adjtempo",
+     "interaction:NC:volhixadjtempo",
+     "combined229:NC:5",
+     "combined229:NC:37",
+     "p17:delta_luck_S16_E8"
+    ],
+    "2021": [
+     "group:R32:elo",
+     "group:R32:adjde",
+     "group:R32:rs",
+     "group:R32:momentum",
+     "group:S16:seed",
+     "group:S16:elo",
+     "group:S16:adjde",
+     "group:S16:rs",
+     "group:S16:sos",
+     "group:E8:sos",
+     "interaction:R32:rsxmomentum",
+     "interaction:S16:adjemxsos",
+     "interaction:S16:adjdexsos",
+     "interaction:S16:luckxelo",
+     "interaction:S16:luckxrs",
+     "interaction:S16:luckxseed",
+     "interaction:E8:luckxsos",
+     "interaction:NC:volhixluck",
+     "interaction:NC:volnegxsos",
+     "combined229:S16:16",
+     "combined229:S16:22",
+     "combined229:S16:28",
+     "combined229:S16:32",
+     "combined229:S16:34",
+     "combined229:S16:35",
+     "combined229:S16:36",
+     "combined229:S16:37",
+     "combined229:S16:38",
+     "combined229:S16:39",
+     "combined229:S16:41",
+     "combined229:S16:42",
+     "combined229:E8:5",
+     "combined229:E8:7",
+     "combined229:NC:39"
+    ],
+    "2022": [
+     "group:R32:luck",
+     "group:S16:adjem",
+     "group:E8:seed",
+     "group:E8:adjem",
+     "group:E8:elo",
+     "interaction:R32:luckxadjem",
+     "interaction:S16:adjoexrs",
+     "interaction:S16:luckxadjem",
+     "interaction:E8:adjoexrs",
+     "interaction:E8:adjemxsos",
+     "combined229:E8:8",
+     "combined229:E8:11",
+     "combined229:E8:12",
+     "combined229:E8:14",
+     "combined229:E8:19",
+     "combined229:E8:20",
+     "combined229:E8:28",
+     "combined229:E8:32",
+     "combined229:E8:33",
+     "combined229:E8:43",
+     "combined229:FF:7",
+     "combined229:NC:1",
+     "combined229:NC:10",
+     "combined229:NC:15",
+     "combined229:NC:16",
+     "combined229:NC:17",
+     "combined229:NC:22",
+     "combined229:NC:27",
+     "combined229:NC:42",
+     "p17:e8_trigger_worst_sos_rank"
+    ],
+    "2023": [
+     "group:S16:adjoe",
+     "group:FF:sos",
+     "interaction:R32:adjdexsos",
+     "interaction:FF:luckxadjem",
+     "interaction:FF:luckxadjoe",
+     "interaction:FF:luckxsos",
+     "interaction:FF:luckxseed",
+     "combined229:R32:8",
+     "combined229:S16:5",
+     "combined229:S16:6",
+     "combined229:S16:7",
+     "combined229:S16:10",
+     "combined229:S16:12",
+     "combined229:S16:14",
+     "combined229:S16:19",
+     "combined229:S16:24",
+     "combined229:S16:25",
+     "combined229:S16:33",
+     "combined229:S16:40",
+     "combined229:E8:0",
+     "combined229:E8:3",
+     "combined229:E8:4",
+     "combined229:E8:10",
+     "combined229:E8:13",
+     "combined229:E8:15",
+     "combined229:E8:17",
+     "combined229:E8:24",
+     "combined229:E8:26",
+     "combined229:E8:34",
+     "combined229:E8:39",
+     "combined229:E8:42",
+     "combined229:E8:44"
+    ],
+    "2024": [
+     "group:S16:momentum",
+     "interaction:R32:luckxelo",
+     "interaction:R32:volhixadjoe",
+     "interaction:E8:adjdexmomentum",
+     "interaction:FF:adjdexmomentum",
+     "combined229:R32:1",
+     "combined229:R32:2",
+     "combined229:R32:4",
+     "combined229:R32:6",
+     "combined229:R32:7",
+     "combined229:R32:12",
+     "combined229:R32:14",
+     "combined229:R32:15",
+     "combined229:R32:18",
+     "combined229:R32:19",
+     "combined229:R32:20",
+     "combined229:R32:21",
+     "combined229:R32:22",
+     "combined229:R32:23",
+     "combined229:R32:24",
+     "combined229:R32:26",
+     "combined229:R32:27",
+     "combined229:R32:28",
+     "combined229:R32:29",
+     "combined229:R32:30",
+     "combined229:R32:31",
+     "combined229:R32:33",
+     "combined229:R32:34",
+     "combined229:R32:35",
+     "combined229:R32:36",
+     "combined229:R32:37",
+     "combined229:R32:38",
+     "combined229:R32:39",
+     "combined229:R32:40",
+     "combined229:R32:41",
+     "combined229:FF:30",
+     "p17:delta_luck_R32_S16"
+    ],
+    "2025": [
+     "group:S16:volposLo",
+     "interaction:NC:volhixmomentum",
+     "combined229:R32:0"
+    ],
+    "2026": [
+     "interaction:NC:volnegxluck",
+     "combined229:E8:36",
+     "combined229:NC:2",
+     "p17:nc_adjtempo_gap"
+    ]
+   },
+   "padded": {
+    "2002": [
+     "group:E8:momentum",
+     "group:FF:momentum",
+     "interaction:FF:vollomomentum",
+     "p17:delta_momentum_S16_E8"
+    ],
+    "2003": [
+     "p17:spread_adjtempo_S16",
+     "p17:spread_adjtempo_R32"
+    ],
+    "2005": [
+     "p17:delta_luck_E8_FF"
+    ],
+    "2006": [
+     "group:FF:adjoe",
+     "interaction:R32:luckxadjde",
+     "interaction:S16:luckxadjde",
+     "interaction:FF:rsxmomentum",
+     "combined229:R32:3",
+     "combined229:R32:11",
+     "combined229:R32:16",
+     "combined229:S16:0",
+     "combined229:S16:43",
+     "combined229:S16:44",
+     "combined229:FF:0"
+    ],
+    "2007": [
+     "interaction:R32:luckxadjtempo",
+     "interaction:S16:luckxmomentum",
+     "combined229:R32:25",
+     "combined229:S16:1",
+     "p17:delta_adjtempo_E8_FF"
+    ],
+    "2008": [
+     "combined229:S16:11",
+     "combined229:E8:1",
+     "p17:delta_momentum_E8_FF"
+    ],
+    "2009": [
+     "interaction:R32:luckxmomentum",
+     "p17:delta_adjtempo_R32_S16",
+     "p17:spread_volHi_E8"
+    ],
+    "2010": [
+     "group:E8:adjoe",
+     "interaction:S16:luckxadjoe",
+     "interaction:S16:luckxsos",
+     "interaction:S16:luckxadjtempo",
+     "interaction:E8:luckxadjoe",
+     "interaction:FF:luckxadjtempo",
+     "combined229:S16:4",
+     "combined229:S16:30",
+     "combined229:E8:29",
+     "combined229:NC:40"
+    ],
+    "2011": [
+     "group:E8:rs",
+     "group:FF:seed",
+     "group:FF:adjem",
+     "group:FF:elo",
+     "group:FF:adjde",
+     "group:FF:rs",
+     "interaction:E8:adjdexsos",
+     "interaction:E8:luckxadjem",
+     "interaction:E8:luckxelo",
+     "interaction:E8:luckxadjde",
+     "interaction:E8:luckxrs",
+     "interaction:FF:adjoexrs",
+     "interaction:FF:adjemxsos",
+     "interaction:FF:adjdexsos",
+     "interaction:FF:luckxelo",
+     "interaction:FF:luckxrs",
+     "combined229:S16:2",
+     "combined229:E8:23",
+     "combined229:E8:30",
+     "combined229:E8:31",
+     "combined229:E8:35",
+     "combined229:E8:38",
+     "combined229:E8:40",
+     "combined229:E8:41",
+     "combined229:FF:5",
+     "combined229:FF:9",
+     "combined229:FF:10",
+     "combined229:FF:14",
+     "combined229:FF:17",
+     "combined229:FF:23",
+     "combined229:FF:24",
+     "combined229:FF:25",
+     "combined229:FF:28",
+     "combined229:NC:3",
+     "combined229:NC:6",
+     "combined229:NC:7",
+     "combined229:NC:8",
+     "combined229:NC:9",
+     "combined229:NC:11",
+     "combined229:NC:12",
+     "combined229:NC:13",
+     "combined229:NC:14",
+     "combined229:NC:18",
+     "combined229:NC:19",
+     "combined229:NC:20",
+     "combined229:NC:21",
+     "combined229:NC:24",
+     "combined229:NC:26",
+     "combined229:NC:28",
+     "combined229:NC:29",
+     "combined229:NC:30",
+     "combined229:NC:31",
+     "combined229:NC:32",
+     "combined229:NC:33",
+     "combined229:NC:34",
+     "combined229:NC:38",
+     "p17:delta_momentum_R32_S16",
+     "p17:spread_seed_S16"
+    ],
+    "2012": [
+     "group:R32:adjem",
+     "group:R32:adjoe",
+     "interaction:R32:adjoexrs",
+     "interaction:R32:adjemxsos",
+     "interaction:R32:luckxadjoe",
+     "interaction:R32:luckxrs",
+     "interaction:R32:luckxsos",
+     "interaction:R32:adjoexadjtempo"
+    ],
+    "2013": [
+     "combined229:E8:9"
+    ],
+    "2014": [
+     "group:S16:adjtempo",
+     "interaction:S16:volhixadjtempo",
+     "interaction:NC:volhixelo",
+     "interaction:NC:volhixrs",
+     "combined229:R32:13",
+     "combined229:E8:18",
+     "combined229:E8:21",
+     "p17:ff_semiA_adjem_gap"
+    ],
+    "2015": [
+     "interaction:NC:volnegxmomentum"
+    ],
+    "2016": [
+     "group:R32:seed",
+     "group:R32:sos",
+     "interaction:R32:volnegxadjtempo",
+     "combined229:S16:20",
+     "combined229:S16:23",
+     "combined229:E8:25"
+    ],
+    "2017": [
+     "group:E8:volposLo",
+     "combined229:FF:18",
+     "p17:delta_adjtempo_S16_E8",
+     "p17:delta_volHi_E8_FF"
+    ],
+    "2018": [
+     "group:E8:volnegLo",
+     "interaction:FF:volloluck",
+     "combined229:S16:17",
+     "combined229:S16:18",
+     "combined229:S16:26",
+     "combined229:S16:29",
+     "combined229:FF:2",
+     "combined229:FF:3",
+     "combined229:FF:8",
+     "combined229:FF:13",
+     "combined229:FF:15",
+     "combined229:FF:16",
+     "combined229:FF:21",
+     "combined229:FF:22",
+     "combined229:FF:26",
+     "combined229:FF:29",
+     "combined229:FF:31"
+    ],
+    "2021": [
+     "group:R32:elo",
+     "group:R32:adjde",
+     "group:R32:rs",
+     "group:S16:seed",
+     "group:S16:elo",
+     "group:S16:adjde",
+     "group:S16:rs",
+     "group:S16:sos",
+     "group:E8:sos",
+     "interaction:R32:rsxmomentum",
+     "interaction:S16:adjemxsos",
+     "interaction:S16:adjdexsos",
+     "interaction:S16:luckxelo",
+     "interaction:S16:luckxrs",
+     "interaction:E8:luckxsos",
+     "interaction:NC:volhixluck",
+     "combined229:S16:36",
+     "combined229:S16:37",
+     "combined229:S16:39",
+     "combined229:S16:41",
+     "combined229:S16:42"
+    ],
+    "2022": [
+     "group:R32:luck",
+     "group:E8:seed",
+     "group:E8:elo",
+     "interaction:S16:adjoexrs",
+     "interaction:S16:luckxadjem",
+     "interaction:E8:adjoexrs",
+     "interaction:E8:adjemxsos",
+     "combined229:E8:8",
+     "combined229:E8:19",
+     "combined229:E8:28",
+     "combined229:E8:32",
+     "combined229:FF:7",
+     "combined229:NC:1",
+     "combined229:NC:10",
+     "combined229:NC:15",
+     "combined229:NC:16",
+     "combined229:NC:17",
+     "combined229:NC:27",
+     "combined229:NC:42",
+     "p17:e8_trigger_worst_sos_rank"
+    ],
+    "2023": [
+     "group:S16:adjoe",
+     "interaction:R32:adjdexsos",
+     "interaction:FF:luckxadjoe",
+     "interaction:FF:luckxsos",
+     "combined229:S16:5",
+     "combined229:S16:24",
+     "combined229:E8:0",
+     "combined229:E8:4",
+     "combined229:E8:13",
+     "combined229:E8:15",
+     "combined229:E8:17",
+     "combined229:E8:34",
+     "combined229:E8:39",
+     "combined229:E8:44"
+    ],
+    "2024": [
+     "group:S16:momentum",
+     "interaction:R32:luckxelo",
+     "interaction:R32:volhixadjoe",
+     "interaction:E8:adjdexmomentum",
+     "interaction:FF:adjdexmomentum",
+     "combined229:R32:1",
+     "combined229:R32:2",
+     "combined229:R32:6",
+     "combined229:R32:12",
+     "combined229:R32:14",
+     "combined229:R32:15",
+     "combined229:R32:19",
+     "combined229:R32:20",
+     "combined229:R32:22",
+     "combined229:R32:23",
+     "combined229:R32:24",
+     "combined229:R32:26",
+     "combined229:R32:27",
+     "combined229:R32:28",
+     "combined229:R32:30",
+     "combined229:R32:31",
+     "combined229:R32:33",
+     "combined229:R32:34",
+     "combined229:R32:35",
+     "combined229:R32:36",
+     "combined229:R32:37",
+     "combined229:R32:38",
+     "combined229:R32:41",
+     "combined229:FF:30",
+     "p17:delta_luck_R32_S16"
+    ],
+    "2025": [
+     "group:S16:volposLo",
+     "interaction:NC:volhixmomentum"
+    ],
+    "2026": [
+     "interaction:NC:volnegxluck",
+     "combined229:E8:36"
+    ]
+   }
+  },
+  "mostFrequentlyBreakingChecks": {
+   "bare": [
+    {
+     "id": "group:E8:momentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:FF:momentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:E8:rsxmomentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:FF:vollomomentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:FF:11",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:NC:23",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:delta_momentum_S16_E8",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_adjtempo_E8",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_adjtempo_S16",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_adjtempo_R32",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:NC:volposLo",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:delta_volHi_R32_S16",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_volHi_S16",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:delta_luck_E8_FF",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:FF:adjoe",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:NC:volHi",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:R32:luckxadjde",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:S16:luckxadjde",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:FF:rsxmomentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:R32:3",
+     "foldsBroken": 1
+    }
+   ],
+   "padded": [
+    {
+     "id": "group:E8:momentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:FF:momentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:FF:vollomomentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:delta_momentum_S16_E8",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_adjtempo_S16",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:spread_adjtempo_R32",
+     "foldsBroken": 1
+    },
+    {
+     "id": "p17:delta_luck_E8_FF",
+     "foldsBroken": 1
+    },
+    {
+     "id": "group:FF:adjoe",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:R32:luckxadjde",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:S16:luckxadjde",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:FF:rsxmomentum",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:R32:3",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:R32:11",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:R32:16",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:S16:0",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:S16:43",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:S16:44",
+     "foldsBroken": 1
+    },
+    {
+     "id": "combined229:FF:0",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:R32:luckxadjtempo",
+     "foldsBroken": 1
+    },
+    {
+     "id": "interaction:S16:luckxmomentum",
+     "foldsBroken": 1
+    }
+   ]
+  },
+  "dependence": {
+   "nRaw": 349,
+   "nUsable": 231,
+   "nEffective": 8.670373110878842,
+   "pctEffective": 3.753408273107724,
+   "note": "from each check's own blind-LOYO pass/fail across 24 held-out folds -- approximate (small N), not a Monte Carlo correlation estimate"
+  },
+  "fragileCount": 347,
+  "robustCount": 2,
+  "fragileCheckIds": [
+   "champExtra:momentumAdjtempoProductMin",
+   "combined229:E8:0",
+   "combined229:E8:1",
+   "combined229:E8:10",
+   "combined229:E8:11",
+   "combined229:E8:12",
+   "combined229:E8:13",
+   "combined229:E8:14",
+   "combined229:E8:15",
+   "combined229:E8:16",
+   "combined229:E8:17",
+   "combined229:E8:18",
+   "combined229:E8:19",
+   "combined229:E8:2",
+   "combined229:E8:20",
+   "combined229:E8:21",
+   "combined229:E8:22",
+   "combined229:E8:23",
+   "combined229:E8:24",
+   "combined229:E8:25",
+   "combined229:E8:26",
+   "combined229:E8:27",
+   "combined229:E8:28",
+   "combined229:E8:29",
+   "combined229:E8:3",
+   "combined229:E8:30",
+   "combined229:E8:31",
+   "combined229:E8:32",
+   "combined229:E8:33",
+   "combined229:E8:34",
+   "combined229:E8:35",
+   "combined229:E8:36",
+   "combined229:E8:37",
+   "combined229:E8:38",
+   "combined229:E8:39",
+   "combined229:E8:4",
+   "combined229:E8:40",
+   "combined229:E8:41",
+   "combined229:E8:42",
+   "combined229:E8:43",
+   "combined229:E8:44",
+   "combined229:E8:5",
+   "combined229:E8:6",
+   "combined229:E8:7",
+   "combined229:E8:8",
+   "combined229:E8:9",
+   "combined229:FF:0",
+   "combined229:FF:1",
+   "combined229:FF:10",
+   "combined229:FF:11",
+   "combined229:FF:12",
+   "combined229:FF:13",
+   "combined229:FF:14",
+   "combined229:FF:15",
+   "combined229:FF:16",
+   "combined229:FF:17",
+   "combined229:FF:18",
+   "combined229:FF:19",
+   "combined229:FF:2",
+   "combined229:FF:20",
+   "combined229:FF:21",
+   "combined229:FF:22",
+   "combined229:FF:23",
+   "combined229:FF:24",
+   "combined229:FF:25",
+   "combined229:FF:26",
+   "combined229:FF:27",
+   "combined229:FF:28",
+   "combined229:FF:29",
+   "combined229:FF:3",
+   "combined229:FF:30",
+   "combined229:FF:31",
+   "combined229:FF:4",
+   "combined229:FF:5",
+   "combined229:FF:6",
+   "combined229:FF:7",
+   "combined229:FF:8",
+   "combined229:FF:9",
+   "combined229:NC:0",
+   "combined229:NC:1",
+   "combined229:NC:10",
+   "combined229:NC:11",
+   "combined229:NC:12",
+   "combined229:NC:13",
+   "combined229:NC:14",
+   "combined229:NC:15",
+   "combined229:NC:16",
+   "combined229:NC:17",
+   "combined229:NC:18",
+   "combined229:NC:19",
+   "combined229:NC:2",
+   "combined229:NC:20",
+   "combined229:NC:21",
+   "combined229:NC:22",
+   "combined229:NC:23",
+   "combined229:NC:24",
+   "combined229:NC:25",
+   "combined229:NC:26",
+   "combined229:NC:27",
+   "combined229:NC:28",
+   "combined229:NC:29",
+   "combined229:NC:3",
+   "combined229:NC:30",
+   "combined229:NC:31",
+   "combined229:NC:32",
+   "combined229:NC:33",
+   "combined229:NC:34",
+   "combined229:NC:35",
+   "combined229:NC:36",
+   "combined229:NC:37",
+   "combined229:NC:38",
+   "combined229:NC:39",
+   "combined229:NC:4",
+   "combined229:NC:40",
+   "combined229:NC:41",
+   "combined229:NC:42",
+   "combined229:NC:5",
+   "combined229:NC:6",
+   "combined229:NC:7",
+   "combined229:NC:8",
+   "combined229:NC:9",
+   "combined229:R32:0",
+   "combined229:R32:1",
+   "combined229:R32:10",
+   "combined229:R32:11",
+   "combined229:R32:12",
+   "combined229:R32:13",
+   "combined229:R32:14",
+   "combined229:R32:15",
+   "combined229:R32:16",
+   "combined229:R32:17",
+   "combined229:R32:18",
+   "combined229:R32:19",
+   "combined229:R32:2",
+   "combined229:R32:20",
+   "combined229:R32:21",
+   "combined229:R32:22",
+   "combined229:R32:23",
+   "combined229:R32:24",
+   "combined229:R32:25",
+   "combined229:R32:26",
+   "combined229:R32:27",
+   "combined229:R32:28",
+   "combined229:R32:29",
+   "combined229:R32:3",
+   "combined229:R32:30",
+   "combined229:R32:31",
+   "combined229:R32:32",
+   "combined229:R32:33",
+   "combined229:R32:34",
+   "combined229:R32:35",
+   "combined229:R32:36",
+   "combined229:R32:37",
+   "combined229:R32:38",
+   "combined229:R32:39",
+   "combined229:R32:4",
+   "combined229:R32:40",
+   "combined229:R32:41",
+   "combined229:R32:5",
+   "combined229:R32:6",
+   "combined229:R32:7",
+   "combined229:R32:8",
+   "combined229:R32:9",
+   "combined229:S16:0",
+   "combined229:S16:1",
+   "combined229:S16:10",
+   "combined229:S16:11",
+   "combined229:S16:12",
+   "combined229:S16:13",
+   "combined229:S16:14",
+   "combined229:S16:15",
+   "combined229:S16:16",
+   "combined229:S16:17",
+   "combined229:S16:18",
+   "combined229:S16:19",
+   "combined229:S16:2",
+   "combined229:S16:20",
+   "combined229:S16:21",
+   "combined229:S16:22",
+   "combined229:S16:23",
+   "combined229:S16:24",
+   "combined229:S16:25",
+   "combined229:S16:26",
+   "combined229:S16:27",
+   "combined229:S16:28",
+   "combined229:S16:29",
+   "combined229:S16:3",
+   "combined229:S16:30",
+   "combined229:S16:31",
+   "combined229:S16:32",
+   "combined229:S16:33",
+   "combined229:S16:34",
+   "combined229:S16:35",
+   "combined229:S16:36",
+   "combined229:S16:37",
+   "combined229:S16:38",
+   "combined229:S16:39",
+   "combined229:S16:4",
+   "combined229:S16:40",
+   "combined229:S16:41",
+   "combined229:S16:42",
+   "combined229:S16:43",
+   "combined229:S16:44",
+   "combined229:S16:5",
+   "combined229:S16:6",
+   "combined229:S16:7",
+   "combined229:S16:8",
+   "combined229:S16:9",
+   "group:E8:adjde",
+   "group:E8:adjem",
+   "group:E8:adjoe",
+   "group:E8:adjtempo",
+   "group:E8:elo",
+   "group:E8:luck",
+   "group:E8:momentum",
+   "group:E8:rs",
+   "group:E8:seed",
+   "group:E8:sos",
+   "group:E8:volnegLo",
+   "group:E8:volposLo",
+   "group:FF:adjde",
+   "group:FF:adjem",
+   "group:FF:adjoe",
+   "group:FF:elo",
+   "group:FF:luck",
+   "group:FF:momentum",
+   "group:FF:rs",
+   "group:FF:seed",
+   "group:FF:sos",
+   "group:NC:adjtempo",
+   "group:NC:volHi",
+   "group:NC:volposLo",
+   "group:R32:adjde",
+   "group:R32:adjem",
+   "group:R32:adjoe",
+   "group:R32:adjtempo",
+   "group:R32:elo",
+   "group:R32:luck",
+   "group:R32:momentum",
+   "group:R32:rs",
+   "group:R32:seed",
+   "group:R32:sos",
+   "group:S16:adjde",
+   "group:S16:adjem",
+   "group:S16:adjoe",
+   "group:S16:adjtempo",
+   "group:S16:elo",
+   "group:S16:luck",
+   "group:S16:momentum",
+   "group:S16:rs",
+   "group:S16:seed",
+   "group:S16:sos",
+   "group:S16:volposLo",
+   "interaction:E8:adjdexmomentum",
+   "interaction:E8:adjdexsos",
+   "interaction:E8:adjemxsos",
+   "interaction:E8:adjoexrs",
+   "interaction:E8:luckxadjde",
+   "interaction:E8:luckxadjem",
+   "interaction:E8:luckxadjoe",
+   "interaction:E8:luckxadjtempo",
+   "interaction:E8:luckxelo",
+   "interaction:E8:luckxmomentum",
+   "interaction:E8:luckxrs",
+   "interaction:E8:luckxseed",
+   "interaction:E8:luckxsos",
+   "interaction:E8:rsxmomentum",
+   "interaction:FF:adjdexmomentum",
+   "interaction:FF:adjdexsos",
+   "interaction:FF:adjemxsos",
+   "interaction:FF:adjoexrs",
+   "interaction:FF:luckxadjde",
+   "interaction:FF:luckxadjem",
+   "interaction:FF:luckxadjoe",
+   "interaction:FF:luckxadjtempo",
+   "interaction:FF:luckxelo",
+   "interaction:FF:luckxmomentum",
+   "interaction:FF:luckxrs",
+   "interaction:FF:luckxseed",
+   "interaction:FF:luckxsos",
+   "interaction:FF:rsxmomentum",
+   "interaction:FF:volloluck",
+   "interaction:FF:vollomomentum",
+   "interaction:NC:volhixadjde",
+   "interaction:NC:volhixadjem",
+   "interaction:NC:volhixadjtempo",
+   "interaction:NC:volhixelo",
+   "interaction:NC:volhixluck",
+   "interaction:NC:volhixmomentum",
+   "interaction:NC:volhixrs",
+   "interaction:NC:volnegxluck",
+   "interaction:NC:volnegxmomentum",
+   "interaction:NC:volnegxsos",
+   "interaction:R32:adjdexmomentum",
+   "interaction:R32:adjdexsos",
+   "interaction:R32:adjemxsos",
+   "interaction:R32:adjoexadjtempo",
+   "interaction:R32:adjoexrs",
+   "interaction:R32:luckxadjde",
+   "interaction:R32:luckxadjem",
+   "interaction:R32:luckxadjoe",
+   "interaction:R32:luckxadjtempo",
+   "interaction:R32:luckxelo",
+   "interaction:R32:luckxmomentum",
+   "interaction:R32:luckxrs",
+   "interaction:R32:luckxseed",
+   "interaction:R32:luckxsos",
+   "interaction:R32:rsxmomentum",
+   "interaction:R32:volhixadjoe",
+   "interaction:R32:volnegxadjtempo",
+   "interaction:S16:adjdexmomentum",
+   "interaction:S16:adjdexsos",
+   "interaction:S16:adjemxsos",
+   "interaction:S16:adjoexrs",
+   "interaction:S16:luckxadjde",
+   "interaction:S16:luckxadjem",
+   "interaction:S16:luckxadjoe",
+   "interaction:S16:luckxadjtempo",
+   "interaction:S16:luckxelo",
+   "interaction:S16:luckxmomentum",
+   "interaction:S16:luckxrs",
+   "interaction:S16:luckxseed",
+   "interaction:S16:luckxsos",
+   "interaction:S16:rsxmomentum",
+   "interaction:S16:volhixadjtempo",
+   "p17:delta_adjtempo_E8_FF",
+   "p17:delta_adjtempo_R32_S16",
+   "p17:delta_adjtempo_S16_E8",
+   "p17:delta_luck_E8_FF",
+   "p17:delta_luck_R32_S16",
+   "p17:delta_luck_S16_E8",
+   "p17:delta_momentum_E8_FF",
+   "p17:delta_momentum_R32_S16",
+   "p17:delta_momentum_S16_E8",
+   "p17:delta_volHi_E8_FF",
+   "p17:delta_volHi_R32_S16",
+   "p17:delta_volHi_S16_E8",
+   "p17:e8_trigger_worst_sos_rank",
+   "p17:ff_semiA_adjem_gap",
+   "p17:nc_adjtempo_gap",
+   "p17:spread_adjtempo_E8",
+   "p17:spread_adjtempo_R32",
+   "p17:spread_adjtempo_S16",
+   "p17:spread_seed_R32",
+   "p17:spread_seed_S16",
+   "p17:spread_volHi_E8",
+   "p17:spread_volHi_S16"
+  ],
+  "allCheckIds": [
+   "group:R32:seed",
+   "group:R32:adjem",
+   "group:R32:elo",
+   "group:R32:adjoe",
+   "group:R32:adjde",
+   "group:R32:rs",
+   "group:R32:sos",
+   "group:R32:momentum",
+   "group:R32:adjtempo",
+   "group:R32:luck",
+   "group:S16:seed",
+   "group:S16:adjem",
+   "group:S16:elo",
+   "group:S16:adjoe",
+   "group:S16:adjde",
+   "group:S16:rs",
+   "group:S16:sos",
+   "group:S16:momentum",
+   "group:S16:adjtempo",
+   "group:S16:luck",
+   "group:S16:volposLo",
+   "group:E8:seed",
+   "group:E8:adjem",
+   "group:E8:elo",
+   "group:E8:adjoe",
+   "group:E8:adjde",
+   "group:E8:rs",
+   "group:E8:sos",
+   "group:E8:momentum",
+   "group:E8:adjtempo",
+   "group:E8:luck",
+   "group:E8:volposLo",
+   "group:E8:volnegLo",
+   "group:FF:seed",
+   "group:FF:adjem",
+   "group:FF:elo",
+   "group:FF:adjoe",
+   "group:FF:adjde",
+   "group:FF:rs",
+   "group:FF:sos",
+   "group:FF:momentum",
+   "group:FF:adjtempo",
+   "group:FF:luck",
+   "group:NC:adjtempo",
+   "group:NC:volHi",
+   "group:NC:volposLo",
+   "group:NC:volnegLo",
+   "interaction:R32:adjoexrs",
+   "interaction:R32:adjemxsos",
+   "interaction:R32:adjdexmomentum",
+   "interaction:R32:adjdexsos",
+   "interaction:R32:rsxmomentum",
+   "interaction:R32:luckxadjem",
+   "interaction:R32:luckxelo",
+   "interaction:R32:luckxadjoe",
+   "interaction:R32:luckxadjde",
+   "interaction:R32:luckxrs",
+   "interaction:R32:luckxsos",
+   "interaction:R32:luckxmomentum",
+   "interaction:R32:luckxadjtempo",
+   "interaction:R32:luckxseed",
+   "interaction:R32:volhixadjoe",
+   "interaction:R32:volnegxadjtempo",
+   "interaction:R32:adjoexadjtempo",
+   "interaction:S16:adjoexrs",
+   "interaction:S16:adjemxsos",
+   "interaction:S16:adjdexmomentum",
+   "interaction:S16:adjdexsos",
+   "interaction:S16:rsxmomentum",
+   "interaction:S16:luckxadjem",
+   "interaction:S16:luckxelo",
+   "interaction:S16:luckxadjoe",
+   "interaction:S16:luckxadjde",
+   "interaction:S16:luckxrs",
+   "interaction:S16:luckxsos",
+   "interaction:S16:luckxmomentum",
+   "interaction:S16:luckxadjtempo",
+   "interaction:S16:luckxseed",
+   "interaction:S16:volhixadjtempo",
+   "interaction:E8:adjoexrs",
+   "interaction:E8:adjemxsos",
+   "interaction:E8:adjdexmomentum",
+   "interaction:E8:adjdexsos",
+   "interaction:E8:rsxmomentum",
+   "interaction:E8:luckxadjem",
+   "interaction:E8:luckxelo",
+   "interaction:E8:luckxadjoe",
+   "interaction:E8:luckxadjde",
+   "interaction:E8:luckxrs",
+   "interaction:E8:luckxsos",
+   "interaction:E8:luckxmomentum",
+   "interaction:E8:luckxadjtempo",
+   "interaction:E8:luckxseed",
+   "interaction:FF:adjoexrs",
+   "interaction:FF:adjemxsos",
+   "interaction:FF:adjdexmomentum",
+   "interaction:FF:adjdexsos",
+   "interaction:FF:rsxmomentum",
+   "interaction:FF:luckxadjem",
+   "interaction:FF:luckxelo",
+   "interaction:FF:luckxadjoe",
+   "interaction:FF:luckxadjde",
+   "interaction:FF:luckxrs",
+   "interaction:FF:luckxsos",
+   "interaction:FF:luckxmomentum",
+   "interaction:FF:luckxadjtempo",
+   "interaction:FF:luckxseed",
+   "interaction:FF:vollomomentum",
+   "interaction:FF:volloluck",
+   "interaction:NC:volhixadjde",
+   "interaction:NC:volhixluck",
+   "interaction:NC:volhixadjtempo",
+   "interaction:NC:volhixmomentum",
+   "interaction:NC:volhixelo",
+   "interaction:NC:volhixadjem",
+   "interaction:NC:volhixrs",
+   "interaction:NC:volnegxsos",
+   "interaction:NC:volnegxmomentum",
+   "interaction:NC:volnegxluck",
+   "combined229:R32:0",
+   "combined229:R32:1",
+   "combined229:R32:2",
+   "combined229:R32:3",
+   "combined229:R32:4",
+   "combined229:R32:5",
+   "combined229:R32:6",
+   "combined229:R32:7",
+   "combined229:R32:8",
+   "combined229:R32:9",
+   "combined229:R32:10",
+   "combined229:R32:11",
+   "combined229:R32:12",
+   "combined229:R32:13",
+   "combined229:R32:14",
+   "combined229:R32:15",
+   "combined229:R32:16",
+   "combined229:R32:17",
+   "combined229:R32:18",
+   "combined229:R32:19",
+   "combined229:R32:20",
+   "combined229:R32:21",
+   "combined229:R32:22",
+   "combined229:R32:23",
+   "combined229:R32:24",
+   "combined229:R32:25",
+   "combined229:R32:26",
+   "combined229:R32:27",
+   "combined229:R32:28",
+   "combined229:R32:29",
+   "combined229:R32:30",
+   "combined229:R32:31",
+   "combined229:R32:32",
+   "combined229:R32:33",
+   "combined229:R32:34",
+   "combined229:R32:35",
+   "combined229:R32:36",
+   "combined229:R32:37",
+   "combined229:R32:38",
+   "combined229:R32:39",
+   "combined229:R32:40",
+   "combined229:R32:41",
+   "combined229:S16:0",
+   "combined229:S16:1",
+   "combined229:S16:2",
+   "combined229:S16:3",
+   "combined229:S16:4",
+   "combined229:S16:5",
+   "combined229:S16:6",
+   "combined229:S16:7",
+   "combined229:S16:8",
+   "combined229:S16:9",
+   "combined229:S16:10",
+   "combined229:S16:11",
+   "combined229:S16:12",
+   "combined229:S16:13",
+   "combined229:S16:14",
+   "combined229:S16:15",
+   "combined229:S16:16",
+   "combined229:S16:17",
+   "combined229:S16:18",
+   "combined229:S16:19",
+   "combined229:S16:20",
+   "combined229:S16:21",
+   "combined229:S16:22",
+   "combined229:S16:23",
+   "combined229:S16:24",
+   "combined229:S16:25",
+   "combined229:S16:26",
+   "combined229:S16:27",
+   "combined229:S16:28",
+   "combined229:S16:29",
+   "combined229:S16:30",
+   "combined229:S16:31",
+   "combined229:S16:32",
+   "combined229:S16:33",
+   "combined229:S16:34",
+   "combined229:S16:35",
+   "combined229:S16:36",
+   "combined229:S16:37",
+   "combined229:S16:38",
+   "combined229:S16:39",
+   "combined229:S16:40",
+   "combined229:S16:41",
+   "combined229:S16:42",
+   "combined229:S16:43",
+   "combined229:S16:44",
+   "combined229:E8:0",
+   "combined229:E8:1",
+   "combined229:E8:2",
+   "combined229:E8:3",
+   "combined229:E8:4",
+   "combined229:E8:5",
+   "combined229:E8:6",
+   "combined229:E8:7",
+   "combined229:E8:8",
+   "combined229:E8:9",
+   "combined229:E8:10",
+   "combined229:E8:11",
+   "combined229:E8:12",
+   "combined229:E8:13",
+   "combined229:E8:14",
+   "combined229:E8:15",
+   "combined229:E8:16",
+   "combined229:E8:17",
+   "combined229:E8:18",
+   "combined229:E8:19",
+   "combined229:E8:20",
+   "combined229:E8:21",
+   "combined229:E8:22",
+   "combined229:E8:23",
+   "combined229:E8:24",
+   "combined229:E8:25",
+   "combined229:E8:26",
+   "combined229:E8:27",
+   "combined229:E8:28",
+   "combined229:E8:29",
+   "combined229:E8:30",
+   "combined229:E8:31",
+   "combined229:E8:32",
+   "combined229:E8:33",
+   "combined229:E8:34",
+   "combined229:E8:35",
+   "combined229:E8:36",
+   "combined229:E8:37",
+   "combined229:E8:38",
+   "combined229:E8:39",
+   "combined229:E8:40",
+   "combined229:E8:41",
+   "combined229:E8:42",
+   "combined229:E8:43",
+   "combined229:E8:44",
+   "combined229:FF:0",
+   "combined229:FF:1",
+   "combined229:FF:2",
+   "combined229:FF:3",
+   "combined229:FF:4",
+   "combined229:FF:5",
+   "combined229:FF:6",
+   "combined229:FF:7",
+   "combined229:FF:8",
+   "combined229:FF:9",
+   "combined229:FF:10",
+   "combined229:FF:11",
+   "combined229:FF:12",
+   "combined229:FF:13",
+   "combined229:FF:14",
+   "combined229:FF:15",
+   "combined229:FF:16",
+   "combined229:FF:17",
+   "combined229:FF:18",
+   "combined229:FF:19",
+   "combined229:FF:20",
+   "combined229:FF:21",
+   "combined229:FF:22",
+   "combined229:FF:23",
+   "combined229:FF:24",
+   "combined229:FF:25",
+   "combined229:FF:26",
+   "combined229:FF:27",
+   "combined229:FF:28",
+   "combined229:FF:29",
+   "combined229:FF:30",
+   "combined229:FF:31",
+   "combined229:NC:0",
+   "combined229:NC:1",
+   "combined229:NC:2",
+   "combined229:NC:3",
+   "combined229:NC:4",
+   "combined229:NC:5",
+   "combined229:NC:6",
+   "combined229:NC:7",
+   "combined229:NC:8",
+   "combined229:NC:9",
+   "combined229:NC:10",
+   "combined229:NC:11",
+   "combined229:NC:12",
+   "combined229:NC:13",
+   "combined229:NC:14",
+   "combined229:NC:15",
+   "combined229:NC:16",
+   "combined229:NC:17",
+   "combined229:NC:18",
+   "combined229:NC:19",
+   "combined229:NC:20",
+   "combined229:NC:21",
+   "combined229:NC:22",
+   "combined229:NC:23",
+   "combined229:NC:24",
+   "combined229:NC:25",
+   "combined229:NC:26",
+   "combined229:NC:27",
+   "combined229:NC:28",
+   "combined229:NC:29",
+   "combined229:NC:30",
+   "combined229:NC:31",
+   "combined229:NC:32",
+   "combined229:NC:33",
+   "combined229:NC:34",
+   "combined229:NC:35",
+   "combined229:NC:36",
+   "combined229:NC:37",
+   "combined229:NC:38",
+   "combined229:NC:39",
+   "combined229:NC:40",
+   "combined229:NC:41",
+   "combined229:NC:42",
+   "p17:delta_momentum_R32_S16",
+   "p17:ff_semiA_adjem_gap",
+   "p17:delta_momentum_S16_E8",
+   "p17:delta_adjtempo_S16_E8",
+   "p17:spread_volHi_S16",
+   "p17:delta_volHi_S16_E8",
+   "p17:nc_adjtempo_gap",
+   "p17:delta_momentum_E8_FF",
+   "p17:delta_volHi_R32_S16",
+   "p17:delta_adjtempo_R32_S16",
+   "p17:delta_luck_E8_FF",
+   "p17:spread_adjtempo_E8",
+   "p17:spread_adjtempo_S16",
+   "p17:delta_volHi_E8_FF",
+   "p17:spread_volHi_E8",
+   "p17:delta_luck_S16_E8",
+   "p17:delta_adjtempo_E8_FF",
+   "p17:spread_adjtempo_R32",
+   "p17:delta_luck_R32_S16",
+   "p17:spread_seed_S16",
+   "p17:spread_seed_R32",
+   "p17:e8_trigger_worst_sos_rank",
+   "champExtra:momentumAdjtempoProductMin"
+  ],
+  "featureSearch": [
+   {
+    "name": "2v15_elo",
+    "r": -0.5174107177188169
+   },
+   {
+    "name": "1v16_rs",
+    "r": -0.43600699040870183
+   },
+   {
+    "name": "2v15_adjem",
+    "r": -0.41900201252095853
+   },
+   {
+    "name": "2v15_natrank",
+    "r": -0.41353006165530215
+   },
+   {
+    "name": "5v12_elo",
+    "r": -0.39229667601618295
+   },
+   {
+    "name": "1v4_adjde",
+    "r": -0.3677999707911657
+   },
+   {
+    "name": "1v16_elo",
+    "r": -0.35552414978350105
+   },
+   {
+    "name": "1v4_adjem",
+    "r": -0.34179443009517757
+   },
+   {
+    "name": "1v4_luck",
+    "r": -0.3151690430928849
+   },
+   {
+    "name": "1v4_volatility",
+    "r": 0.3085751099646789
+   },
+   {
+    "name": "1v4_natrank",
+    "r": -0.30832599214544903
+   },
+   {
+    "name": "1v4_momentum",
+    "r": 0.2929304696105464
+   },
+   {
+    "name": "1v4_volatility_pos",
+    "r": 0.2885265266307027
+   },
+   {
+    "name": "1v8_sos",
+    "r": 0.2860656581729383
+   },
+   {
+    "name": "1v4_quality_elo",
+    "r": -0.28591338106429093
+   },
+   {
+    "name": "1v4_elo",
+    "r": -0.28294614200917545
+   },
+   {
+    "name": "2v15_sos",
+    "r": -0.26992650946301117
+   },
+   {
+    "name": "1v16_adjem",
+    "r": -0.2284022829383166
+   },
+   {
+    "name": "4v13_adjde",
+    "r": 0.21409208758746692
+   },
+   {
+    "name": "3v14_natrank",
+    "r": 0.18914962260470464
+   },
+   {
+    "name": "1v8_adjem",
+    "r": -0.188877612146695
+   },
+   {
+    "name": "5v12_adjem",
+    "r": -0.17634073135482348
+   },
+   {
+    "name": "1v4_volatility_neg",
+    "r": 0.1763311618826169
+   },
+   {
+    "name": "6v11_adjem",
+    "r": -0.17194288033792207
+   },
+   {
+    "name": "1v8_elo",
+    "r": -0.16132453907642044
+   },
+   {
+    "name": "1v5_sos",
+    "r": 0.14341646465651756
+   },
+   {
+    "name": "4v13_elo",
+    "r": -0.14129162456006586
+   },
+   {
+    "name": "4v13_sos",
+    "r": 0.11753348198864472
+   },
+   {
+    "name": "1v8_rs",
+    "r": 0.11285744813104934
+   },
+   {
+    "name": "1v16_natrank",
+    "r": -0.11244352444082818
+   },
+   {
+    "name": "4v13_natrank",
+    "r": -0.11077094975499978
+   },
+   {
+    "name": "1v8_natrank",
+    "r": -0.09891806009681882
+   },
+   {
+    "name": "1v4_adjtempo",
+    "r": 0.09060272771564695
+   },
+   {
+    "name": "1v4_adjoe",
+    "r": -0.08219954759148987
+   },
+   {
+    "name": "4v13_adjem",
+    "r": -0.07890689615901178
+   },
+   {
+    "name": "3v14_elo",
+    "r": -0.06409076588374592
+   },
+   {
+    "name": "1v16_sos",
+    "r": -0.047133006487579975
+   },
+   {
+    "name": "1v4_rs",
+    "r": 0.03780920469377517
+   },
+   {
+    "name": "1v5_natrank",
+    "r": 0.03779754465859797
+   },
+   {
+    "name": "1v5_adjem",
+    "r": -0.034666233027890875
+   },
+   {
+    "name": "3v14_adjem",
+    "r": 0.01883526188387889
+   },
+   {
+    "name": "1v4_sos",
+    "r": -0.01661982830595652
+   },
+   {
+    "name": "3v14_sos",
+    "r": 0.004943554625779982
+   }
+  ],
+  "proposedRegression": {
+   "features": [
+    {
+     "seedA": 2,
+     "seedB": 15,
+     "stat": "elo"
+    }
+   ],
+   "correlations": [
+    -0.5174107177188169
+   ],
+   "mean": [
+    664.4020833333333
+   ],
+   "std": [
+    73.35222173294905
+   ],
+   "beta": [
+    14.458333333333341,
+    -8.263708408650642
+   ],
+   "worstResidual": 48.21882844411259,
+   "secondWorstResidual": 17.629546840383306,
+   "k": 1.3,
+   "note": "full-sample fit, ready to paste into docs/simulator.html as OLD_SAFETY_REGRESSION -- see the genuinely blind validation below for whether it actually generalizes"
+  },
+  "regressionValidation": {
+   "nHolds": 23,
+   "nTotal": 24,
+   "rate": 0.9583333333333334,
+   "ci95": [
+    0.7975819334115467,
+    0.9926065439164028
+   ],
+   "failingSeasons": [
+    {
+     "season": 2011,
+     "actual": 71,
+     "T": 46.53
+    }
+   ],
+   "rows": [
+    {
+     "season": 2002,
+     "predicted": 15.793582233357448,
+     "worst": 47.85429258904152,
+     "second": 17.28132245435132,
+     "margin": 39.74486117509726,
+     "T": 103.39273599749623,
+     "actual": 8,
+     "holds": true,
+     "kNeeded": -1.8201658058487764
+    },
+    {
+     "season": 2003,
+     "predicted": 28.116117018757762,
+     "worst": 45.70711906749619,
+     "second": 15.701206568025999,
+     "margin": 39.00768624931125,
+     "T": 112.8309223355652,
+     "actual": 2,
+     "holds": true,
+     "kNeeded": -2.393636123798006
+    },
+    {
+     "season": 2004,
+     "predicted": 0.10606104721263598,
+     "worst": 48.16265665786686,
+     "second": 17.6287335728944,
+     "margin": 39.6941000104642,
+     "T": 87.9628177155437,
+     "actual": 2,
+     "holds": true,
+     "kNeeded": -1.5153217480871646
+    },
+    {
+     "season": 2005,
+     "predicted": 15.816700660825115,
+     "worst": 47.588574826941134,
+     "second": 17.02165111821216,
+     "margin": 39.73700082134767,
+     "T": 103.14227630911392,
+     "actual": 2,
+     "holds": true,
+     "kNeeded": -2.008879796766424
+    },
+    {
+     "season": 2006,
+     "predicted": 24.86577729520491,
+     "worst": 47.41967586273769,
+     "second": 17.00650483570657,
+     "margin": 39.53712233514046,
+     "T": 111.82257549308306,
+     "actual": 16,
+     "holds": true,
+     "kNeeded": -1.8506933429571115
+    },
+    {
+     "season": 2007,
+     "predicted": 16.847628894411,
+     "worst": 47.61264784462778,
+     "second": 17.069481048042892,
+     "margin": 39.70611683556036,
+     "T": 104.16639357459914,
+     "actual": 5,
+     "holds": true,
+     "kNeeded": -1.9467620085055222
+    },
+    {
+     "season": 2008,
+     "predicted": 17.52458515295345,
+     "worst": 47.58994665594689,
+     "second": 17.06159886219224,
+     "margin": 39.68685213188105,
+     "T": 104.80138394078139,
+     "actual": 6,
+     "holds": true,
+     "kNeeded": -1.9363816282581046
+    },
+    {
+     "season": 2009,
+     "predicted": 9.366818102384554,
+     "worst": 48.197767870927166,
+     "second": 17.593778387796192,
+     "margin": 39.78518632807027,
+     "T": 97.34977230138199,
+     "actual": 8,
+     "holds": true,
+     "kNeeded": -1.6195465627326755
+    },
+    {
+     "season": 2010,
+     "predicted": 15.493193667756337,
+     "worst": 48.103174965065115,
+     "second": 17.51871690245682,
+     "margin": 39.75979548139078,
+     "T": 103.35616411421223,
+     "actual": 13,
+     "holds": true,
+     "kNeeded": -1.6543163370509142
+    },
+    {
+     "season": 2011,
+     "predicted": 18.36327967955766,
+     "worst": 21.135753468333256,
+     "second": 15.727519212686097,
+     "margin": 7.030704532341306,
+     "T": 46.529737680232216,
+     "actual": 71,
+     "holds": false,
+     "kNeeded": 5.824630621208108
+    },
+    {
+     "season": 2012,
+     "predicted": 15.954325256145065,
+     "worst": 47.93316813504917,
+     "second": 17.3592801092989,
+     "margin": 39.74605443347535,
+     "T": 103.63354782466959,
+     "actual": 10,
+     "holds": true,
+     "kNeeded": -1.7625332226574695
+    },
+    {
+     "season": 2013,
+     "predicted": 20.49400544286906,
+     "worst": 47.04251876619914,
+     "second": 16.63657976261596,
+     "margin": 39.52772070465813,
+     "T": 107.06424491372633,
+     "actual": 3,
+     "holds": true,
+     "kNeeded": -2.1224973253239416
+    },
+    {
+     "season": 2014,
+     "predicted": 17.19852904606236,
+     "worst": 48.097756985776755,
+     "second": 17.520550650515524,
+     "margin": 39.7503682358396,
+     "T": 105.04665426767872,
+     "actual": 15,
+     "holds": true,
+     "kNeeded": -1.64489474546398
+    },
+    {
+     "season": 2015,
+     "predicted": 1.5135462739103058,
+     "worst": 48.18462804625841,
+     "second": 17.63474318578973,
+     "margin": 39.71485031860929,
+     "T": 89.41302463877801,
+     "actual": 3,
+     "holds": true,
+     "kNeeded": -1.5285875718829893
+    },
+    {
+     "season": 2016,
+     "predicted": 18.45672953741662,
+     "worst": 47.77075745248793,
+     "second": 17.23777200271324,
+     "margin": 39.692881084707096,
+     "T": 105.92036807461164,
+     "actual": 11,
+     "holds": true,
+     "kNeeded": -1.808781099403173
+    },
+    {
+     "season": 2017,
+     "predicted": 9.077221906756407,
+     "worst": 48.16550995841303,
+     "second": 17.52845943586152,
+     "margin": 39.82816567931697,
+     "T": 97.0708975444864,
+     "actual": 5,
+     "holds": true,
+     "kNeeded": -1.705214143467051
+    },
+    {
+     "season": 2018,
+     "predicted": 14.892366098206852,
+     "worst": 48.541419131310576,
+     "second": 17.941302651553393,
+     "margin": 39.78015142368434,
+     "T": 103.21393665320176,
+     "actual": 22,
+     "holds": true,
+     "kNeeded": -1.354040114746851
+    },
+    {
+     "season": 2019,
+     "predicted": 4.1096595929973585,
+     "worst": 48.20956218648175,
+     "second": 17.639280565052218,
+     "margin": 39.74136610785839,
+     "T": 92.0605878873375,
+     "actual": 5,
+     "holds": true,
+     "kNeeded": -1.5478830834946806
+    },
+    {
+     "season": 2021,
+     "predicted": 21.634867848649748,
+     "worst": 49.24887408214874,
+     "second": 18.448613214036083,
+     "margin": 40.04033912854646,
+     "T": 110.92408105934496,
+     "actual": 34,
+     "holds": true,
+     "kNeeded": -1.1975139460258282
+    },
+    {
+     "season": 2022,
+     "predicted": 17.58622322733964,
+     "worst": 48.97257793458213,
+     "second": 18.28637447981487,
+     "margin": 39.89206449119743,
+     "T": 106.4508656531192,
+     "actual": 30,
+     "holds": true,
+     "kNeeded": -1.1913758316766347
+    },
+    {
+     "season": 2023,
+     "predicted": 27.130545300369654,
+     "worst": 48.753309833149984,
+     "second": 18.02814292655656,
+     "margin": 39.942716978571454,
+     "T": 115.82657211209109,
+     "actual": 32,
+     "holds": true,
+     "kNeeded": -1.4282706833433814
+    },
+    {
+     "season": 2024,
+     "predicted": 18.316933703887138,
+     "worst": 49.463333999912166,
+     "second": 12.778466548825232,
+     "margin": 47.69032768641301,
+     "T": 115.47059539021231,
+     "actual": 37,
+     "holds": true,
+     "kNeeded": -0.8390453569128903
+    },
+    {
+     "season": 2025,
+     "predicted": -1.417643359264959,
+     "worst": 48.06461855297791,
+     "second": 17.61396420713769,
+     "margin": 39.58585064959229,
+     "T": 86.23282584330525,
+     "actual": 3,
+     "holds": true,
+     "kNeeded": -1.4333673982173538
+    },
+    {
+     "season": 2026,
+     "predicted": -3.4239744119026714,
+     "worst": 47.91136183241967,
+     "second": 17.57484583900957,
+     "margin": 39.437470791433135,
+     "T": 83.92485821195014,
+     "actual": 4,
+     "holds": true,
+     "kNeeded": -1.334609004847885
+    }
+   ]
+  },
+  "shippedClaim": "24/24 by construction",
+  "familySplitExperiment": {
+   "combined229 (all cohorts)": {
+    "checkCount": 207,
+    "bestFeature": [
+     "2v15_elo"
+    ],
+    "topCorrelation": -0.4891331801142988,
+    "nHolds": 23,
+    "nTotal": 24,
+    "rate": 0.9583333333333334,
+    "failingSeasons": [
+     2011
+    ],
+    "response2011": 51
+   },
+   "combined229:NC only": {
+    "checkCount": 43,
+    "bestFeature": [
+     "1v4_adjde"
+    ],
+    "topCorrelation": -0.3638782140150239,
+    "nHolds": 23,
+    "nTotal": 24,
+    "rate": 0.9583333333333334,
+    "failingSeasons": [
+     2011
+    ],
+    "response2011": 27
+   },
+   "combined229 (R32/S16/E8/FF, no NC)": {
+    "checkCount": 164,
+    "bestFeature": [
+     "2v15_elo"
+    ],
+    "topCorrelation": -0.5523378602666672,
+    "nHolds": 23,
+    "nTotal": 24,
+    "rate": 0.9583333333333334,
+    "failingSeasons": [
+     2024
+    ],
+    "response2011": 24
+   },
+   "everything except combined229": {
+    "checkCount": 142,
+    "bestFeature": [
+     "5v12_elo"
+    ],
+    "topCorrelation": -0.5308050403951886,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 20
+   },
+   "group + interaction + p17 (no combined229, no champExtra)": {
+    "checkCount": 141,
+    "bestFeature": [
+     "5v12_elo"
+    ],
+    "topCorrelation": -0.5323038064860559,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 20
+   },
+   "BOTH HALVES SPLIT (combined229 + everything-else, separately tolerant)": {
+    "nHolds": 23,
+    "nTotal": 24,
+    "rate": 0.9583333333333334,
+    "failingSeasons": [
+     2011
+    ],
+    "note": "a season holds only if BOTH halves independently pass their own blind tolerance test -- the real combined answer for shipping them as two separate stacks"
+   }
+  },
+  "combined229Pot": {
+   "checkIdPredicate": "combined229 (all cohorts)",
+   "checkCount": 207,
+   "regression": {
+    "features": [
+     {
+      "seedA": 2,
+      "seedB": 15,
+      "stat": "elo"
+     }
+    ],
+    "correlations": [
+     -0.4891331801142988
+    ],
+    "mean": [
+     664.4020833333333
+    ],
+    "std": [
+     73.35222173294905
+    ],
+    "beta": [
+     8.625000000000005,
+     -5.983661208626265
+    ],
+    "worstResidual": 36.34852353746704,
+    "secondWorstResidual": 18.818187561423752,
+    "k": 1.3
+   },
+   "regressionValidation": {
+    "nHolds": 23,
+    "nTotal": 24,
+    "rate": 0.9583333333333334,
+    "failingSeasons": [
+     {
+      "season": 2011,
+      "actual": 51,
+      "T": 46.355
+     }
+    ]
+   }
+  },
+  "groupInteractionP17Pot": {
+   "checkIdPredicate": "group + interaction + p17 (no combined229, no champExtra)",
+   "checkCount": 141,
+   "regression": {
+    "features": [
+     {
+      "seedA": 5,
+      "seedB": 12,
+      "stat": "elo"
+     }
+    ],
+    "correlations": [
+     -0.5323038064860559
+    ],
+    "mean": [
+     199.41874999999996
+    ],
+    "std": [
+     84.92240307640164
+    ],
+    "beta": [
+     5.791666666666668,
+     -2.670283916475129
+    ],
+    "worstResidual": 10.661668076664306,
+    "secondWorstResidual": 8.207391859046375,
+    "k": 1.3
+   },
+   "regressionValidation": {
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": []
+   }
+  },
+  "shipToResearchPoolExperiment": {
+   "old_pos_neutral (merged with combined229)": {
+    "bestFeature": [
+     "2v15_elo",
+     "1v4_adjem"
+    ],
+    "topCorrelation": -0.5491694838645981,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 68
+   },
+   "old_all (merged with combined229)": {
+    "bestFeature": [
+     "4v13_adjde",
+     "1v8_natrank"
+    ],
+    "topCorrelation": 0.6570446088547339,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 70
+   }
+  },
+  "shipOnlyTroublemakersExperiment": {
+   "old_pos_neutral (merged with ONLY the 71 2011-troublemakers)": {
+    "checkCount": 71,
+    "bestFeature": [
+     "2v15_natrank",
+     "1v4_adjde"
+    ],
+    "topCorrelation": -0.5098927614245053,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 88
+   },
+   "old_all (merged with ONLY the 71 2011-troublemakers)": {
+    "checkCount": 71,
+    "bestFeature": [
+     "5v12_adjem",
+     "4v13_elo"
+    ],
+    "topCorrelation": -0.6386041252925704,
+    "nHolds": 24,
+    "nTotal": 24,
+    "rate": 1,
+    "failingSeasons": [],
+    "response2011": 90
+   }
+  },
+  "isolate2011Experiment": {
+   "isolatedPot": {
+    "checkCount": 71,
+    "nHolds": 23,
+    "nTotal": 24,
+    "row2011": {
+     "season": 2011,
+     "predicted": 0,
+     "worst": 0,
+     "second": 0,
+     "margin": 0,
+     "T": 0,
+     "actual": 71,
+     "holds": false,
+     "kNeeded": null
+    }
+   },
+   "everythingElsePot": {
+    "checkCount": 278,
+    "nHolds": 24,
+    "nTotal": 24,
+    "row2011": {
+     "season": 2011,
+     "predicted": 17.72710201777276,
+     "worst": 20.81417835608945,
+     "second": 16.708174006492474,
+     "margin": 5.337805654476068,
+     "T": 43.87908602833828,
+     "actual": 0,
+     "holds": true,
+     "kNeeded": -9.386565890424647
+    }
+   }
+  },
+  "perSeasonSiloExperiment": {
+   "silos": {
+    "2002": {
+     "checkCount": 8,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2002
+     ]
+    },
+    "2003": {
+     "checkCount": 2,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2003
+     ]
+    },
+    "2004": {
+     "checkCount": 2,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2004
+     ]
+    },
+    "2005": {
+     "checkCount": 2,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2005
+     ]
+    },
+    "2006": {
+     "checkCount": 16,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2006
+     ]
+    },
+    "2007": {
+     "checkCount": 5,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2007
+     ]
+    },
+    "2008": {
+     "checkCount": 6,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2008
+     ]
+    },
+    "2009": {
+     "checkCount": 8,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2009
+     ]
+    },
+    "2010": {
+     "checkCount": 13,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2010
+     ]
+    },
+    "2011": {
+     "checkCount": 71,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2011
+     ]
+    },
+    "2012": {
+     "checkCount": 10,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2012
+     ]
+    },
+    "2013": {
+     "checkCount": 3,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2013
+     ]
+    },
+    "2014": {
+     "checkCount": 15,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2014
+     ]
+    },
+    "2015": {
+     "checkCount": 3,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2015
+     ]
+    },
+    "2016": {
+     "checkCount": 11,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2016
+     ]
+    },
+    "2017": {
+     "checkCount": 5,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2017
+     ]
+    },
+    "2018": {
+     "checkCount": 22,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2018
+     ]
+    },
+    "2019": {
+     "checkCount": 5,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2019
+     ]
+    },
+    "2021": {
+     "checkCount": 34,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2021
+     ]
+    },
+    "2022": {
+     "checkCount": 30,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2022
+     ]
+    },
+    "2023": {
+     "checkCount": 32,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2023
+     ]
+    },
+    "2024": {
+     "checkCount": 37,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2024
+     ]
+    },
+    "2025": {
+     "checkCount": 3,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2025
+     ]
+    },
+    "2026": {
+     "checkCount": 4,
+     "nHolds": 23,
+     "nTotal": 24,
+     "failingSeasons": [
+      2026
+     ]
+    }
+   },
+   "totalSilos": 24,
+   "unionOfAllWeakSeasons": [
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "conclusion": "A trial needs every silo to hold at once, so the real failure rate of the fully-partitioned scheme is governed by the UNION of each silo's own weak season(s) -- 24 of 24 seasons end up as *someone's* weak point."
+  }
+ },
+ "old_pos_neutral": {
+  "candidateCount": 872,
+  "robustCount": 441,
+  "thinnestMarginCandidates": [
+   {
+    "kind": "pair",
+    "stage": "E8",
+    "label": "elo - recent_quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.00006636252442215884
+   },
+   {
+    "kind": "pair",
+    "stage": "S16",
+    "label": "adjem - elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0006498327793192857
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjde - luck",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0010839823692998518
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjem - adjoe",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0015171003807983308
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "volatility_pos - clutch_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0015209445058341764
+   },
+   {
+    "kind": "pair",
+    "stage": "S16",
+    "label": "adjem - quality_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.002347111215833947
+   },
+   {
+    "kind": "pair",
+    "stage": "E8",
+    "label": "quality_elo - recent_quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0028772244990529217
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - quality_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0041828530200324066
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - adjde",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0044319625468087764
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjde - recent_quality_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.006045056571446938
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjoe - sos",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.008047786270272361
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - sos",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.008053502087619124
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "volatility - volatility_neg",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.012548714660079119
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjde - luck",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.013689471119031404
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "sos - quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": false,
+    "pad": 0.014520455103796182
+   }
+  ],
+  "loyoRegressionValidation": {
+   "fragileCandidateCount": 431,
+   "nHolds": 23,
+   "nTotal": 24,
+   "rate": 0.9583333333333334,
+   "ci95": [
+    0.7975819334115467,
+    0.9926065439164028
+   ],
+   "inSampleShippedClaim": "24/24 (by construction -- the shipped regression is fit on all seasons at once, so it always reproduces 100% on itself; this blind re-fit is the honest comparison)",
+   "failingSeasons": [
+    {
+     "season": 2014,
+     "actual": 52,
+     "T": 51.897
+    }
+   ],
+   "rows": [
+    {
+     "season": 2002,
+     "predicted": 16.873975665696147,
+     "worstTrainResidual": 25.147651853150162,
+     "secondTrainResidual": 18.664281576900407,
+     "margin": 8.428381359124682,
+     "T": 50.45000887797099,
+     "actual": 8,
+     "holds": true
+    },
+    {
+     "season": 2003,
+     "predicted": 21.696639931073644,
+     "worstTrainResidual": 24.673004653375926,
+     "secondTrainResidual": 18.388495231946884,
+     "margin": 8.169862247857756,
+     "T": 54.53950683230733,
+     "actual": 13,
+     "holds": true
+    },
+    {
+     "season": 2004,
+     "predicted": 22.451639234348427,
+     "worstTrainResidual": 24.460778581805698,
+     "secondTrainResidual": 18.233654403267952,
+     "margin": 8.09526143209907,
+     "T": 55.0076792482532,
+     "actual": 12,
+     "holds": true
+    },
+    {
+     "season": 2005,
+     "predicted": 19.238094189858856,
+     "worstTrainResidual": 25.240495040939486,
+     "secondTrainResidual": 18.83288913560014,
+     "margin": 8.32988767694115,
+     "T": 52.80847690773949,
+     "actual": 17,
+     "holds": true
+    },
+    {
+     "season": 2006,
+     "predicted": 26.12926882472582,
+     "worstTrainResidual": 24.223214562128483,
+     "secondTrainResidual": 18.116826488697725,
+     "margin": 7.938304495459985,
+     "T": 58.29078788231429,
+     "actual": 17,
+     "holds": true
+    },
+    {
+     "season": 2007,
+     "predicted": 12.283889939703455,
+     "worstTrainResidual": 25.305355049528895,
+     "secondTrainResidual": 18.956150922063877,
+     "margin": 8.253965365704524,
+     "T": 45.84321035493687,
+     "actual": 15,
+     "holds": true
+    },
+    {
+     "season": 2008,
+     "predicted": 9.618270888233514,
+     "worstTrainResidual": 25.399397520990313,
+     "secondTrainResidual": 18.954081087187106,
+     "margin": 8.37891136394417,
+     "T": 43.396579773168,
+     "actual": 9,
+     "holds": true
+    },
+    {
+     "season": 2009,
+     "predicted": 21.041729825073617,
+     "worstTrainResidual": 25.284438889190177,
+     "secondTrainResidual": 18.879268915310618,
+     "margin": 8.326720966043426,
+     "T": 54.65288968030722,
+     "actual": 20,
+     "holds": true
+    },
+    {
+     "season": 2010,
+     "predicted": 19.549591481064148,
+     "worstTrainResidual": 24.549168922107363,
+     "secondTrainResidual": 18.197949614895638,
+     "margin": 8.256585099375243,
+     "T": 52.355345502546754,
+     "actual": 4,
+     "holds": true
+    },
+    {
+     "season": 2011,
+     "predicted": 25.33424990194837,
+     "worstTrainResidual": 24.382081355657704,
+     "secondTrainResidual": 18.22381965874897,
+     "margin": 8.005740205981356,
+     "T": 57.722071463587426,
+     "actual": 17,
+     "holds": true
+    },
+    {
+     "season": 2012,
+     "predicted": 17.683189721787638,
+     "worstTrainResidual": 25.862018364015803,
+     "secondTrainResidual": 19.431006545348467,
+     "margin": 8.360315364267537,
+     "T": 51.90552345007097,
+     "actual": 29,
+     "holds": true
+    },
+    {
+     "season": 2013,
+     "predicted": 17.933456171818463,
+     "worstTrainResidual": 25.72996399943174,
+     "secondTrainResidual": 19.297560505093465,
+     "margin": 8.362124542639757,
+     "T": 52.02554471388996,
+     "actual": 26,
+     "holds": true
+    },
+    {
+     "season": 2014,
+     "predicted": 22.41533662828386,
+     "worstTrainResidual": 21.931910643415723,
+     "secondTrainResidual": 16.124435977646694,
+     "margin": 7.549717065499737,
+     "T": 51.89696433719932,
+     "actual": 52,
+     "holds": false
+    },
+    {
+     "season": 2015,
+     "predicted": 6.20255004541275,
+     "worstTrainResidual": 25.117431021668914,
+     "secondTrainResidual": 18.847151890742914,
+     "margin": 8.1513628702038,
+     "T": 39.47134393728546,
+     "actual": 9,
+     "holds": true
+    },
+    {
+     "season": 2016,
+     "predicted": 23.545535501201424,
+     "worstTrainResidual": 23.574280037145883,
+     "secondTrainResidual": 17.556557202389357,
+     "margin": 7.823039685183485,
+     "T": 54.9428552235308,
+     "actual": 4,
+     "holds": true
+    },
+    {
+     "season": 2017,
+     "predicted": 23.198778732030206,
+     "worstTrainResidual": 25.65956154457854,
+     "secondTrainResidual": 19.165694863330543,
+     "margin": 8.442026685622396,
+     "T": 57.30036696223114,
+     "actual": 26,
+     "holds": true
+    },
+    {
+     "season": 2018,
+     "predicted": 20.41934749168153,
+     "worstTrainResidual": 26.528411794455703,
+     "secondTrainResidual": 19.878586947434606,
+     "margin": 8.644772301127427,
+     "T": 55.59253158726466,
+     "actual": 35,
+     "holds": true
+    },
+    {
+     "season": 2019,
+     "predicted": 11.800379909565265,
+     "worstTrainResidual": 25.35859789863859,
+     "secondTrainResidual": 18.944172061000376,
+     "margin": 8.338753588929677,
+     "T": 45.497731397133535,
+     "actual": 12,
+     "holds": true
+    },
+    {
+     "season": 2021,
+     "predicted": 10.606371892855908,
+     "worstTrainResidual": 24.98712725910252,
+     "secondTrainResidual": 18.935555757767922,
+     "margin": 7.86704295173498,
+     "T": 43.460542103693406,
+     "actual": 23,
+     "holds": true
+    },
+    {
+     "season": 2022,
+     "predicted": 15.67057069354437,
+     "worstTrainResidual": 25.31714266149224,
+     "secondTrainResidual": 18.853293003998118,
+     "margin": 8.40300455474236,
+     "T": 49.39071790977897,
+     "actual": 12,
+     "holds": true
+    },
+    {
+     "season": 2023,
+     "predicted": 21.486149421581192,
+     "worstTrainResidual": 27.4361828008668,
+     "secondTrainResidual": 15.077468029093104,
+     "margin": 16.066329203305802,
+     "T": 64.98866142575379,
+     "actual": 42,
+     "holds": true
+    },
+    {
+     "season": 2024,
+     "predicted": 22.755877652967904,
+     "worstTrainResidual": 24.320752739971084,
+     "secondTrainResidual": 18.128976343167768,
+     "margin": 8.049309315844312,
+     "T": 55.1259397087833,
+     "actual": 11,
+     "holds": true
+    },
+    {
+     "season": 2025,
+     "predicted": 9.770384627524653,
+     "worstTrainResidual": 25.206310318169585,
+     "secondTrainResidual": 18.90679324372364,
+     "margin": 8.189372196779727,
+     "T": 43.16606714247396,
+     "actual": 13,
+     "holds": true
+    },
+    {
+     "season": 2026,
+     "predicted": 10.486988013941524,
+     "worstTrainResidual": 25.659143098157738,
+     "secondTrainResidual": 19.022980454615087,
+     "margin": 8.627011436605446,
+     "T": 44.77314254870471,
+     "actual": 5,
+     "holds": true
+    }
+   ]
+  },
+  "fullStackLoyo": {
+   "bare": {
+    "nHolds": 0,
+    "nTotal": 24,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.13797620655132792
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2004,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "padded": {
+    "nHolds": 1,
+    "nTotal": 24,
+    "rate": 0.041666666666666664,
+    "ci95": [
+     0.007393456083597233,
+     0.20241806658845338
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "tolerant": {
+    "nHolds": 20,
+    "nTotal": 24,
+    "rate": 0.8333333333333334,
+    "ci95": [
+     0.6414692917870997,
+     0.9332132371786819
+    ],
+    "failingSeasons": [
+     2011,
+     2014,
+     2018,
+     2019
+    ]
+   }
+  },
+  "dependence": {
+   "all": {
+    "nRaw": 872,
+    "nUsable": 578,
+    "nEffective": 37.22790602281913,
+    "pctEffective": 6.4408141907991565
+   },
+   "robustOnly": {
+    "nRaw": 441,
+    "nUsable": 303,
+    "nEffective": 34.728196576387276,
+    "pctEffective": 11.461451015309333
+   }
+  }
+ },
+ "old_all": {
+  "candidateCount": 1661,
+  "robustCount": 869,
+  "thinnestMarginCandidates": [
+   {
+    "kind": "pair",
+    "stage": "E8",
+    "label": "elo - recent_quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.00006636252442215884
+   },
+   {
+    "kind": "single",
+    "stage": "R32",
+    "label": "elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0003912714605673884
+   },
+   {
+    "kind": "single",
+    "stage": "R32",
+    "label": "quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0004111850007766371
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "seed - rs",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0004466744196196526
+   },
+   {
+    "kind": "pair",
+    "stage": "S16",
+    "label": "adjem - elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0006498327793192857
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjde - luck",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0010839823692998518
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "adjem - adjoe",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0015171003807983308
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "volatility_pos - clutch_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0015209445058341764
+   },
+   {
+    "kind": "pair",
+    "stage": "S16",
+    "label": "adjem - quality_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.002347111215833947
+   },
+   {
+    "kind": "pair",
+    "stage": "E8",
+    "label": "quality_elo - recent_quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0028772244990529217
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - quality_elo",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0041828530200324066
+   },
+   {
+    "kind": "single",
+    "stage": "S16",
+    "label": "rs",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.0043526909838405015
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - adjde",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": true,
+    "pad": 0.0044319625468087764
+   },
+   {
+    "kind": "pair",
+    "stage": "CHAMP",
+    "label": "elo - recent_quality_elo",
+    "direction": "ceiling",
+    "category": "anti-chalk",
+    "robust": true,
+    "pad": 0.004811541214349013
+   },
+   {
+    "kind": "pair",
+    "stage": "S16",
+    "label": "adjem - adjde",
+    "direction": "floor",
+    "category": "pro-chalk",
+    "robust": false,
+    "pad": 0.005626086647770409
+   }
+  ],
+  "loyoRegressionValidation": {
+   "fragileCandidateCount": 792,
+   "nHolds": 24,
+   "nTotal": 24,
+   "rate": 1,
+   "ci95": [
+    0.862023793448672,
+    0.9999999999999999
+   ],
+   "inSampleShippedClaim": "24/24 (by construction -- the shipped regression is fit on all seasons at once, so it always reproduces 100% on itself; this blind re-fit is the honest comparison)",
+   "failingSeasons": [],
+   "rows": [
+    {
+     "season": 2002,
+     "predicted": 22.832501503384805,
+     "worstTrainResidual": 23.406581363714185,
+     "secondTrainResidual": 22.942169747073063,
+     "margin": 0.6501762632975712,
+     "T": 46.88925913039656,
+     "actual": 10,
+     "holds": true
+    },
+    {
+     "season": 2003,
+     "predicted": 13.717142812621418,
+     "worstTrainResidual": 24.77523281008427,
+     "secondTrainResidual": 23.711897058033017,
+     "margin": 1.4886700528717525,
+     "T": 39.98104567557744,
+     "actual": 16,
+     "holds": true
+    },
+    {
+     "season": 2004,
+     "predicted": 26.156116516909666,
+     "worstTrainResidual": 24.40248657640491,
+     "secondTrainResidual": 23.475641192707837,
+     "margin": 1.297583537175904,
+     "T": 51.85618663049048,
+     "actual": 23,
+     "holds": true
+    },
+    {
+     "season": 2005,
+     "predicted": 13.252666411438378,
+     "worstTrainResidual": 26.135670045094678,
+     "secondTrainResidual": 24.353257051159908,
+     "margin": 2.495378191508678,
+     "T": 41.88371464804173,
+     "actual": 26,
+     "holds": true
+    },
+    {
+     "season": 2006,
+     "predicted": 35.43724074330468,
+     "worstTrainResidual": 24.50891556177537,
+     "secondTrainResidual": 23.347821546553796,
+     "margin": 1.6255316213102056,
+     "T": 61.571687926390254,
+     "actual": 27,
+     "holds": true
+    },
+    {
+     "season": 2007,
+     "predicted": 50.86262367136156,
+     "worstTrainResidual": 24.88250566902589,
+     "secondTrainResidual": 23.53223285949884,
+     "margin": 1.8903819333378677,
+     "T": 77.63551127372531,
+     "actual": 46,
+     "holds": true
+    },
+    {
+     "season": 2008,
+     "predicted": 5.841831906970858,
+     "worstTrainResidual": 25.836132091328952,
+     "secondTrainResidual": 24.24551367025333,
+     "margin": 2.22686578950587,
+     "T": 33.90482978780568,
+     "actual": 21,
+     "holds": true
+    },
+    {
+     "season": 2009,
+     "predicted": 38.06280903306554,
+     "worstTrainResidual": 24.56092386187848,
+     "secondTrainResidual": 24.259624867119967,
+     "margin": 0.4218185926619156,
+     "T": 63.045551487605934,
+     "actual": 59,
+     "holds": true
+    },
+    {
+     "season": 2010,
+     "predicted": 30.141061230417467,
+     "worstTrainResidual": 23.643611615353564,
+     "secondTrainResidual": 22.832764398313167,
+     "margin": 1.1351861038565558,
+     "T": 54.91985894962758,
+     "actual": 12,
+     "holds": true
+    },
+    {
+     "season": 2011,
+     "predicted": 48.96561500766881,
+     "worstTrainResidual": 25.059375620165728,
+     "secondTrainResidual": 22.71400026739576,
+     "margin": 3.2835254938779532,
+     "T": 77.3085161217125,
+     "actual": 19,
+     "holds": true
+    },
+    {
+     "season": 2012,
+     "predicted": 29.30221898601702,
+     "worstTrainResidual": 25.896892169309993,
+     "secondTrainResidual": 20.152869488729124,
+     "margin": 8.041631752813217,
+     "T": 63.240742908140234,
+     "actual": 54,
+     "holds": true
+    },
+    {
+     "season": 2013,
+     "predicted": 39.979786620513,
+     "worstTrainResidual": 24.934402612360707,
+     "secondTrainResidual": 24.18453208494572,
+     "margin": 1.0498187383809827,
+     "T": 65.96400797125469,
+     "actual": 54,
+     "holds": true
+    },
+    {
+     "season": 2014,
+     "predicted": 49.887428192397664,
+     "worstTrainResidual": 24.189620386011292,
+     "secondTrainResidual": 23.94282861541395,
+     "margin": 0.3455084788362768,
+     "T": 74.42255705724523,
+     "actual": 62,
+     "holds": true
+    },
+    {
+     "season": 2015,
+     "predicted": 39.20625013891905,
+     "worstTrainResidual": 23.481053188736766,
+     "secondTrainResidual": 22.44259505572093,
+     "margin": 1.4538413862221715,
+     "T": 64.14114471387799,
+     "actual": 13,
+     "holds": true
+    },
+    {
+     "season": 2016,
+     "predicted": 16.06946880327428,
+     "worstTrainResidual": 23.304645831137833,
+     "secondTrainResidual": 22.977986607143954,
+     "margin": 0.4573229135914303,
+     "T": 39.83143754800354,
+     "actual": 4,
+     "holds": true
+    },
+    {
+     "season": 2017,
+     "predicted": 38.54351181291247,
+     "worstTrainResidual": 24.655699432174018,
+     "secondTrainResidual": 23.74175991768972,
+     "margin": 1.279515320278017,
+     "T": 64.47872656536451,
+     "actual": 42,
+     "holds": true
+    },
+    {
+     "season": 2018,
+     "predicted": 15.531168327064183,
+     "worstTrainResidual": 25.108719164812104,
+     "secondTrainResidual": 19.401730352756758,
+     "margin": 7.989784336877484,
+     "T": 48.62967182875377,
+     "actual": 43,
+     "holds": true
+    },
+    {
+     "season": 2019,
+     "predicted": 38.975607172737085,
+     "worstTrainResidual": 24.785394914353642,
+     "secondTrainResidual": 23.86882710128016,
+     "margin": 1.2831949383028736,
+     "T": 65.0441970253936,
+     "actual": 45,
+     "holds": true
+    },
+    {
+     "season": 2021,
+     "predicted": 32.12623576082864,
+     "worstTrainResidual": 24.07620492612761,
+     "secondTrainResidual": 23.21985970395157,
+     "margin": 1.1988833110464538,
+     "T": 57.4013239980027,
+     "actual": 24,
+     "holds": true
+    },
+    {
+     "season": 2022,
+     "predicted": 33.009460368437196,
+     "worstTrainResidual": 23.33284251276809,
+     "secondTrainResidual": 22.84402368662505,
+     "margin": 0.684346356600254,
+     "T": 57.026649237805536,
+     "actual": 20,
+     "holds": true
+    },
+    {
+     "season": 2023,
+     "predicted": 40.47168585339881,
+     "worstTrainResidual": 24.77226943440401,
+     "secondTrainResidual": 23.918800362050586,
+     "margin": 1.1948567012947926,
+     "T": 66.43881198909762,
+     "actual": 48,
+     "holds": true
+    },
+    {
+     "season": 2024,
+     "predicted": 33.62702662860225,
+     "worstTrainResidual": 23.938614607784622,
+     "secondTrainResidual": 23.097761064620173,
+     "margin": 1.1771949604302292,
+     "T": 58.7428361968171,
+     "actual": 23,
+     "holds": true
+    },
+    {
+     "season": 2025,
+     "predicted": 57.72527474529923,
+     "worstTrainResidual": 23.98838382855395,
+     "secondTrainResidual": 22.972066020284117,
+     "margin": 1.4228449315777651,
+     "T": 83.13650350543095,
+     "actual": 78,
+     "holds": true
+    },
+    {
+     "season": 2026,
+     "predicted": 35.53022646860933,
+     "worstTrainResidual": 23.923335532482888,
+     "secondTrainResidual": 23.026648770932688,
+     "margin": 1.2553614661702794,
+     "T": 60.708923467262494,
+     "actual": 23,
+     "holds": true
+    }
+   ]
+  },
+  "fullStackLoyo": {
+   "bare": {
+    "nHolds": 0,
+    "nTotal": 24,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.13797620655132792
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2004,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "padded": {
+    "nHolds": 1,
+    "nTotal": 24,
+    "rate": 0.041666666666666664,
+    "ci95": [
+     0.007393456083597233,
+     0.20241806658845338
+    ],
+    "failingSeasons": [
+     2002,
+     2003,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "tolerant": {
+    "nHolds": 21,
+    "nTotal": 24,
+    "rate": 0.875,
+    "ci95": [
+     0.6899611855484453,
+     0.9565566595380588
+    ],
+    "failingSeasons": [
+     2011,
+     2018,
+     2019
+    ]
+   }
+  },
+  "dependence": {
+   "all": {
+    "nRaw": 1661,
+    "nUsable": 1200,
+    "nEffective": 50.33894278491736,
+    "pctEffective": 4.194911898743113
+   },
+   "robustOnly": {
+    "nRaw": 869,
+    "nUsable": 641,
+    "nEffective": 43.766879381732444,
+    "pctEffective": 6.827906299802253
+   }
+  }
+ },
+ "consoleErrors": []
+}
