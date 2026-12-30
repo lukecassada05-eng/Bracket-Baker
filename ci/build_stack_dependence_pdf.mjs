@@ -180,31 +180,42 @@ const bodyHtml = `
   layer were never the bottleneck (the ${pct(d.old_pos_neutral.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)} numbers above),
   OLD was. Fixing OLD's own tolerance fixed the whole stack's range.</div>
 
-  <h2>OLD's own adaptive-tolerance regression -- now shipped</h2>
+  <h2>OLD's own adaptive-tolerance regression -- now shipped (two pots)</h2>
   <p>Direct follow-up to the finding above: OLD's joint-AND only holds
   ${pct(d.old.loyoJointAnd.padded.rate)} genuinely blind even with its shipped margin, because it has
   <b>no tolerance mechanism at all</b> -- every one of its ${d.old.nChecks} checks is an
   unconditional hard AND gate, unlike the research stacks' robust/fragile
-  scheme. A ${d.old.proposedRegression ? d.old.proposedRegression.features.length : ''}-feature search (every seed-pair &times; stat combination, 1- and
-  2-feature forward selection, all genuinely blind) found that OLD's own
-  ${d.old.fragileCount} fragile checks (of ${d.old.nChecks} total -- only ${d.old.robustCount} are truly robust/0-fold)
-  can be given the same kind of per-season adaptive tolerance the research
-  stacks already have.</p>
-  ${d.old.proposedRegression ? `
+  scheme. What's actually shipped is <b>two separate tolerance pots</b>,
+  each with its own feature and its own margin multiplier <code>k</code>
+  (read live off docs/simulator.html below, not re-derived here): the
+  207-check <code>combined229</code> family keeps its own
+  <code>OLD_SAFETY_REGRESSION_COMBINED229</code>, and the remaining 142
+  group/interaction/p17 checks get their own
+  <code>OLD_SAFETY_REGRESSION_GROUPFAM</code>. A trial's OLD tolerance only
+  holds if <b>both</b> pots hold.</p>
+  ${d.old.combined229Pot && d.old.groupInteractionP17Pot ? `
   <table>
-    <tr><th>Feature(s)</th><th>Correlation</th><th>k</th><th>Blind validation</th></tr>
-    <tr><td>${esc(d.old.proposedRegression.features.map(f => `${f.seedA}v${f.seedB}_${f.stat}`).join(', '))}</td>
-        <td>${d.old.proposedRegression.correlations.map(r => r.toFixed(3)).join(', ')}</td>
-        <td>${d.old.proposedRegression.k}</td>
-        <td>${d.old.regressionValidation.nHolds}/${d.old.regressionValidation.nTotal} (${pct(d.old.regressionValidation.rate)})</td></tr>
+    <tr><th>Pot</th><th>Checks</th><th>Feature(s)</th><th>Correlation</th><th>k (live, shipped)</th><th>Blind validation</th></tr>
+    <tr><td>combined229</td><td>${d.old.combined229Pot.checkCount}</td>
+        <td>${esc(d.old.combined229Pot.regression.features.map(f => `${f.seedA}v${f.seedB}_${f.stat}`).join(', '))}</td>
+        <td>${d.old.combined229Pot.regression.correlations.map(r => r.toFixed(3)).join(', ')}</td>
+        <td>${d.old.combined229Pot.regression.k}</td>
+        <td>${d.old.combined229Pot.regressionValidation.nHolds}/${d.old.combined229Pot.regressionValidation.nTotal} (${pct(d.old.combined229Pot.regressionValidation.rate)})</td></tr>
+    <tr><td>group+interaction+p17</td><td>${d.old.groupInteractionP17Pot.checkCount}</td>
+        <td>${esc(d.old.groupInteractionP17Pot.regression.features.map(f => `${f.seedA}v${f.seedB}_${f.stat}`).join(', '))}</td>
+        <td>${d.old.groupInteractionP17Pot.regression.correlations.map(r => r.toFixed(3)).join(', ')}</td>
+        <td>${d.old.groupInteractionP17Pot.regression.k}</td>
+        <td>${d.old.groupInteractionP17Pot.regressionValidation.nHolds}/${d.old.groupInteractionP17Pot.regressionValidation.nTotal} (${pct(d.old.groupInteractionP17Pot.regressionValidation.rate)})</td></tr>
+    <tr><td><b>JOINT (both pots, real shipped k's -- the real answer)</b></td><td colspan="4"></td>
+        <td><b>${d.old.shippedTolerance.nHolds}/${d.old.shippedTolerance.nTotal} (${pct(d.old.shippedTolerance.rate)})</b></td></tr>
   </table>
-  <div class="warn">The one remaining genuine blind miss: ${d.old.regressionValidation.failingSeasons.map(f => `season ${f.season} (${f.actual} checks broken, vs. a threshold of ${fmtNum(f.T, 1)} projected from the other 23 seasons alone)`).join('; ')}.
+  <div class="warn">The one remaining genuine blind miss: ${d.old.shippedTolerance.failingSeasons.length ? d.old.shippedTolerance.failingSeasons.map(s => `season ${s}`).join(', ') : '(none -- 24/24)'}.
   This matches this project's own documented ceiling for a threshold fit
   only from 23 other seasons: it can never foresee a genuinely
-  unprecedented 24th-season extreme. ${pct(d.old.regressionValidation.rate)} is nonetheless a dramatic
+  unprecedented 24th-season extreme. ${pct(d.old.shippedTolerance.rate)} is nonetheless a dramatic
   improvement over ${pct(d.old.loyoJointAnd.padded.rate)} with no tolerance at all.</div>
-  <p><b>Shipped to docs/simulator.html</b> (as <code>OLD_SAFETY_REGRESSION</code> /
-  <code>computeOldSafetyThreshold()</code>, mirroring <code>CANDGROUP_SAFETY_REGRESSIONS</code>'s
+  <p><b>Shipped to docs/simulator.html</b> (as <code>OLD_SAFETY_REGRESSION_COMBINED229</code> /
+  <code>OLD_SAFETY_REGRESSION_GROUPFAM</code> / <code>computeOldSafetyThreshold()</code>, mirroring <code>CANDGROUP_SAFETY_REGRESSIONS</code>'s
   architecture exactly), armed only inside <code>regionStageOk()</code>/<code>ncStageOk()</code> --
   the two functions the live Monte Carlo trial generator actually retries
   against for every check stack -- so every other caller (the exact
@@ -223,16 +234,19 @@ const bodyHtml = `
   <h2>Putting it together -- the current range for a full stack</h2>
   <p>With OLD's own adaptive tolerance now shipped, the honest full-stack
   answer, genuinely blind, is the <b>same for all three stacks</b>:
-  ~${pct(d.old.regressionValidation.rate)} (${d.old.regressionValidation.nHolds}/${d.old.regressionValidation.nTotal} real seasons, OLD alone, and
+  ~${pct(d.old.shippedTolerance.rate)} (${d.old.shippedTolerance.nHolds}/${d.old.shippedTolerance.nTotal} real seasons, OLD alone, and
   identically ${d.old_pos_neutral.fullStackLoyo.tolerant.nHolds}/${d.old_pos_neutral.fullStackLoyo.tolerant.nTotal} / ${d.old_all.fullStackLoyo.tolerant.nHolds}/${d.old_all.fullStackLoyo.tolerant.nTotal} for the two research stacks) -- up from
   ~${pct(d.old.loyoJointAnd.padded.rate)} (${d.old.loyoJointAnd.padded.nHolds}/${d.old.loyoJointAnd.padded.nTotal}) with the now-superseded flat-margin convention and
   0% with zero margin at all. OLD's own joint AND is still the binding
   constraint underneath every stack -- the research layers add
   requirements on top of it rather than replacing any part of it -- but
   OLD is no longer a flat hard AND with no tolerance, so fixing its range
-  fixed every stack's range identically. The one remaining genuine blind
-  miss, for all three stacks alike, is <b>2011</b> -- an all-time-record
-  season no pregame feature anticipated, the same theoretical ceiling this
+  fixed every stack's range identically. The remaining genuine blind
+  miss(es), for all three stacks alike, come from <b>2011</b> (OLD's own
+  ceiling, when it isn't already resolved by the live shipped k's above)
+  and/or 2014 (the research layer's own fragile-tolerance regression) -- see
+  the exact failing-season lists in the tables above for which of these, if
+  any, still apply right now. These are the same theoretical ceiling this
   project has already documented for a threshold fit only from the other
   23 seasons. The research layer's own adaptive-tolerance regression
   (${pct(d.old_pos_neutral.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)}) was never the bottleneck -- that number describes

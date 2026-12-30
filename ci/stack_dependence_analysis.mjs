@@ -170,7 +170,7 @@ function buildHarnessCopy(pagePath) {
   const html = fs.readFileSync(pagePath, 'utf8');
   const count = (html.match(new RegExp(CLOSER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
   if (count !== 1) throw new Error(`expected exactly 1 occurrence of the IIFE closer anchor, found ${count}`);
-  const inject = `\n  window.__depHarness = { currentProbFn, simulateFilteredSim, buildTrialRecord, computeTrialScore, candGroupSeedPairGap, CANDGROUP_SAFETY_REGRESSIONS, probeCheckValues: window.__probeCheckValues };\n`;
+  const inject = `\n  window.__depHarness = { currentProbFn, simulateFilteredSim, buildTrialRecord, computeTrialScore, candGroupSeedPairGap, CANDGROUP_SAFETY_REGRESSIONS, OLD_SAFETY_REGRESSION_COMBINED229, OLD_SAFETY_REGRESSION_GROUPFAM, probeCheckValues: window.__probeCheckValues };\n`;
   const patched = html.replace(CLOSER, inject + CLOSER);
   const tmpPath = path.join(os.tmpdir(), `stack_dependence_harness_${Date.now()}.html`);
   fs.writeFileSync(tmpPath, patched);
@@ -254,6 +254,23 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
 
   const years = await page.evaluate(() => Array.from(document.getElementById('yearSelect').options).map(o => parseInt(o.value, 10)));
   console.log(`${years.length} real seasons on file.`);
+
+  // Read OLD's two REAL shipped tolerance pots directly off the live page,
+  // instead of hardcoding a k value here -- the old version of this script
+  // hardcoded OLD_K=1.3 everywhere, which was the right number when it was
+  // written (Phase sixty-three, single-pot), but went silently stale the
+  // moment Phase sixty-four split OLD into two pots and Phase sixty-seven
+  // raised combined229's own k to 2.0: every report generated since kept
+  // re-deriving and testing the ORIGINAL superseded k=1.3 single-pot
+  // version and mislabeling it "now shipped", understating OLD's (and
+  // therefore both research stacks') real genuinely-blind hold rate by a
+  // full season. Reading live here means this can't go stale again even if
+  // k changes a third time.
+  const shippedOldPots = await page.evaluate(() => ({
+    combined229: { k: window.__depHarness.OLD_SAFETY_REGRESSION_COMBINED229.k },
+    groupfam: { k: window.__depHarness.OLD_SAFETY_REGRESSION_GROUPFAM.k },
+  }));
+  console.log(`Live shipped OLD tolerance k's: combined229=${shippedOldPots.combined229.k}, groupfam=${shippedOldPots.groupfam.k}`);
 
   // ================= PART A: probe every real season once =================
   // r.cand[] (research candidates, real-bracket pass/fail) + r.group/
@@ -442,8 +459,8 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   // CANDGROUP_SAFETY_REGRESSIONS's own beta/worstResidual/margin were
   // produced: fit on all 24 at once (true-by-construction for this layer),
   // with the genuinely blind refit-and-test as the honest check below.
-  const OLD_K = 1.3;
-  function fitAndTest(featNames, trainSeasons, testSeason, responseBySeason = oldResponseBySeason) {
+  const OLD_K = 1.3; // only used by the single-pot "what if OLD shipped as ONE combined pot" research proposal below -- NOT the real shipped architecture (see shippedOldPots, read live off the page, for that)
+  function fitAndTest(featNames, trainSeasons, testSeason, responseBySeason = oldResponseBySeason, k = OLD_K) {
     const mus = [], sds = [];
     featNames.forEach(name => { const col = trainSeasons.map(s => perSeason[s].oldFeatureGrid[name]); mus.push(mean(col)); sds.push(stdev(col)); });
     const X = trainSeasons.map(s => [1, ...featNames.map((name, j) => (perSeason[s].oldFeatureGrid[name] - mus[j]) / sds[j])]);
@@ -451,7 +468,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
     const beta = fitOLS(X, y);
     const resid = y.map((yy, i) => yy - dot(beta, X[i])).sort((a, b) => b - a);
     const worst = resid[0], second = resid[1] != null ? resid[1] : worst;
-    const margin = (worst - second) * OLD_K;
+    const margin = (worst - second) * k;
     let out = null;
     if (testSeason != null) {
       const xTest = [1, ...featNames.map((name, j) => (perSeason[testSeason].oldFeatureGrid[name] - mus[j]) / sds[j])];
@@ -460,10 +477,10 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
     }
     return { mus, sds, beta, worst, second, margin, out };
   }
-  function blindValidate(featNames, responseBySeason = oldResponseBySeason) {
+  function blindValidate(featNames, responseBySeason = oldResponseBySeason, k = OLD_K) {
     const rows = probedSeasons.map(s0 => {
       const train = probedSeasons.filter(s => s !== s0);
-      const { out, worst, second, margin } = fitAndTest(featNames, train, s0, responseBySeason);
+      const { out, worst, second, margin } = fitAndTest(featNames, train, s0, responseBySeason, k);
       const actual = responseBySeason[s0];
       // k needed to have pushed T up to actual for THIS fold alone, holding
       // predicted/worst/second fixed (how much margin-inflation it would
@@ -595,6 +612,16 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   // docs/simulator.html for BOTH pots, same methodology/format as the
   // single combined fit above (full-sample fit for shipping, genuinely
   // blind validation for the honesty check).
+  // Real shipped k per pot (read live off the page above) -- NOT the
+  // search/proposal default OLD_K. This is the one change that actually
+  // matters: every number downstream of oldResult.combined229Pot /
+  // oldResult.groupInteractionP17Pot now reflects what's genuinely shipped
+  // in docs/simulator.html today, not whatever k this script's own search
+  // happened to default to when it was first written.
+  const POT_SHIPPED_K = {
+    combined229Pot: shippedOldPots.combined229.k,
+    groupInteractionP17Pot: shippedOldPots.groupfam.k,
+  };
   for (const [label, key] of [
     ['combined229 (all cohorts)', 'combined229Pot'],
     ['group + interaction + p17 (no combined229, no champExtra)', 'groupInteractionP17Pot'],
@@ -608,20 +635,45 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
       const ys = probedSeasons.map(s => resp[s]);
       return pearson(xs, ys);
     });
-    const fit = fitAndTest(featNames, probedSeasons, null, resp);
-    const validation = blindValidate(featNames, resp);
+    const shippedK = POT_SHIPPED_K[key];
+    const fit = fitAndTest(featNames, probedSeasons, null, resp, shippedK);
+    const validation = blindValidate(featNames, resp, shippedK);
     oldResult[key] = {
       checkIdPredicate: label,
       checkCount: oldChecks.filter(c => pred(c.id)).length,
       regression: {
         features: featSpecs, correlations: corrs,
         mean: fit.mus, std: fit.sds, beta: fit.beta,
-        worstResidual: fit.worst, secondWorstResidual: fit.second, k: OLD_K,
+        worstResidual: fit.worst, secondWorstResidual: fit.second, k: shippedK,
       },
       regressionValidation: {
         nHolds: validation.nHolds, nTotal: validation.nTotal, rate: validation.nHolds / validation.nTotal,
-        failingSeasons: validation.rows.filter(r => !r.holds).map(r => ({ season: r.season, actual: r.actual, T: Math.round(r.T * 1000) / 1000 })),
+        failingSeasons: validation.rows.filter(r => !r.holds).map(r => ({ season: r.season, actual: r.actual, T: Math.round(r.T * 1000) / 1000, kNeeded: r.kNeeded })),
+        rows: validation.rows,
       },
+    };
+  }
+
+  // The REAL, currently-shipped OLD tolerance is the JOINT of both pots --
+  // a season only holds if BOTH combined229Pot AND groupInteractionP17Pot
+  // hold it, each at its own real shipped k (not the single-pot proposal's
+  // OLD_K default). This is the authoritative "is OLD's adaptive tolerance
+  // actually working, as shipped, right now" answer -- everything else
+  // (oldResult.regressionValidation / proposedRegression) is the single-pot
+  // "what if OLD shipped as ONE pot instead" research exploration that
+  // predates the two-pot split and should never again be reported as "now
+  // shipped".
+  {
+    const c229Rows = {}, gfamRows = {};
+    oldResult.combined229Pot.regressionValidation.rows.forEach(r => { c229Rows[r.season] = r.holds; });
+    oldResult.groupInteractionP17Pot.regressionValidation.rows.forEach(r => { gfamRows[r.season] = r.holds; });
+    const rows = probedSeasons.map(s => ({ season: s, holds: !!(c229Rows[s] && gfamRows[s]) }));
+    const nHolds = rows.filter(r => r.holds).length;
+    oldResult.shippedTolerance = {
+      nHolds, nTotal: rows.length, rate: nHolds / rows.length, ci95: wilson95(nHolds, rows.length),
+      failingSeasons: rows.filter(r => !r.holds).map(r => r.season),
+      rows,
+      note: 'joint of combined229Pot (k=' + POT_SHIPPED_K.combined229Pot + ') AND groupInteractionP17Pot (k=' + POT_SHIPPED_K.groupInteractionP17Pot + '), both read live from docs/simulator.html -- the real currently-shipped answer, not the single-pot research proposal below.',
     };
   }
 
@@ -799,7 +851,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   // AND the season's actual fragile-check-failure count must be within the
   // blind-refit tolerance T computed above.
   const oldToleranceHoldsBySeason = {};
-  oldResult.regressionValidation.rows.forEach(r => { oldToleranceHoldsBySeason[r.season] = r.holds; });
+  oldResult.shippedTolerance.rows.forEach(r => { oldToleranceHoldsBySeason[r.season] = r.holds; });
   function fullStackLoyo(stackCands, loo) {
     const robustCands = stackCands.filter(c => c.robust !== false);
     const rowsBySeason = {};
@@ -980,7 +1032,8 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   fs.writeFileSync(OUT_JSON, JSON.stringify(result, null, 1));
   console.log(`\nWrote ${OUT_JSON}`);
   console.log(`OLD joint-AND LOYO: bare ${nBareHolds}/${oldLoyoBare.length}, padded ${nPaddedHolds}/${oldLoyoPadded.length}`);
-  console.log(`OLD proposed tolerance regression: features=${oldResult.proposedRegression.features.map(f => `${f.seedA}v${f.seedB}_${f.stat}`).join('+')} r=${oldResult.proposedRegression.correlations.map(r => r.toFixed(3)).join(',')}, blind validation ${oldResult.regressionValidation.nHolds}/${oldResult.regressionValidation.nTotal}`);
+  console.log(`OLD proposed SINGLE-POT tolerance regression (research exploration, NOT what's shipped): features=${oldResult.proposedRegression.features.map(f => `${f.seedA}v${f.seedB}_${f.stat}`).join('+')} r=${oldResult.proposedRegression.correlations.map(r => r.toFixed(3)).join(',')}, blind validation ${oldResult.regressionValidation.nHolds}/${oldResult.regressionValidation.nTotal}`);
+  console.log(`OLD's REAL SHIPPED tolerance (joint of both live pots, real k's): ${oldResult.shippedTolerance.nHolds}/${oldResult.shippedTolerance.nTotal} (${(100 * oldResult.shippedTolerance.rate).toFixed(1)}%), failing=${JSON.stringify(oldResult.shippedTolerance.failingSeasons)}`);
   console.log('Family-split experiment (would separate sub-stacks do better?):');
   for (const [label, r] of Object.entries(oldResult.familySplitExperiment)) {
     console.log(`  ${label}: ${r.nHolds}/${r.nTotal} (${(100 * r.rate).toFixed(1)}%)${r.response2011 != null ? `, 2011 response=${r.response2011}` : ''}`);
@@ -1010,7 +1063,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   console.log(`  => union of weak seasons across all silos: ${JSON.stringify(oldResult.perSeasonSiloExperiment.unionOfAllWeakSeasons)}`);
   console.log(`old_pos_neutral fragile-tolerance regression alone: ${pnLoo.nHolds}/${pnLoo.nTotal}`);
   console.log(`old_all fragile-tolerance regression alone: ${alLoo.nHolds}/${alLoo.nTotal}`);
-  console.log(`old_pos_neutral FULL STACK (OLD + robust + fragile-tolerance): bare ${pnFullStack.bare.nHolds}/${pnFullStack.bare.nTotal}, padded ${pnFullStack.padded.nHolds}/${pnFullStack.padded.nTotal}`);
-  console.log(`old_all FULL STACK (OLD + robust + fragile-tolerance): bare ${alFullStack.bare.nHolds}/${alFullStack.bare.nTotal}, padded ${alFullStack.padded.nHolds}/${alFullStack.padded.nTotal}`);
+  console.log(`old_pos_neutral FULL STACK (OLD + robust + fragile-tolerance): bare ${pnFullStack.bare.nHolds}/${pnFullStack.bare.nTotal}, padded ${pnFullStack.padded.nHolds}/${pnFullStack.padded.nTotal}, tolerant (real shipped OLD tolerance) ${pnFullStack.tolerant.nHolds}/${pnFullStack.tolerant.nTotal}`);
+  console.log(`old_all FULL STACK (OLD + robust + fragile-tolerance): bare ${alFullStack.bare.nHolds}/${alFullStack.bare.nTotal}, padded ${alFullStack.padded.nHolds}/${alFullStack.padded.nTotal}, tolerant (real shipped OLD tolerance) ${alFullStack.tolerant.nHolds}/${alFullStack.tolerant.nTotal}`);
   process.exitCode = consoleErrors.length > 0 ? 1 : 0;
 })();
