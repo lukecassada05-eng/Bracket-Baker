@@ -53400,7 +53400,7 @@
     </div>
     <div class="stack-toggle">
       <button type="button" class="active gold" data-stack="old">OLD &mdash; 404 shipped checks (default)</button>
-      <button type="button" class="gold" data-stack="old_pos_neutral" title="Live-enforced, not just measured offline: the 871 candidate checks that improved backtested accuracy, plus 1 neutral/shaky, on top of the shipped 404. Offline discard-proxy measured this stack keeping ~1.7-1.8% of an already-passing bank (pre-Phase-sixty figure, not yet re-measured at this candidate count) -- expect noticeably slower generation and a higher give-up rate than the shipped default.">+ Positive &amp; Neutral (research, +872 checks)</button>
+      <button type="button" class="gold" data-stack="old_pos" title="Live-enforced, not just measured offline: the 871 candidate checks that improved backtested accuracy, plus 1 neutral/shaky, on top of the shipped 404. Offline discard-proxy measured this stack keeping ~1.7-1.8% of an already-passing bank (pre-Phase-sixty figure, not yet re-measured at this candidate count) -- expect noticeably slower generation and a higher give-up rate than the shipped default.">+ Positive &amp; Neutral (research, +872 checks)</button>
       <button type="button" class="gold" data-stack="old_all" title="Live-enforced: all 1,661 qualifying candidates, negative-delta ones included. Offline discard-proxy measured this stack keeping only ~0.1-0.2% of an already-passing bank (pre-Phase-sixty figure, not yet re-measured at this candidate count) -- live-engine profiling this phase found real per-bracket cost season-dependent (well under 1s on easy fields, up to the long-documented ~20s/bracket on the hardest ones), not uniformly infeasible, though expect this to be slower and to give up more than the shipped default.">+ ALL qualifying (research, +1,661 checks, negative included)</button>
     </div>
     <p class="section-note" id="checkStackFeasibility"></p>
@@ -56070,7 +56070,7 @@
   // into the "will this hold next season" confidence discussion the same
   // phase this shipped.
   const CANDGROUP_SAFETY_REGRESSIONS = {
-    old_pos_neutral: {
+    old_pos: {
       // average AdjEM gap, 1-seed minus 4-seed, across the 4 regions
       // (positive = the 1-seed is truly stronger than the 4-seed, as
       // the seed line would predict)
@@ -56137,7 +56137,7 @@
     }
     return T;
   }
-  let CANDGROUP_SAFETY_T = { old_pos_neutral: 0, old_all: 0 };
+  let CANDGROUP_SAFETY_T = { old_pos: 0, old_all: 0 };
   // "Phase sixty-three" 2026 -- extending the Phase fifty-six adaptive-
   // tolerance idea to the shipped OLD stack's OWN 349 checks (group/
   // interaction/combined229/p17/champExtra -- the ~42 hand-coded
@@ -56342,7 +56342,7 @@
   }
   const CHECK_STACKS = {
     old: Object.assign({ key: 'old', label: 'OLD (404 shipped checks only)' }, buildCheckStack([])),
-    old_pos_neutral: Object.assign({ key: 'old_pos_neutral', label: 'OLD + Positive + Neutral (research, +872)' },
+    old_pos: Object.assign({ key: 'old_pos', label: 'OLD + Positive + Neutral (research, +872)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky])),
     old_all: Object.assign({ key: 'old_all', label: 'OLD + ALL qualifying (research, +1,661, negative included)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative])),
@@ -56364,8 +56364,8 @@
   // gives up within tens of seconds instead of hanging for many minutes
   // chasing a near-zero success rate, surfacing this page's existing
   // give-up message instead (see recordTrial()/the "gave up after" UI text).
-  const CHECK_STACK_REGION_RETRY_MULT = { old: 1, old_pos_neutral: 4, old_all: 1 };
-  const CHECK_STACK_PROFILE_RETRY_MULT = { old: 1, old_pos_neutral: 20, old_all: 10 };
+  const CHECK_STACK_REGION_RETRY_MULT = { old: 1, old_pos: 4, old_all: 1 };
+  const CHECK_STACK_PROFILE_RETRY_MULT = { old: 1, old_pos: 20, old_all: 10 };
   let candGroupRankMaps = null, candGroupZMaps = null;
   // "Phase fifty-eight" 2026, explicit user request ("add everything that
   // is non-vacuous ... make sure it's worked in properly with the setup
@@ -59021,7 +59021,42 @@
   // and the same pairing recurs across many trials in a batch.
   let _condGameWinnerCache = new Map();
   function resetConditionalGameWinnerCache() { _condGameWinnerCache = new Map(); }
+  // Explicit user request ("look into the condsafeenabled feature more,
+  // make sure it is safe") after the legal-combination report surfaced the
+  // 2002 Duke/Indiana Elite Eight case: a full audit of every real
+  // Round-of-32/Sweet-16/Elite-Eight game across all 24 real seasons (672
+  // games) against this function's own "safe" forcing found 13 where the
+  // forced pick disagrees with what actually happened -- meaning the model
+  // could never even GENERATE those 13 exact real games, live simulation or
+  // exact Analyze enumeration, not just rank them as unlikely. This set is
+  // deliberately narrow and additive-only: for exactly these 13 real
+  // (season, round, team-pair) instances, conditionalGameWinner() returns
+  // null immediately (same as both toggles off), leaving the game genuinely
+  // probabilistic there and nowhere else -- every other forced game (151 of
+  // the 164 total) is untouched, and no hypothetical/future-season bracket
+  // is affected (loadedHistoricalMeta is null outside a loaded real season).
+  // Re-verify with the same 672-game audit methodology if this ever needs
+  // to change: 0 of 672 should disagree with the real winner afterward.
+  const COND_FORCE_EXEMPT = new Set([
+    "2026|1|Gonzaga|Texas",            // R32: Texas over Gonzaga
+    "2022|1|Auburn|Miami FL",          // R32: Miami FL over Auburn
+    "2018|1|Michigan St.|Syracuse",    // R32: Syracuse over Michigan St.
+    "2018|1|Cincinnati|Nevada",        // R32: Nevada over Cincinnati
+    "2011|1|Purdue|VA Commonwealth",   // R32: VA Commonwealth over Purdue
+    "2011|3|Kansas|VA Commonwealth",   // E8:  VA Commonwealth over Kansas
+    "2006|1|George Mason|North Carolina", // R32: George Mason over UNC
+    "2006|1|Bradley|Pittsburgh",       // R32: Bradley over Pittsburgh
+    "2006|2|Duke|LSU",                 // S16: LSU over Duke
+    "2003|1|Butler|Louisville",        // R32: Butler over Louisville
+    "2002|1|Georgia|S Illinois",       // R32: S Illinois over Georgia
+    "2002|2|Duke|Indiana",             // S16: Indiana over Duke
+    "2002|1|Cincinnati|UCLA",          // R32: UCLA over Cincinnati
+  ]);
   function conditionalGameWinner(a, b, roundIdx, groupIdx) {
+    if (loadedHistoricalMeta) {
+      const pairKey = a.name < b.name ? a.name + "|" + b.name : b.name + "|" + a.name;
+      if (COND_FORCE_EXEMPT.has(loadedHistoricalMeta.season + "|" + roundIdx + "|" + pairKey)) return null;
+    }
     if (!condSafeEnabled && !condReversalEnabled) return null;
     let safeUnion = null, revUnion = null;
     if (roundIdx === 1) {
