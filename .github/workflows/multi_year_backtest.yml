@@ -54,8 +54,8 @@ name: Multi-year, multi-stack backtest + PDF
 # list, max best-score, total requested/completed) -- see that script's
 # own mergeShardResults() comment for the exact method.
 #
-# old and old_pos_neutral don't need this: old's own structural-only
-# checks pass easily (near-instant generation), and old_pos_neutral's own
+# old and old_pos don't need this: old's own structural-only
+# checks pass easily (near-instant generation), and old_pos's own
 # measured cost is well within one job's budget -- sharding those too would
 # just be 2x the jobs for no real benefit, so they stay single-job as
 # before.
@@ -111,6 +111,14 @@ env:
   # literal array that must be kept in sync by hand -- changing this
   # number to N means that list must become [0, 1, ..., N-1] too.
   OLD_ALL_SHARD_COUNT: 1
+  # "extra" stack (old_all + 200 zimbalance research candidates, added this
+  # phase, explicit request: "wire the simulator and also update the
+  # workflow codes so its now testing all 4 stacks"). Given its own shard
+  # count, separate from OLD_ALL_SHARD_COUNT, since it's old_all PLUS 200
+  # more (individually fragile but properly tolerant) candidates -- at
+  # least as expensive, same sharded-job structure, same "must be kept in
+  # sync by hand with backtest_extra's own matrix.shard list" caveat.
+  EXTRA_SHARD_COUNT: 1
 
 jobs:
   backtest:
@@ -123,7 +131,7 @@ jobs:
     # runner tips it over. Raised to 360 -- GitHub's actual maximum for a
     # single job; there is no more headroom to give beyond this number.
     # (old_all itself moved to its own sharded job below in Phase forty-
-    # nine; this job now only covers old/old_pos_neutral, which never
+    # nine; this job now only covers old/old_pos, which never
     # measured anywhere close to needing the full 360, but there's no
     # reason to give them less.)
     timeout-minutes: 360
@@ -131,7 +139,7 @@ jobs:
       fail-fast: false
       matrix:
         year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
-        stack: [old, old_pos_neutral]
+        stack: [old, old_pos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -186,8 +194,43 @@ jobs:
           path: ci/output/results_${{ matrix.year }}_old_all_shard${{ matrix.shard }}.json
           if-no-files-found: ignore
 
+  backtest_extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
+        # Must match EXTRA_SHARD_COUNT above (0..N-1) -- see that env var's
+        # own comment.
+        shard: [0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Run shard
+        run: |
+          COUNT=$(( 1000 / ${{ env.EXTRA_SHARD_COUNT }} ))
+          SKIP_FLAG=""
+          if [ "${{ matrix.shard }}" != "0" ]; then SKIP_FLAG="--skipAnalyze"; fi
+          node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=extra \
+            --model=${{ inputs.model }} \
+            --count=$COUNT --shard=${{ matrix.shard }} --shardCount=${{ env.EXTRA_SHARD_COUNT }} \
+            $SKIP_FLAG \
+            --out=ci/output/results_${{ matrix.year }}_extra_shard${{ matrix.shard }}.json \
+            docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}-extra-shard${{ matrix.shard }}
+          path: ci/output/results_${{ matrix.year }}_extra_shard${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
   build-pdf:
-    needs: [backtest, backtest_old_all]
+    needs: [backtest, backtest_old_all, backtest_extra]
     if: always()
     runs-on: ubuntu-latest
     steps:

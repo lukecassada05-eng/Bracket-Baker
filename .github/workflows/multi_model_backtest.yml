@@ -73,11 +73,14 @@ jobs:
       fail-fast: false
       matrix:
         year: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026]
-        stack: [old, old_pos_neutral, old_all]
+        stack: [old, old_pos, old_all, extra]
         model: ${{ fromJson(needs.list-models.outputs.models) }}
-        # 11 years x 3 stacks x 2 models = 66 jobs -- well under GitHub's
+        # 11 years x 4 stacks x 2 models = 88 jobs -- well under GitHub's
         # 256-job matrix cap, so (unlike the old fixed 14-model sweep) this
-        # never needs splitting into sibling group jobs.
+        # never needs splitting into sibling group jobs. "extra" (old_all +
+        # 200 zimbalance research candidates) added this phase -- same flat
+        # per-job structure as the other 3, no sharding needed here (that's
+        # only in multi_year_backtest.yml's own old_all/extra-specific jobs).
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
