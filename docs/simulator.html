@@ -62799,6 +62799,39 @@
     // now holds for the PRIMARY reported combination count, not just the
     // probability rate "Phase forty-eight" already fixed.
     let distinctPassCount = 0, distinctTotalCount = 0;
+    // Explicit user correction: Final Four and the championship ("natty")
+    // game CANNOT share the same combination count, because they're
+    // counting different things -- Final Four is 2 games (4 teams), the
+    // championship is 1 game (2 teams). distinctPassCount/distinctTotalCount
+    // above count FF-COMBO instances (one per (c0,c1,c2,c3) 4-team tuple,
+    // same unit FF's own count uses) -- a legitimate number in its own
+    // right ("how many Final Four combos lead anywhere in the title game"),
+    // but NOT an answer to "how many different championship games could
+    // happen," since many different FF combos produce the exact same 2
+    // title-game participants (the other 2 teams, who lost their own
+    // semifinal, are irrelevant to which game this is).
+    //
+    // The user's own instruction for the right fix: "count the number of
+    // different [games] saved in that round... we are saving every
+    // possible one of those games." gamePairings below is exactly that --
+    // a Set/Map keyed by the actual 2 participants (sf1Winner, sf2Winner),
+    // populated once per distinct pairing encountered anywhere in the
+    // search (regardless of which FF combo produced it), with a boolean
+    // tracking whether ANY instance of that pairing has been seen to pass.
+    // This is valid (not just convenient) because ncStageOk/
+    // passesChampionProfile/candGroupChampStageOk -- confirmed by reading
+    // all three -- depend ONLY on {champion, runnerUp}/{champion}, never on
+    // the other 2 (losing-semifinal) FF teams; the one thing that DOES
+    // depend on the full 4-team context is ffPasses (Final-Four-level
+    // structural+candidate checks), which is exactly why a pairing counts
+    // as "passing" only if at least one FF combo producing it ALSO has
+    // ffPasses true -- not an intrinsic property of the 2 teams alone.
+    // Champion-conditioning (this same function, called with
+    // conditionRegion/conditionTeam set) falls out for free: it already
+    // restricts regionTables before this loop ever runs, so the Set below
+    // only ever sees pairings reachable under that conditioning, with no
+    // separate formula needed.
+    const gamePairings = new Map(); // key: "sf1Winner.name|sf2Winner.name" -> has a passing instance been found
     let truncated = false;
     let sliceStart = performance.now();
     const n0 = regionTables[0].length;
@@ -62825,6 +62858,8 @@
         distinctTotalCount++;
         let comboAnyPass = false;
         for (const [sf1Winner, p1] of sf1Options) for (const [sf2Winner, p2] of sf2Options) {
+          const pairKey = sf1Winner.name + '|' + sf2Winner.name;
+          if (!gamePairings.has(pairKey)) gamePairings.set(pairKey, false);
           const pChamp = winProbGolden(sf1Winner, sf2Winner, 5);
           const champOptions = [[sf1Winner, pChamp], [sf2Winner, 1 - pChamp]];
           for (const [champion, p3] of champOptions) {
@@ -62838,6 +62873,7 @@
             passMass += pathFFMass * p1 * p2 * p3;
             passCount++;
             comboAnyPass = true;
+            gamePairings.set(pairKey, true);
           }
         }
         if (comboAnyPass) distinctPassCount++;
@@ -62849,7 +62885,10 @@
       }
     }
     if (onCallProgress) onCallProgress(1);
-    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null, distinctPassCount, distinctTotalCount, truncated };
+    let gameTotalCount = gamePairings.size;
+    let gamePassCount = 0;
+    for (const v of gamePairings.values()) if (v) gamePassCount++;
+    return { passMass, totalMass, passCount, totalCount, rate: totalMass ? passMass / totalMass : null, distinctPassCount, distinctTotalCount, gameTotalCount, gamePassCount, truncated };
   }
 
   // Progress bar for Analyze: weights each of the (up to) 6 sub-searches --
@@ -62941,7 +62980,7 @@
       // "Phase fifty-six": also carry distinctPassCount/distinctTotalCount
       // (only populated by reverseStageSearchNC -- undefined, and ignored
       // by the aggregation below, for every other stage).
-      const scenEntry = { team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate, passCount: r.passCount, totalCount: r.totalCount, preNestPassCount: r.preNestPassCount, preNestMass: r.preNestMass, caughtCount: r.caughtCount, distinctPassCount: r.distinctPassCount, distinctTotalCount: r.distinctTotalCount };
+      const scenEntry = { team: call.ct, region: call.cr, passMass: r.passMass, totalMass: r.totalMass, rate: r.rate, passCount: r.passCount, totalCount: r.totalCount, preNestPassCount: r.preNestPassCount, preNestMass: r.preNestMass, caughtCount: r.caughtCount, distinctPassCount: r.distinctPassCount, distinctTotalCount: r.distinctTotalCount, gameTotalCount: r.gameTotalCount, gamePassCount: r.gamePassCount };
       if (call.cr === null) results[call.spec.key].baseline = r;
       else results[call.spec.key].perScenario.push(scenEntry);
       completedWeight += call.weight;
@@ -62968,7 +63007,19 @@
         const hasDistinct = res.perScenario.length && res.perScenario[0].distinctTotalCount != null;
         const aggDistinctPassCount = hasDistinct ? res.perScenario.reduce((s, r) => s + r.distinctPassCount, 0) : null;
         const aggDistinctTotalCount = hasDistinct ? res.perScenario.reduce((s, r) => s + r.distinctTotalCount, 0) : null;
-        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, passCount: aggPassCount, totalCount: aggTotalCount, caughtCount: aggCaughtCount, preNestPassCount: aggPreNestPassCount, distinctPassCount: aggDistinctPassCount, distinctTotalCount: aggDistinctTotalCount, perScenario: res.perScenario };
+        // Explicit user correction: distinct championship-GAME (2-team
+        // pairing) counts, per scenario (see reverseStageSearchNC's own
+        // long comment for why this is the right unit, not distinctPassCount
+        // above). Summed across scenarios the same way every other 'nc'
+        // count already is -- each scenario conditions on a different team
+        // winning a different region, so overlap in the resulting pairing
+        // sets across scenarios is possible in principle but not generic;
+        // treated as negligible here, consistent with how this function
+        // already sums every other per-scenario count.
+        const hasGameCounts = res.perScenario.length && res.perScenario[0].gameTotalCount != null;
+        const aggGameTotalCount = hasGameCounts ? res.perScenario.reduce((s, r) => s + r.gameTotalCount, 0) : null;
+        const aggGamePassCount = hasGameCounts ? res.perScenario.reduce((s, r) => s + r.gamePassCount, 0) : null;
+        conditioned = { passMass: aggPass, totalMass: aggTotal, rate: aggTotal ? aggPass / aggTotal : null, passCount: aggPassCount, totalCount: aggTotalCount, caughtCount: aggCaughtCount, preNestPassCount: aggPreNestPassCount, distinctPassCount: aggDistinctPassCount, distinctTotalCount: aggDistinctTotalCount, gameTotalCount: aggGameTotalCount, gamePassCount: aggGamePassCount, perScenario: res.perScenario };
       }
       out.stages[spec.key] = { label: spec.label, baseline: res ? res.baseline : null, conditioned, skippedByBudget: !res };
     }
@@ -62986,6 +63037,15 @@
         if (!ffSide || !ncSide || ncSide.distinctTotalCount == null) continue;
         if (ncSide.distinctTotalCount > ffSide.totalCount || ncSide.distinctPassCount > ffSide.passCount) {
           console.warn('Analyze invariant violation: nc distinct combo count exceeds ff combo count', { ffSide, ncSide });
+        }
+        // Explicit user correction's own new metric (gamePassCount/
+        // gameTotalCount, distinct championship-game -- 2-team -- pairings,
+        // see reverseStageSearchNC): these are NOT the same unit as ff's
+        // own count (so no inequality against ffSide is asserted here), but
+        // "passing" is always a subset of "total" by construction -- worth
+        // the same live, not-just-assumed check as every other invariant.
+        if (ncSide.gameTotalCount != null && ncSide.gamePassCount > ncSide.gameTotalCount) {
+          console.warn('Analyze invariant violation: nc gamePassCount exceeds gameTotalCount', { ncSide });
         }
       }
     }
@@ -63097,22 +63157,27 @@
     // nesting check of its own (it's the last link in the chain), so it
     // never shows a caught figure.
     const caught = s => (s.caughtCount == null) ? '' : ' <span class="fine-print">&mdash; caught ' + fmtInt(s.caughtCount) + ' dead end' + (s.caughtCount === 1 ? '' : 's') + ' (of ' + fmtInt(s.preNestPassCount) + ' structurally possible)</span>';
-    // "Phase fifty-six" explicit complaint: "natty game should not have
-    // more than ff since its less team and 1 team is already always in
-    // it." The PRIMARY count shown for 'nc' is now distinctPassCount/
-    // distinctTotalCount (one per Final-Four team-combo, same unit ff's
-    // own count uses, and <= ff's count by construction -- see
-    // reverseStageSearchNC's own long comment) instead of the raw
-    // passCount/totalCount (which count once per raw semifinal+
-    // championship OUTCOME, up to 8 per combo, and were never meant to be
-    // compared 1:1 against ff's count). The raw per-outcome figure is kept
-    // too, in parentheses, clearly labeled, since it still answers a real
-    // question (how many of the up to 8 national-round outcomes pass) --
-    // just not the one being asked here.
+    // Explicit user correction, superseding the "Phase fifty-six" framing
+    // below: Final Four and the championship game are NOT the same unit --
+    // Final Four is 2 games (4 teams), the championship is 1 game (2
+    // teams) -- so they cannot legitimately share a combination count.
+    // distinctPassCount/distinctTotalCount count FF-combo instances (one
+    // per (c0,c1,c2,c3) 4-team tuple) and are therefore mechanically
+    // ALWAYS EQUAL to ff's own count, which is a real but different
+    // question ("how many Final Four combos lead anywhere in the title
+    // game") -- not "how many different championship games could happen."
+    // gamePassCount/gameTotalCount (added same phase as this comment, see
+    // reverseStageSearchNC) answer THAT question directly: a distinct count
+    // of (sf1Winner, sf2Winner) pairings, i.e. the actual 2 teams that
+    // would play that one game, deduplicated across every FF combo that can
+    // produce them. This is now the PRIMARY number shown for 'nc'; the
+    // FF-combo-unit count and the raw per-outcome count are both kept, in
+    // parentheses, since they still answer real (different) questions.
     const combosFor = (key, s) => {
-      if (key !== 'nc' || s.distinctTotalCount == null) return cnt(s.passCount, s.totalCount);
-      return cnt(s.distinctPassCount, s.distinctTotalCount) +
-        ' <span class="fine-print">(raw semifinal+championship outcomes, up to 8 per Final Four combo: ' + fmtInt(s.passCount) + ' / ' + fmtInt(s.totalCount) + ')</span>';
+      if (key !== 'nc' || s.gameTotalCount == null) return cnt(s.passCount, s.totalCount);
+      return cnt(s.gamePassCount, s.gameTotalCount) +
+        ' <span class="fine-print">(distinct possible championship-game pairings &mdash; the 2 teams that would actually play; Final-Four-combo-unit count: ' + fmtInt(s.distinctPassCount) + ' / ' + fmtInt(s.distinctTotalCount) +
+        '; raw semifinal+championship outcomes, up to 8 per Final Four combo: ' + fmtInt(s.passCount) + ' / ' + fmtInt(s.totalCount) + ')</span>';
     };
     html += '<table class="mc-table"><thead><tr><th>Stage</th><th>Baseline (unconditioned)</th><th>Champion-conditioned</th></tr></thead><tbody>';
     for (const key of ['s16', 'e8', 'ff', 'nc']) {
