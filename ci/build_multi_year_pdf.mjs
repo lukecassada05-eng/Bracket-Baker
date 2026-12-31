@@ -23,14 +23,20 @@ const ARTIFACTS_DIR = process.argv[2] || './ci-artifacts';
 const OUT_PDF = process.argv[3] || 'multi_year_backtest_report.pdf';
 
 const ALL_YEARS = [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026];
-const STACK_ORDER = ['old', 'old_pos_neutral', 'old_all'];
+const STACK_ORDER = ['old', 'old_pos', 'old_all', 'extra'];
 const STACK_HEADERS = {
   // Count verified against ci/build_all_checks_pdf.mjs's own live-computed
   // total (read directly from docs/simulator.html); keep these two in sync
   // if the shipped check set ever changes.
   old: 'OLD<br><span class="stacksub">404 shipped checks</span>',
-  old_pos_neutral: '+ Pos &amp; Neutral<br><span class="stacksub">research, +735</span>',
+  old_pos: '+ Pos &amp; Neutral<br><span class="stacksub">research, +735</span>',
   old_all: '+ ALL qualifying<br><span class="stacksub">research, +1,400 &mdash; see note</span>',
+  // "extra" added this phase: old_all + 200 zimbalance research candidates
+  // (individually fragile, given real tolerance -- old_all's own live
+  // safety threshold plus a 28-failure margin). See docs/simulator.html's
+  // CANDGROUP_EXTRA_ZIMBALANCE comment for the full story, including the
+  // kind:"imbalance" vs kind:"zimbalance" mix-up found and fixed live.
+  extra: '+ ALL qualifying<br>+ 200 extra<br><span class="stacksub">research, zimbalance, tolerant</span>',
 };
 const ROUND_ORDER = ['Round of 64', 'Round of 32', 'Sweet 16', 'Elite Eight', 'Final Four', 'Championship'];
 
@@ -61,7 +67,7 @@ if (files.length === 0) {
 // PARALLEL). Each shard produces its own partial JSON for the SAME (year,
 // stack) pair -- group by (year, stack) first, then merge each group into
 // one logical result, before doing anything else with it. A (year, stack)
-// with only one file (every non-sharded combo, i.e. old/old_pos_neutral,
+// with only one file (every non-sharded combo, i.e. old/old_pos,
 // and any already-existing single-shard run) merges trivially to itself.
 function mergeShardResults(dataList) {
   if (dataList.length === 1) return dataList[0];

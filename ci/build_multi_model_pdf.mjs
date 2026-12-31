@@ -24,14 +24,15 @@ const ARTIFACTS_DIR = process.argv[2] || './ci-artifacts';
 const OUT_PDF = process.argv[3] || 'multi_model_backtest_report.pdf';
 
 const ALL_YEARS = [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026];
-const STACK_ORDER = ['old', 'old_pos_neutral', 'old_all'];
+const STACK_ORDER = ['old', 'old_pos', 'old_all', 'extra'];
 const STACK_HEADERS = {
   // Count verified against ci/build_all_checks_pdf.mjs's own live-computed
   // total (read directly from docs/simulator.html); keep these two in sync
   // if the shipped check set ever changes.
   old: 'OLD<br><span class="stacksub">404 shipped checks</span>',
-  old_pos_neutral: '+ Pos &amp; Neutral<br><span class="stacksub">research, +735</span>',
+  old_pos: '+ Pos &amp; Neutral<br><span class="stacksub">research, +735</span>',
   old_all: '+ ALL qualifying<br><span class="stacksub">research, +1,400 &mdash; see note</span>',
+  extra: '+ ALL qualifying<br>+ 200 extra<br><span class="stacksub">research, zimbalance, tolerant</span>',
 };
 const ROUND_ORDER = ['Round of 64', 'Round of 32', 'Sweet 16', 'Elite Eight', 'Final Four', 'Championship'];
 // Golden first (the long-standing default/reference), then the rest in the

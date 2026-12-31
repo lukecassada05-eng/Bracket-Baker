@@ -89,8 +89,9 @@ if (!MODEL_LABELS[MODEL_KEY]) { console.error(`Unknown model "${MODEL_KEY}". Exp
 
 const STACK_LABELS = {
   old: 'OLD (404 shipped checks only)',
-  old_pos_neutral: '+ Positive & Neutral (research, +735)',
+  old_pos: '+ Positive & Neutral (research, +735)',
   old_all: '+ ALL qualifying (research, +1,400, negative included)',
+  extra: '+ ALL qualifying + 200 extra (research, zimbalance, tolerant)',
 };
 // All 3 stacks now run the SAME 1,000-bracket count. Each (year, stack)
 // pair is its own job with its own full timeout, so + ALL qualifying no
@@ -155,7 +156,7 @@ function emptyResult(extra) {
   // "negligible" next to generation's cost, which was true before this
   // phase's Sweet-16-to-Elite-Eight nesting closure -- measured live, a
   // research stack's Analyze call now genuinely costs several minutes
-  // (~7-8 min for old_pos_neutral/old_all on this sandbox, vs under a
+  // (~7-8 min for old_pos/old_all on this sandbox, vs under a
   // minute pre-Phase-forty-eight), and a slower/busier GitHub-hosted
   // runner could cost more. A FIXED 300-minute generation budget on top of
   // that no longer leaves the originally-intended margin in every case --
@@ -168,7 +169,7 @@ function emptyResult(extra) {
   try {
     // Real CI failure, explicit request to fix: "page.waitForFunction:
     // Target crashed" during the long exact-generation wait, for
-    // old_pos_neutral (full 1,000-bracket count) and old_all shards --
+    // old_pos (full 1,000-bracket count) and old_all shards --
     // "Target crashed" is Playwright's own signal that the Chromium
     // renderer process itself died, not a JS exception (the script's own
     // try/catch/finally still ran and wrote a real error to the JSON, but
