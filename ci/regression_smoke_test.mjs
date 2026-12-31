@@ -80,7 +80,7 @@ function check(label, cond, detail) {
   //    This is the exact invariant the Phase thirty-five fix restored
   //    after it was found broken (86% purity instead of 100%).
   // ---------------------------------------------------------------------
-  await page.click('button[data-stack="old_pos_neutral"]');
+  await page.click('button[data-stack="old_pos"]');
   await page.waitForTimeout(500); // let the feasibility hint recompute
   const feasibilityText = await page.textContent('#checkStackFeasibility').catch(() => '');
   check('a research stack is active with a non-empty champion feasibility hint', (feasibilityText || '').trim().length > 0, JSON.stringify(feasibilityText));

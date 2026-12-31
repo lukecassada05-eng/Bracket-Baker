@@ -47,8 +47,8 @@ const BUDGET_MS = parseInt(process.argv[3] || String(2 * 60 * 1000), 10); // def
 const SIM_PATH = process.argv[4] || path.join(__dirname, '..', 'docs', 'simulator.html');
 const OUT_JSON = process.argv[5] || '/tmp/round_reduction_by_stack.json';
 
-const STACKS = ['old', 'old_pos_neutral', 'old_all'];
-const STACK_LABELS = { old: 'OLD', old_pos_neutral: 'OLD + Pos&Neutral', old_all: 'OLD + ALL' };
+const STACKS = ['old', 'old_pos', 'old_all'];
+const STACK_LABELS = { old: 'OLD', old_pos: 'OLD + Pos&Neutral', old_all: 'OLD + ALL' };
 
 const CLOSER = '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);';
 

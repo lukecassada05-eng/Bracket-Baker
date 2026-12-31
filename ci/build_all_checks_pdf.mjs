@@ -289,7 +289,7 @@ function describeCandidate(c) {
         // candidate-groups-data (see that block's own
         // robust_fragile_safety_scheme_2026_phase56 changelog note for the
         // full methodology). true = never fails a blind fold across the 24
-        // real seasons, stays a hard gate under old_pos_neutral/old_all
+        // real seasons, stays a hard gate under old_pos/old_all
         // exactly like every OLD check. false = fails exactly 1 of 24 blind
         // folds and is now only a hard gate up to this season's own live
         // safety threshold T -- see CANDGROUP_SAFETY_REGRESSIONS in
@@ -325,7 +325,7 @@ body += '<div class="warn" style="margin-top:6px;"><strong>"Robust / Fragile" co
   '24-fold leave-one-out test (recompute from the other 23 real seasons, check whether the held-out season\u2019s real outcome would ' +
   'have passed) and stays an unconditional hard gate, exactly as every check always has been. Fragile means it fails exactly 1 of ' +
   '24 blind folds (isolated single-season outliers, never clustered) and is now only a hard gate up to this season\u2019s own live ' +
-  'safety threshold T -- computed from pre-game seed-strength-gap features (AdjEM 1-vs-4-seed gap for old_pos_neutral; AdjDE ' +
+  'safety threshold T -- computed from pre-game seed-strength-gap features (AdjEM 1-vs-4-seed gap for old_pos; AdjDE ' +
   '4-vs-13-seed gap + natrank 1-vs-5-seed gap for old_all), not a flat constant, which is what lets both research stacks reach ' +
   'literal 24/24 blind survival instead of the 23/24 ceiling a flat threshold is mathematically unable to beat. This only ever ' +
   'applies to NEW (research-candidate) rows -- every OLD row is, and always was, a hard gate. ' + fragileCount.toLocaleString() +

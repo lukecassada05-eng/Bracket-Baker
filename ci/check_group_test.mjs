@@ -112,8 +112,19 @@ const GROUPS_PATH = process.argv[7] || path.join(__dirname, 'candidate_groups.js
 // Pass e.g. "golden,golden_v2" to compare models in one run.
 const MODELS = (process.argv[8] || 'golden').split(',').map(s => s.trim()).filter(Boolean);
 
+// FIXED: this script predated the natrank addition (phases 54/55) and was
+// missing 'natrank' -- any candidate referencing index 16 (STATS[16]) got
+// `undefined` back from rankMapsSeason/zMapsSeason, crashing with "Cannot
+// read properties of undefined (reading 'get')" inside candidatePassesDirect
+// the moment a natrank-based candidate actually got scored (surfaced by a
+// real CI run once old_all picked up enough natrank candidates to hit this
+// path). Same fix already applied to every sibling script that shares this
+// STATS/HIGHER_IS_BETTER pattern (ci/stack_dependence_analysis.mjs, ci/
+// safety_scheme_live_test.mjs, ci/robust_fragile_threshold_test.mjs, ci/
+// imbalance_zscore_*.mjs, ci/champion_check_augmentation_test.mjs) -- this
+// was the one script in that family never updated.
 const STATS = ['seed', 'adjem', 'elo', 'adjoe', 'adjde', 'rs', 'sos', 'momentum', 'adjtempo', 'luck',
-  'volatility', 'volatility_pos', 'volatility_neg', 'quality_elo', 'clutch_elo', 'recent_quality_elo'];
+  'volatility', 'volatility_pos', 'volatility_neg', 'quality_elo', 'clutch_elo', 'recent_quality_elo', 'natrank'];
 const NSTATS = STATS.length;
 const REGION_STAGES = ['R32', 'S16', 'E8', 'FF'];
 const STAGES = [...REGION_STAGES, 'CHAMP', 'BRACKET'];
@@ -133,7 +144,7 @@ function rankMap(teams, stat, higherBetter) {
 const HIGHER_IS_BETTER = {
   seed: false, adjem: true, elo: true, adjoe: true, adjde: false, rs: true, sos: true,
   momentum: false, adjtempo: true, luck: false, volatility: false, volatility_pos: false,
-  volatility_neg: false, quality_elo: true, clutch_elo: true, recent_quality_elo: true,
+  volatility_neg: false, quality_elo: true, clutch_elo: true, recent_quality_elo: true, natrank: false,
 };
 
 // ----------------------------------------------------------------- groups
@@ -141,7 +152,7 @@ const groupsFile = JSON.parse(fs.readFileSync(GROUPS_PATH, 'utf8'));
 const G = groupsFile.groups;
 const STACKS = [
   { key: 'old', label: 'OLD (402 shipped checks only)', candidates: [] },
-  { key: 'old_pos_neutral', label: 'OLD + POSITIVE + NEUTRAL/SHAKY (402 + 735)', candidates: [...G.positive, ...G.neutral_shaky] },
+  { key: 'old_pos', label: 'OLD + POSITIVE + NEUTRAL/SHAKY (402 + 735)', candidates: [...G.positive, ...G.neutral_shaky] },
   { key: 'old_all', label: 'OLD + ALL qualifying (402 + 1,400, negative included)', candidates: [...G.positive, ...G.neutral_shaky, ...G.negative] },
 ];
 console.log(STACKS.map(s => `${s.key}: +${s.candidates.length} candidates`).join(', '));
@@ -307,7 +318,7 @@ const COHORT_EVAL_HELPERS = `
     }
     return true;
   }
-  // STACKS are nested (old subset-of old_pos_neutral subset-of old_all), so
+  // STACKS are nested (old subset-of old_pos subset-of old_all), so
   // once a trial fails one stack's candidate list it necessarily fails
   // every later (superset) stack too -- skip re-checking those.
   function scoreFairCoinTrialOnline(passesBase, cohorts, rankMapsSeason, zMapsSeason) {

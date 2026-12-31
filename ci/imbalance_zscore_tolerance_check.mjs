@@ -1,6 +1,6 @@
 // "Are these tolerance ready?" -- genuinely-blind 24-fold re-fit check for
 // adding the zimbalance research candidates (ci/imbalance_zscore_research.mjs)
-// into old_pos_neutral's and old_all's existing CANDGROUP_SAFETY_REGRESSIONS
+// into old_pos's and old_all's existing CANDGROUP_SAFETY_REGRESSIONS
 // pools, mirroring ci/stack_dependence_analysis.mjs's PART C methodology
 // exactly (same OLS-on-z-scored-seed-gap-feature method, same k per stack).
 //
@@ -222,7 +222,7 @@ function failsBareLoyo(c, valsBySeason, years) {
 
 // Same grid ci/stack_dependence_analysis.mjs already searches for OLD's own
 // regression -- reused here as a fallback feature search whenever the
-// currently-shipped feature(s) for old_pos_neutral/old_all stop covering an
+// currently-shipped feature(s) for old_pos/old_all stop covering an
 // expanded response, same "re-fit from scratch" convention every prior wave
 // (Phase fifty-eight through sixty) already followed.
 const FEATURE_GRID = [
@@ -385,7 +385,7 @@ const FEATURE_GRID = [
     pnBaselineResponse[y] = pnFragileIdx.filter(i => existingFails[i][y]).length;
     alBaselineResponse[y] = alFragileIdx.filter(i => existingFails[i][y]).length;
   });
-  console.log('\nCorrected existing per-season fragile-fail counts (old_pos_neutral):', JSON.stringify(pnBaselineResponse));
+  console.log('\nCorrected existing per-season fragile-fail counts (old_pos):', JSON.stringify(pnBaselineResponse));
   console.log('Corrected existing per-season fragile-fail counts (old_all):        ', JSON.stringify(alBaselineResponse));
   const kindGapCount = fragileExisting.filter(c => !['single', 'pair', 'triple', 'seedcount', 'pooledAntiChalk'].includes(c.kind)).length;
   console.log(`\n${kindGapCount} fragile existing candidates use a kind the stale __probeCheckValues()/candValue() hook never handled (imbalance/maxrank/range/spread/median/residual/crossdelta/count) -- now correctly counted above.`);
@@ -428,11 +428,11 @@ const FEATURE_GRID = [
   }
 
   console.log('\n=== BASELINE (corrected existing tally, SAME shipped feature set, no new candidates) ===');
-  const pnBase = refitStack('old_pos_neutral', pnBaselineResponse);
+  const pnBase = refitStack('old_pos', pnBaselineResponse);
   const alBase = refitStack('old_all', alBaselineResponse);
-  console.log(`old_pos_neutral: ${pnBase.nHolds}/${pnBase.nTotal} blind holds. Failing: ${JSON.stringify(pnBase.failingSeasons)}`);
+  console.log(`old_pos: ${pnBase.nHolds}/${pnBase.nTotal} blind holds. Failing: ${JSON.stringify(pnBase.failingSeasons)}`);
   console.log(`old_all:         ${alBase.nHolds}/${alBase.nTotal} blind holds. Failing: ${JSON.stringify(alBase.failingSeasons)}`);
-  const pnBaseSearch = searchIfNeeded('old_pos_neutral baseline', pnBase, pnBaselineResponse, 1.3);
+  const pnBaseSearch = searchIfNeeded('old_pos baseline', pnBase, pnBaselineResponse, 1.3);
   const alBaseSearch = searchIfNeeded('old_all baseline', alBase, alBaselineResponse, 1.4);
 
   // ===== load the shortlist / wave candidates and their own bare-LOYO per-season fail season =====
@@ -457,21 +457,21 @@ const FEATURE_GRID = [
   console.log(`\n=== Testing wave (top ${wave.length} of ${shortlist.length}-candidate shortlist, all positive-category -> both stacks) ===`);
   const pnWaveResp = responseWithAdded(pnBaselineResponse, wave);
   const alWaveResp = responseWithAdded(alBaselineResponse, wave);
-  const pnWave = refitStack('old_pos_neutral', pnWaveResp);
+  const pnWave = refitStack('old_pos', pnWaveResp);
   const alWave = refitStack('old_all', alWaveResp);
-  console.log(`old_pos_neutral + ${wave.length} new: ${pnWave.nHolds}/${pnWave.nTotal} blind holds. Failing: ${JSON.stringify(pnWave.failingSeasons)}`);
+  console.log(`old_pos + ${wave.length} new: ${pnWave.nHolds}/${pnWave.nTotal} blind holds. Failing: ${JSON.stringify(pnWave.failingSeasons)}`);
   console.log(`old_all + ${wave.length} new:         ${alWave.nHolds}/${alWave.nTotal} blind holds. Failing: ${JSON.stringify(alWave.failingSeasons)}`);
-  const pnWaveSearch = searchIfNeeded('old_pos_neutral +wave', pnWave, pnWaveResp, 1.3);
+  const pnWaveSearch = searchIfNeeded('old_pos +wave', pnWave, pnWaveResp, 1.3);
   const alWaveSearch = searchIfNeeded('old_all +wave', alWave, alWaveResp, 1.4);
 
   console.log(`\n=== Testing FULL shortlist (${shortlist.length} candidates, worst-case/upper-bound size) ===`);
   const pnFullResp = responseWithAdded(pnBaselineResponse, shortlist);
   const alFullResp = responseWithAdded(alBaselineResponse, shortlist);
-  const pnFull = refitStack('old_pos_neutral', pnFullResp);
+  const pnFull = refitStack('old_pos', pnFullResp);
   const alFull = refitStack('old_all', alFullResp);
-  console.log(`old_pos_neutral + ${shortlist.length} new: ${pnFull.nHolds}/${pnFull.nTotal} blind holds. Failing: ${JSON.stringify(pnFull.failingSeasons)}`);
+  console.log(`old_pos + ${shortlist.length} new: ${pnFull.nHolds}/${pnFull.nTotal} blind holds. Failing: ${JSON.stringify(pnFull.failingSeasons)}`);
   console.log(`old_all + ${shortlist.length} new:         ${alFull.nHolds}/${alFull.nTotal} blind holds. Failing: ${JSON.stringify(alFull.failingSeasons)}`);
-  const pnFullSearch = searchIfNeeded('old_pos_neutral +full', pnFull, pnFullResp, 1.3);
+  const pnFullSearch = searchIfNeeded('old_pos +full', pnFull, pnFullResp, 1.3);
   const alFullSearch = searchIfNeeded('old_all +full', alFull, alFullResp, 1.4);
 
   const out = {

@@ -43,8 +43,8 @@ const bodyHtml = `
   <table>
     <tr><th>Stack</th><th>Raw checks</th><th>Usable (non-constant)</th><th>Effective independent</th><th>% of usable</th></tr>
     ${depRow('OLD (404-check core)', d.old.dependence)}
-    ${depRow('+Pos&Neutral -- all', d.old_pos_neutral.dependence.all)}
-    ${depRow('+Pos&Neutral -- robust-only subset', d.old_pos_neutral.dependence.robustOnly)}
+    ${depRow('+Pos&Neutral -- all', d.old_pos.dependence.all)}
+    ${depRow('+Pos&Neutral -- robust-only subset', d.old_pos.dependence.robustOnly)}
     ${depRow('+ALL qualifying -- all', d.old_all.dependence.all)}
     ${depRow('+ALL qualifying -- robust-only subset', d.old_all.dependence.robustOnly)}
   </table>
@@ -67,7 +67,7 @@ const bodyHtml = `
   <h3 style="font-size:12px;margin:10px 0 4px;">+Positive&amp;Neutral -- thinnest research-candidate pads</h3>
   <table>
     <tr><th>Check</th><th>Stage</th><th>Direction</th><th>Category</th><th>Robust?</th><th>Pad</th></tr>
-    ${d.old_pos_neutral.thinnestMarginCandidates.slice(0, 10).map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.stage)}</td><td>${esc(c.direction)}</td><td>${esc(c.category)}</td><td>${c.robust ? 'yes' : 'no'}</td><td>${fmtNum(c.pad, 6)}</td></tr>`).join('')}
+    ${d.old_pos.thinnestMarginCandidates.slice(0, 10).map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.stage)}</td><td>${esc(c.direction)}</td><td>${esc(c.category)}</td><td>${c.robust ? 'yes' : 'no'}</td><td>${fmtNum(c.pad, 6)}</td></tr>`).join('')}
   </table>
   <h3 style="font-size:12px;margin:10px 0 4px;">+ALL qualifying -- thinnest research-candidate pads</h3>
   <table>
@@ -139,13 +139,13 @@ const bodyHtml = `
   real fragile-fail-count against the tolerance that fit would have produced.</p>
   <table>
     <tr><th>Stack</th><th>Fragile checks</th><th>Shipped (in-sample) claim</th><th>Genuinely blind result</th><th>95% CI</th></tr>
-    <tr><td>+Positive&amp;Neutral</td><td>${d.old_pos_neutral.loyoRegressionValidation.fragileCandidateCount}</td><td>24/24 by construction</td><td>${d.old_pos_neutral.loyoRegressionValidation.nHolds}/${d.old_pos_neutral.loyoRegressionValidation.nTotal}</td><td>${ciStr(d.old_pos_neutral.loyoRegressionValidation.ci95)}</td></tr>
+    <tr><td>+Positive&amp;Neutral</td><td>${d.old_pos.loyoRegressionValidation.fragileCandidateCount}</td><td>24/24 by construction</td><td>${d.old_pos.loyoRegressionValidation.nHolds}/${d.old_pos.loyoRegressionValidation.nTotal}</td><td>${ciStr(d.old_pos.loyoRegressionValidation.ci95)}</td></tr>
     <tr><td>+ALL qualifying</td><td>${d.old_all.loyoRegressionValidation.fragileCandidateCount}</td><td>24/24 by construction</td><td>${d.old_all.loyoRegressionValidation.nHolds}/${d.old_all.loyoRegressionValidation.nTotal}</td><td>${ciStr(d.old_all.loyoRegressionValidation.ci95)}</td></tr>
   </table>
   <p style="font-size:10.5px;color:#5a5f6b;">${
-    (d.old_pos_neutral.loyoRegressionValidation.failingSeasons.length + d.old_all.loyoRegressionValidation.failingSeasons.length) === 0
+    (d.old_pos.loyoRegressionValidation.failingSeasons.length + d.old_all.loyoRegressionValidation.failingSeasons.length) === 0
       ? 'Good news: both regressions generalize -- 0 blind failures across either stack at this candidate count. In isolation, the adaptive-tolerance LAYER itself (not just the per-check classification underneath it) holds up blind, not just in-sample. But this number alone assumes the OLD checks and the robust research checks both just hold -- see the full-stack table immediately below for what happens once those are included too.'
-      : `Blind failures -- +Pos&amp;Neutral: ${JSON.stringify(d.old_pos_neutral.loyoRegressionValidation.failingSeasons)}; +ALL: ${JSON.stringify(d.old_all.loyoRegressionValidation.failingSeasons)}.`
+      : `Blind failures -- +Pos&amp;Neutral: ${JSON.stringify(d.old_pos.loyoRegressionValidation.failingSeasons)}; +ALL: ${JSON.stringify(d.old_all.loyoRegressionValidation.failingSeasons)}.`
   }</p>
 
   <h3 style="font-size:12px;margin:14px 0 4px;">+Positive&amp;Neutral / +ALL qualifying -- the FULL stack, OLD checks included</h3>
@@ -161,23 +161,23 @@ const bodyHtml = `
   new adaptive-tolerance scheme (now shipped -- see the section below).</p>
   <table>
     <tr><th>Stack</th><th>OLD variant</th><th>Held jointly</th><th>Rate</th><th>95% CI</th></tr>
-    <tr><td rowspan="3">+Positive&amp;Neutral</td><td>Bare worst-of-23 OLD cutoffs</td><td>${d.old_pos_neutral.fullStackLoyo.bare.nHolds}/${d.old_pos_neutral.fullStackLoyo.bare.nTotal}</td><td>${pct(d.old_pos_neutral.fullStackLoyo.bare.rate)}</td><td>${ciStr(d.old_pos_neutral.fullStackLoyo.bare.ci95)}</td></tr>
-    <tr><td>Old flat-margin convention (superseded)</td><td>${d.old_pos_neutral.fullStackLoyo.padded.nHolds}/${d.old_pos_neutral.fullStackLoyo.padded.nTotal}</td><td>${pct(d.old_pos_neutral.fullStackLoyo.padded.rate)}</td><td>${ciStr(d.old_pos_neutral.fullStackLoyo.padded.ci95)}</td></tr>
-    <tr><td><b>OLD's own adaptive tolerance (shipped)</b></td><td><b>${d.old_pos_neutral.fullStackLoyo.tolerant.nHolds}/${d.old_pos_neutral.fullStackLoyo.tolerant.nTotal}</b></td><td><b>${pct(d.old_pos_neutral.fullStackLoyo.tolerant.rate)}</b></td><td>${ciStr(d.old_pos_neutral.fullStackLoyo.tolerant.ci95)}</td></tr>
+    <tr><td rowspan="3">+Positive&amp;Neutral</td><td>Bare worst-of-23 OLD cutoffs</td><td>${d.old_pos.fullStackLoyo.bare.nHolds}/${d.old_pos.fullStackLoyo.bare.nTotal}</td><td>${pct(d.old_pos.fullStackLoyo.bare.rate)}</td><td>${ciStr(d.old_pos.fullStackLoyo.bare.ci95)}</td></tr>
+    <tr><td>Old flat-margin convention (superseded)</td><td>${d.old_pos.fullStackLoyo.padded.nHolds}/${d.old_pos.fullStackLoyo.padded.nTotal}</td><td>${pct(d.old_pos.fullStackLoyo.padded.rate)}</td><td>${ciStr(d.old_pos.fullStackLoyo.padded.ci95)}</td></tr>
+    <tr><td><b>OLD's own adaptive tolerance (shipped)</b></td><td><b>${d.old_pos.fullStackLoyo.tolerant.nHolds}/${d.old_pos.fullStackLoyo.tolerant.nTotal}</b></td><td><b>${pct(d.old_pos.fullStackLoyo.tolerant.rate)}</b></td><td>${ciStr(d.old_pos.fullStackLoyo.tolerant.ci95)}</td></tr>
     <tr><td rowspan="3">+ALL qualifying</td><td>Bare worst-of-23 OLD cutoffs</td><td>${d.old_all.fullStackLoyo.bare.nHolds}/${d.old_all.fullStackLoyo.bare.nTotal}</td><td>${pct(d.old_all.fullStackLoyo.bare.rate)}</td><td>${ciStr(d.old_all.fullStackLoyo.bare.ci95)}</td></tr>
     <tr><td>Old flat-margin convention (superseded)</td><td>${d.old_all.fullStackLoyo.padded.nHolds}/${d.old_all.fullStackLoyo.padded.nTotal}</td><td>${pct(d.old_all.fullStackLoyo.padded.rate)}</td><td>${ciStr(d.old_all.fullStackLoyo.padded.ci95)}</td></tr>
     <tr><td><b>OLD's own adaptive tolerance (shipped)</b></td><td><b>${d.old_all.fullStackLoyo.tolerant.nHolds}/${d.old_all.fullStackLoyo.tolerant.nTotal}</b></td><td><b>${pct(d.old_all.fullStackLoyo.tolerant.rate)}</b></td><td>${ciStr(d.old_all.fullStackLoyo.tolerant.ci95)}</td></tr>
   </table>
   <div class="warn">With the old flat-margin convention (no tolerance), both research
-  stacks' full-stack blind-holds rate collapsed to <b>the same ${d.old_pos_neutral.fullStackLoyo.padded.nHolds}/${d.old_pos_neutral.fullStackLoyo.padded.nTotal} as OLD
+  stacks' full-stack blind-holds rate collapsed to <b>the same ${d.old_pos.fullStackLoyo.padded.nHolds}/${d.old_pos.fullStackLoyo.padded.nTotal} as OLD
   alone</b>, on the exact same failing seasons -- OLD was the binding
   constraint for both research stacks, not the research layer on top of
   it. Now that OLD has its own adaptive tolerance (shipped to
   docs/simulator.html), the FULL stack's genuinely-blind rate rises right
-  along with it, to <b>${d.old_pos_neutral.fullStackLoyo.tolerant.nHolds}/${d.old_pos_neutral.fullStackLoyo.tolerant.nTotal} (${pct(d.old_pos_neutral.fullStackLoyo.tolerant.rate)})</b> for both
-  stacks, with the same single remaining miss (${d.old_pos_neutral.fullStackLoyo.tolerant.failingSeasons.join(', ')}) --
+  along with it, to <b>${d.old_pos.fullStackLoyo.tolerant.nHolds}/${d.old_pos.fullStackLoyo.tolerant.nTotal} (${pct(d.old_pos.fullStackLoyo.tolerant.rate)})</b> for both
+  stacks, with the same single remaining miss (${d.old_pos.fullStackLoyo.tolerant.failingSeasons.join(', ')}) --
   because the research layer's own robust checks and fragile-tolerance
-  layer were never the bottleneck (the ${pct(d.old_pos_neutral.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)} numbers above),
+  layer were never the bottleneck (the ${pct(d.old_pos.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)} numbers above),
   OLD was. Fixing OLD's own tolerance fixed the whole stack's range.</div>
 
   <h2>OLD's own adaptive-tolerance regression -- now shipped (two pots)</h2>
@@ -235,7 +235,7 @@ const bodyHtml = `
   <p>With OLD's own adaptive tolerance now shipped, the honest full-stack
   answer, genuinely blind, is the <b>same for all three stacks</b>:
   ~${pct(d.old.shippedTolerance.rate)} (${d.old.shippedTolerance.nHolds}/${d.old.shippedTolerance.nTotal} real seasons, OLD alone, and
-  identically ${d.old_pos_neutral.fullStackLoyo.tolerant.nHolds}/${d.old_pos_neutral.fullStackLoyo.tolerant.nTotal} / ${d.old_all.fullStackLoyo.tolerant.nHolds}/${d.old_all.fullStackLoyo.tolerant.nTotal} for the two research stacks) -- up from
+  identically ${d.old_pos.fullStackLoyo.tolerant.nHolds}/${d.old_pos.fullStackLoyo.tolerant.nTotal} / ${d.old_all.fullStackLoyo.tolerant.nHolds}/${d.old_all.fullStackLoyo.tolerant.nTotal} for the two research stacks) -- up from
   ~${pct(d.old.loyoJointAnd.padded.rate)} (${d.old.loyoJointAnd.padded.nHolds}/${d.old.loyoJointAnd.padded.nTotal}) with the now-superseded flat-margin convention and
   0% with zero margin at all. OLD's own joint AND is still the binding
   constraint underneath every stack -- the research layers add
@@ -249,7 +249,7 @@ const bodyHtml = `
   any, still apply right now. These are the same theoretical ceiling this
   project has already documented for a threshold fit only from the other
   23 seasons. The research layer's own adaptive-tolerance regression
-  (${pct(d.old_pos_neutral.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)}) was never the bottleneck -- that number describes
+  (${pct(d.old_pos.loyoRegressionValidation.rate)} / ${pct(d.old_all.loyoRegressionValidation.rate)}) was never the bottleneck -- that number describes
   whether that one layer generalizes on its own, which it already did even
   before this fix. Read alongside the dependence numbers in section 1:
   every stack's real risk surface is a few dozen correlated stats, not

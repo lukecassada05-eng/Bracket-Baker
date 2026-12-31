@@ -7,12 +7,12 @@
 // NO live bracket generation involved at all. It found the properly-
 // filtered 742-candidate shortlist (positive-delta only, <=15% individual
 // incrementalRejectPct, <90% overlap with anything shipped) tolerance-safe
-// for old_pos_neutral (24/24 after a feature re-fit) but not old_all (best
+// for old_pos (24/24 after a feature re-fit) but not old_all (best
 // 23/24, missing 2019 by a wide margin).
 //
 // Direct live testing (this session, informal/throwaway harnesses, not
 // committed) found tolerance-safety is NOT sufficient: even the full
-// tolerance-passing 742-candidate shortlist collapses old_pos_neutral's
+// tolerance-passing 742-candidate shortlist collapses old_pos's
 // *generation* feasibility outright (champFeasibleChampionNames() comes back
 // empty -- every trial silently falls back to plain random generation),
 // and this can happen with as few as a handful of the shortlist's own best-
@@ -62,9 +62,9 @@ const TRIAL_COUNT = 15;
 // ruled out the full 742 for it -- a smaller accepted subset may still be
 // jointly safe for old_all even where the full shortlist isn't.
 const TEST_COMBOS = [
-  { year: '2024', stack: 'old_pos_neutral' },
-  { year: '2018', stack: 'old_pos_neutral' },
-  { year: '2023', stack: 'old_pos_neutral' },
+  { year: '2024', stack: 'old_pos' },
+  { year: '2018', stack: 'old_pos' },
+  { year: '2023', stack: 'old_pos' },
   { year: '2023', stack: 'old_all' },
 ];
 
@@ -96,7 +96,7 @@ function buildShortlist(research) {
 }
 
 // Tests `accepted` (already-confirmed-safe candidates) PLUS `candidate` on a
-// fresh page, pushed into BOTH old_pos_neutral's and old_all's live
+// fresh page, pushed into BOTH old_pos's and old_all's live
 // candidate arrays (matching reality -- a shipped positive-category
 // candidate flows into both stacks). Wrapped in Promise.race against
 // budgetMs; on timeout the page is force-closed, which is the only way to
@@ -114,7 +114,7 @@ async function testCandidate(browser, harnessPath, accepted, candidate, budgetMs
     await page.evaluate((cands) => {
       for (const cand of cands) {
         const target = cand.stage === 'CHAMP' ? 'champCandidates' : 'regionCandidates';
-        for (const stack of ['old_pos_neutral', 'old_all']) {
+        for (const stack of ['old_pos', 'old_all']) {
           window.__feasHarness.CHECK_STACKS[stack][target].push(cand);
         }
       }

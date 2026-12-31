@@ -56,7 +56,7 @@
 //        that pass the WHOLE stack jointly is a real, non-circular
 //        estimate -- reported as [bare, padded] since the bare number is a
 //        hard floor and the padded one is what's actually shipped.
-//      - old_pos_neutral / old_all: 24-fold LOYO re-fit of
+//      - old_pos / old_all: 24-fold LOYO re-fit of
 //        CANDGROUP_SAFETY_REGRESSIONS itself -- for each held-out season,
 //        the OLS regression (same features, same k) is refit from the
 //        OTHER 23 seasons' real fragile-fail-counts, its own
@@ -90,7 +90,7 @@ const STAGES = ['R32', 'S16', 'E8', 'FF', 'CHAMP', 'BRACKET'];
 
 // Candidate pre-game seed-pair-gap features to search over when fitting
 // OLD's own adaptive-tolerance regression -- there's no existing shipped
-// choice to read for OLD (unlike old_pos_neutral/old_all), so this probes
+// choice to read for OLD (unlike old_pos/old_all), so this probes
 // a modest, plausible grid (same seed-pair style already used by the two
 // shipped regressions) and the best empirical correlate with OLD's own
 // real blind-LOO fail-count response gets selected.
@@ -299,7 +299,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
       // own established pattern is a pre-game seed-strength-gap feature, so
       // this tries a grid of plausible ones and lets the correlation with
       // OLD's real response pick the best, same spirit as how
-      // old_pos_neutral/old_all's own features were presumably chosen).
+      // old_pos/old_all's own features were presumably chosen).
       const oldFeatureGrid = {};
       for (const f of FEATURE_GRID) oldFeatureGrid[`${f.seedA}v${f.seedB}_${f.stat}`] = h.candGroupSeedPairGap(field, f.seedA, f.seedB, f.stat);
       return { probe, features, oldFeatureGrid, specs: h.CANDGROUP_SAFETY_REGRESSIONS };
@@ -746,13 +746,13 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   const allCands = candidates;
   const pnFragile = posNeutralCands.filter(c => c.robust === false);
   const alFragile = allCands.filter(c => c.robust === false);
-  const pnLoo = refitBlindLoo('old_pos_neutral', pnFragile);
+  const pnLoo = refitBlindLoo('old_pos', pnFragile);
   const alLoo = refitBlindLoo('old_all', alFragile);
 
   // ================= PART C.4: ship combined229 INTO the research pool instead? =================
   // Explicit follow-up: rather than giving combined229 its OWN separate
   // tolerance (PART B.6, still 23/24 alone), what if its 207 checks were
-  // moved into old_pos_neutral/old_all's EXISTING candidate pool and given
+  // moved into old_pos/old_all's EXISTING candidate pool and given
   // ONE shared fragile tally/regression together with those candidates
   // (which already validate 24/24 on their own) -- same idea as the user's
   // "ship them to old_pos/old_all" question. Tests the MERGED response
@@ -763,7 +763,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   const pnActualBySeason = {}; pnLoo.rows.forEach(r => { pnActualBySeason[r.season] = r.actual; });
   const alActualBySeason = {}; alLoo.rows.forEach(r => { alActualBySeason[r.season] = r.actual; });
   oldResult.shipToResearchPoolExperiment = {};
-  for (const [label, baseActual] of [['old_pos_neutral (merged with combined229)', pnActualBySeason], ['old_all (merged with combined229)', alActualBySeason]]) {
+  for (const [label, baseActual] of [['old_pos (merged with combined229)', pnActualBySeason], ['old_all (merged with combined229)', alActualBySeason]]) {
     const merged = {};
     for (const s of probedSeasons) merged[s] = (baseActual[s] || 0) + combined229FailCount[s];
     const { featNames, best, topScore } = searchBestRegression(merged);
@@ -782,7 +782,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
   const old2011TroublemakerIds = new Set(oldResult.allCheckIds.filter(id => (failingSetBySeason[2011] || new Set()).has(id)));
   const old2011TroublemakerFailCount = familyResponse(id => old2011TroublemakerIds.has(id));
   oldResult.shipOnlyTroublemakersExperiment = {};
-  for (const [label, baseActual] of [['old_pos_neutral (merged with ONLY the 71 2011-troublemakers)', pnActualBySeason], ['old_all (merged with ONLY the 71 2011-troublemakers)', alActualBySeason]]) {
+  for (const [label, baseActual] of [['old_pos (merged with ONLY the 71 2011-troublemakers)', pnActualBySeason], ['old_all (merged with ONLY the 71 2011-troublemakers)', alActualBySeason]]) {
     const merged = {};
     for (const s of probedSeasons) merged[s] = (baseActual[s] || 0) + old2011TroublemakerFailCount[s];
     const { featNames, best, topScore } = searchBestRegression(merged);
@@ -1010,7 +1010,7 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
     seasonsOnFile: years.length,
     seasonsProbed: probedSeasons.length,
     old: oldResult,
-    old_pos_neutral: {
+    old_pos: {
       candidateCount: posNeutralCands.length,
       robustCount: posNeutralCands.filter(c => c.robust !== false).length,
       thinnestMarginCandidates: thinnestCandidates(posNeutralCands, 15),
@@ -1061,9 +1061,9 @@ function setBit(bs, t, val) { if (val) bs.words[t >> 5] |= (1 << (t & 31)); }
     console.log(`  silo ${season} (${s.checkCount} checks): ${s.nHolds}/${s.nTotal}, own weak season(s)=${JSON.stringify(s.failingSeasons)}`);
   }
   console.log(`  => union of weak seasons across all silos: ${JSON.stringify(oldResult.perSeasonSiloExperiment.unionOfAllWeakSeasons)}`);
-  console.log(`old_pos_neutral fragile-tolerance regression alone: ${pnLoo.nHolds}/${pnLoo.nTotal}`);
+  console.log(`old_pos fragile-tolerance regression alone: ${pnLoo.nHolds}/${pnLoo.nTotal}`);
   console.log(`old_all fragile-tolerance regression alone: ${alLoo.nHolds}/${alLoo.nTotal}`);
-  console.log(`old_pos_neutral FULL STACK (OLD + robust + fragile-tolerance): bare ${pnFullStack.bare.nHolds}/${pnFullStack.bare.nTotal}, padded ${pnFullStack.padded.nHolds}/${pnFullStack.padded.nTotal}, tolerant (real shipped OLD tolerance) ${pnFullStack.tolerant.nHolds}/${pnFullStack.tolerant.nTotal}`);
+  console.log(`old_pos FULL STACK (OLD + robust + fragile-tolerance): bare ${pnFullStack.bare.nHolds}/${pnFullStack.bare.nTotal}, padded ${pnFullStack.padded.nHolds}/${pnFullStack.padded.nTotal}, tolerant (real shipped OLD tolerance) ${pnFullStack.tolerant.nHolds}/${pnFullStack.tolerant.nTotal}`);
   console.log(`old_all FULL STACK (OLD + robust + fragile-tolerance): bare ${alFullStack.bare.nHolds}/${alFullStack.bare.nTotal}, padded ${alFullStack.padded.nHolds}/${alFullStack.padded.nTotal}, tolerant (real shipped OLD tolerance) ${alFullStack.tolerant.nHolds}/${alFullStack.tolerant.nTotal}`);
   process.exitCode = consoleErrors.length > 0 ? 1 : 0;
 })();

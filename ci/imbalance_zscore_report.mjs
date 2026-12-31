@@ -103,7 +103,7 @@ const methodologyHtml = `
 
 const shortlistNote = `
   <p class="section-note">"Shortlist" below = non-vacuous, positive accuracy delta (so eligible for BOTH
-  the old_pos_neutral and old_all research pools, not just old_all), incremental reject &le;15% (comfortably
+  the old_pos and old_all research pools, not just old_all), incremental reject &le;15% (comfortably
   inside the range every already-shipped check occupies), and either fully novel or adding real coverage
   beyond an existing related check (&lt;90% overlap on at least one). <strong>${shortlist.length}</strong>
   candidates meet this bar out of ${nv.length} non-vacuous total &mdash; shown below ranked by accuracy
