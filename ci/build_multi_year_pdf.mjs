@@ -23,7 +23,20 @@ const ARTIFACTS_DIR = process.argv[2] || './ci-artifacts';
 const OUT_PDF = process.argv[3] || 'multi_year_backtest_report.pdf';
 
 const ALL_YEARS = [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026];
-const STACK_ORDER = ['old', 'old_pos', 'old_all', 'extra'];
+// BASE_STACK_ORDER is the 4 real check stacks, unchanged from before.
+// "_locked" variants (explicit request: "have it run a copy of the each
+// stack with the locks apart of it") are ci/multi_year_backtest.mjs's
+// --experimentalLocks runs of that SAME stack with the experimental
+// absolute-threshold Sweet-16 locks (elo/adjem/rs -- see
+// EXPERIMENTAL_ABS_LOCK_RULES in docs/simulator.html) also active --
+// never a real button on the page, just a different `stack` value in the
+// output JSON so they group into their own column here. Listed right
+// after their unlocked counterpart for easy side-by-side comparison.
+// Built dynamically, AFTER parsing the result files below (see
+// STACK_ORDER's real assignment near the bottom of the parse loop), so a
+// run of the ORIGINAL (non-quick) workflow -- which never produces
+// "_locked" files -- still renders exactly 4 columns, unchanged.
+const BASE_STACK_ORDER = ['old', 'old_pos', 'old_all', 'extra'];
 const STACK_HEADERS = {
   // Count verified against ci/build_all_checks_pdf.mjs's own live-computed
   // total (read directly from docs/simulator.html); keep these two in sync
@@ -38,6 +51,9 @@ const STACK_HEADERS = {
   // kind:"imbalance" vs kind:"zimbalance" mix-up found and fixed live.
   extra: '+ ALL qualifying<br>+ 200 extra<br><span class="stacksub">research, zimbalance, tolerant</span>',
 };
+for (const k of BASE_STACK_ORDER) {
+  STACK_HEADERS[`${k}_locked`] = STACK_HEADERS[k] + '<br><span class="stacksub">+ experimental abs-locks (elo/adjem/rs)</span>';
+}
 const ROUND_ORDER = ['Round of 64', 'Round of 32', 'Sweet 16', 'Elite Eight', 'Final Four', 'Championship'];
 
 function findResultFiles(dir) {
@@ -160,6 +176,14 @@ for (const [, dataList] of rawGroups) {
   }
 }
 const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
+
+// Real STACK_ORDER: each base stack, immediately followed by its "_locked"
+// variant ONLY if at least one (year, stack_locked) result actually exists
+// -- so a run of the original workflow (no --experimentalLocks ever
+// passed) still renders exactly the 4 columns it always has.
+const seenStacks = new Set();
+for (const y of years) for (const k of Object.keys(byYear[y])) seenStacks.add(k);
+const STACK_ORDER = BASE_STACK_ORDER.flatMap(k => seenStacks.has(`${k}_locked`) ? [k, `${k}_locked`] : [k]);
 
 function pctCell(v) {
   return v == null ? '<span class="na">n/a</span>' : v.toFixed(1) + '%';

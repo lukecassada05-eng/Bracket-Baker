@@ -64,16 +64,32 @@ const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('
 }));
 const positional = process.argv.slice(2).find(a => !a.startsWith('--'));
 const YEAR = args.year ? parseInt(args.year, 10) : null;
+// STACK_KEY is the REAL check-stack button this run clicks on the page --
+// always one of the 4 shipped stacks, never a "_locked" name (there is no
+// such button; see EXPERIMENTAL_LOCKS below for how that variant is made).
 const STACK_KEY = args.stack || null;
 // Default 'golden' preserves exact prior behavior for any caller (e.g. the
 // original multi_year_backtest.yml workflow) that doesn't pass --model.
 const MODEL_KEY = args.model || 'golden';
 if (!YEAR || !STACK_KEY) {
-  console.error('Usage: node multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=path.json] [--count=1000] [page.html]');
+  console.error('Usage: node multi_year_backtest.mjs --year=2026 --stack=old_all [--model=golden] [--out=path.json] [--count=1000] [--experimentalLocks] [page.html]');
   process.exit(2);
 }
+// "Experimental abs-locks" addition, explicit request: run a COPY of the
+// requested stack with the experimental absolute-threshold Sweet-16 locks
+// (see EXPERIMENTAL_ABS_LOCK_RULES in docs/simulator.html) also active --
+// not a new check-stack button (there isn't one; the live page's default
+// behavior is untouched), just window.__experimentalAbsLocksEnabled set
+// before Analyze/Generate run, same mechanism __analyzeTimeBudgetMs
+// already uses. STACK_KEY itself still names the real button to click;
+// RESULT_STACK_KEY is what gets written into the output JSON's own
+// `stack` field (and so what ci/build_multi_year_pdf.mjs groups by) --
+// suffixed so the locked run lands in its own column/artifact instead of
+// silently overwriting the unlocked one.
+const EXPERIMENTAL_LOCKS = !!args.experimentalLocks;
+const RESULT_STACK_KEY = EXPERIMENTAL_LOCKS ? `${STACK_KEY}_locked` : STACK_KEY;
 const PAGE_PATH = positional || path.join(__dirname, '..', 'docs', 'simulator.html');
-const OUT_PATH = args.out || path.join(__dirname, 'output', `results_${YEAR}_${STACK_KEY}_${MODEL_KEY}.json`);
+const OUT_PATH = args.out || path.join(__dirname, 'output', `results_${YEAR}_${RESULT_STACK_KEY}_${MODEL_KEY}.json`);
 
 // The page's own 14 model buttons (data-model="..."), labels as shown live
 // -- "custom" (a 15th button, a user-fittable model) is deliberately
@@ -137,7 +153,8 @@ const SHARD_COUNT = args.shardCount ? parseInt(args.shardCount, 10) : 1;
 
 function emptyResult(extra) {
   return {
-    year: YEAR, stack: STACK_KEY, label: STACK_LABELS[STACK_KEY],
+    year: YEAR, stack: RESULT_STACK_KEY,
+    label: STACK_LABELS[STACK_KEY] + (EXPERIMENTAL_LOCKS ? ' + experimental abs-locks (elo/adjem/rs)' : ''),
     model: MODEL_KEY, modelLabel: MODEL_LABELS[MODEL_KEY], genCountRequested: GEN_COUNT,
     shard: SHARD, shardCount: SHARD_COUNT,
     feasibilityText: null, genStatus: null, genTimeBudgetMs: null, genTruncated: null,
@@ -235,9 +252,13 @@ function emptyResult(extra) {
     await page.click('#loadYearBtn', { noWaitAfter: true });
     await page.waitForTimeout(300);
 
-    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] starting (${GEN_COUNT} brackets)...`);
+    console.log(`[${YEAR}/${RESULT_STACK_KEY}/${MODEL_KEY}] starting (${GEN_COUNT} brackets)...`);
     await page.click(`button[data-stack="${STACK_KEY}"]`, { noWaitAfter: true });
     await page.waitForTimeout(400); // let the feasibility hint recompute
+    // Set BEFORE Analyze/Generate run (same convention as
+    // __analyzeTimeBudgetMs below) -- inert unless --experimentalLocks was
+    // passed; the live page itself never sets this.
+    await page.evaluate((on) => { window.__experimentalAbsLocksEnabled = on; }, EXPERIMENTAL_LOCKS);
 
     result.feasibilityText = (await page.textContent('#checkStackFeasibility').catch(() => '')) || '';
 
@@ -483,19 +504,19 @@ function emptyResult(extra) {
 
     result.consoleErrorCount = consoleErrors.length;
     result.consoleErrors = consoleErrors.slice(0, 20);
-    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] done. overallAccuracy=${result.overallAccuracyPct}% bestScore=${result.bestScore}/${result.maxScore}`);
+    console.log(`[${YEAR}/${RESULT_STACK_KEY}/${MODEL_KEY}] done. overallAccuracy=${result.overallAccuracyPct}% bestScore=${result.bestScore}/${result.maxScore}`);
   } catch (err) {
     // The whole point of this revision: never let an exception vanish as a
     // bare "exit code 1" with no detail. Log the full stack trace (shows
     // up directly in the Actions step log) AND carry it into the JSON so
     // the PDF/aggregation step can report exactly what failed, instead of
     // silently treating this (year, stack) as just "missing."
-    console.error(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] FAILED:`, err && err.stack ? err.stack : err);
+    console.error(`[${YEAR}/${RESULT_STACK_KEY}/${MODEL_KEY}] FAILED:`, err && err.stack ? err.stack : err);
     result.error = (err && err.message) ? err.message : String(err);
   } finally {
     fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
     fs.writeFileSync(OUT_PATH, JSON.stringify(result, null, 2));
-    console.log(`[${YEAR}/${STACK_KEY}/${MODEL_KEY}] wrote ${OUT_PATH}`);
+    console.log(`[${YEAR}/${RESULT_STACK_KEY}/${MODEL_KEY}] wrote ${OUT_PATH}`);
     if (browser) await browser.close().catch(() => {});
   }
   if (result.error) process.exitCode = 1;
