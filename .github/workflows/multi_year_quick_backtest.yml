@@ -8,8 +8,7 @@ name: Multi-year quick backtest + PDF
 # excluding 2020) at 1,000 brackets/combo with 360-minute job timeouts,
 # precisely because several (year, stack) combos are genuinely slow or
 # fragile -- this workflow is the fast, narrower sibling: fewer years, a
-# much smaller per-combo bracket count, and tight time budgets everywhere,
-# so a run finishes in minutes, not hours.
+# much smaller per-combo bracket count.
 #
 # YEAR SELECTION -- measured with a generation-only probe (10
 # brackets/combo, --skipAnalyze, timed individually, all 11 years x 4
@@ -23,39 +22,66 @@ name: Multi-year quick backtest + PDF
 # full workflow, not dropped from the project -- this is a fast subset,
 # not a replacement.
 #
-# STACK SELECTION -- all 4 (old, old_pos, old_all, extra) are included.
+# STACK SELECTION -- all 4 (old, old_pos, old_all, extra) are included,
+# each crossed with the new `locks` matrix dimension below.
 #
-# TIME BUDGETS -- the FIRST version of this workflow used the main
-# workflow's convention of generous 10+10 minute gen/analyze budgets,
-# sized off the generation-only probe above. That was wrong: a live
-# smoke test of the real command (2026/extra, count=200,
-# genTimeBudgetMinutes=10, analyzeTimeBudgetMinutes=10) blew well past 15
-# minutes, because the generation-only probe said nothing about Analyze's
-# own S16/E8 combinatorial search cost, which is driven by how many
-# candidate checks a stack carries (highest for "extra"), not by which
-# year's field is loaded -- Analyze reliably consumes close to its full
-# allotted budget for the heavier stacks, regardless of year. Direct,
-# repeated measurement on 2026/extra (the fastest-measured generation
-# year, so as close to a best case as this workflow has) pinned down a
-# budget that actually holds:
-#   - count=50,  gen=2min, analyze=2min  -> 4m17s wall-clock
-#   - count=200, gen=5min, analyze=5min  -> still running past 10 minutes
-#     when checked (not a usable budget)
-#   - count=200, gen=3min, analyze=3min  -> 6m27s wall-clock (verified)
-# So this workflow ships with a 3-minute generation budget and a
-# 3-minute analyze budget: a ~6-7 minute worst case on "extra" (the
-# heaviest stack), leaving real margin under the user's 15-minute target
-# even accounting for CI overhead (checkout, npm install, browser
-# install) that a local timing probe doesn't include. Both budgets rely
-# on the page's own existing graceful-truncation mechanism (same one the
-# main workflow uses for its hardest combos), so a run that hits the
-# budget still finishes with a real, if smaller, result instead of
-# hanging.
+# TIME BUDGETS -- REVERSED from this workflow's earlier 15-minute-target
+# design, on explicit instruction ("update the quick workflow to give
+# them the full time needed"), after a real shipped run (3-minute
+# Analyze budget, count=200) produced reports with anomalous numbers --
+# "extra" showing MORE surviving Sweet-16-stage combinations than the
+# strictly-more-check "old_all" stack in some years, and several (year,
+# stack) combos showing "0 possible outcomes" at that stage. Both were
+# directly reproduced and root-caused: every one of those anomalous
+# combos had hit the 3-minute Analyze budget and been flagged by the
+# report itself as "not run to completion" -- NOT a counting/saving/
+# identification bug. A live re-test of the exact anomalous combos with a
+# 60-minute Analyze budget (and a 1-minute/1-bracket generation budget,
+# to isolate Analyze's own cost) resolved every single one: old_all and
+# extra came back either identical or correctly monotonic
+# (extra <= old_all), with matching totals, and zero 0/0 cases, once
+# given the time to finish. So this workflow no longer overrides
+# --genTimeBudgetMinutes / --analyzeTimeBudgetMinutes at all -- it now
+# relies on exactly the same defaults ci/multi_year_backtest.mjs itself
+# picks when neither flag is passed (a dynamic generation budget under a
+# 360-minute per-job ceiling, and Analyze's own 90-minute default,
+# justified in that script's own comment as "~9x the worst documented
+# NORMAL case"), the identical convention multi_year_backtest.yml's own
+# jobs already use successfully. This workflow stays distinct from that
+# full workflow only in which years it covers and its smaller per-combo
+# bracket count below -- not in how much time each combo is allowed to
+# finish correctly.
 #
-# BRACKET COUNT -- 200/combo (vs. the main workflow's 1,000): with tight
-# time budgets capping both phases, this is a target count Analyze/
-# generation aim for, not a guarantee -- a combo that hits its time
-# budget first finishes with however many brackets it completed.
+# BRACKET COUNT -- 200/combo (vs. the main workflow's 1,000): a target
+# count generation aims for under its own dynamic time budget, not a
+# guarantee -- a combo that hits that budget first finishes with however
+# many brackets it completed. Not changed by this revision.
+#
+# EXPERIMENTAL LOCKS -- explicit request: "have it run a copy of the
+# each stack with the locks apart of it, have the locks accounted for in
+# the analyze like the conditioning for the champion." Adds a second
+# matrix dimension (`locks: [off, on]`), doubling the job count from 24
+# to 48: for every (year, stack) pair, one job runs the real, unmodified
+# stack, and a second clicks that SAME real stack button but additionally
+# sets window.__experimentalAbsLocksEnabled=true beforehand (via
+# ci/multi_year_backtest.mjs's --experimentalLocks flag), which activates
+# an experimental absolute-threshold Sweet-16-stage lock baked into
+# docs/simulator.html -- OR'd across all 3 candidate stats found to
+# survive genuine 24-fold leave-one-season-out blind testing (elo >
+# 2653.9, adjem > 34.25, rs > 13.268; adjoe was excluded -- its own
+# margin made it vacuous, zero historical teams clear it), failing
+# closed on disagreement exactly like the real shipped stat-gap locks
+# already do. Per explicit instruction, this is backtest-only: no new
+# button was added to the live simulator.html page, and the flag defaults
+# off there, so the live tool's default behavior is completely
+# unchanged -- this toggle exists purely so this report can keep
+# measuring the experimental locks' real effect on accuracy/best-score/
+# survivor-pool counts every run, the same way champion-conditioning is
+# already measured, without the checked-in default behavior ever
+# depending on it. ci/multi_year_backtest.mjs writes the locked run's
+# `stack` field as `${stack}_locked` so ci/build_multi_year_pdf.mjs's
+# existing (year, stack)-keyed grouping naturally renders it as its own
+# report column, right beside its unlocked counterpart.
 
 on:
   workflow_dispatch:
@@ -71,17 +97,22 @@ on:
 jobs:
   backtest_quick:
     runs-on: ubuntu-latest
-    # Measured worst case (2026/extra, count=200, gen=3min, analyze=3min)
-    # is 6m27s wall-clock. 14 minutes leaves real margin for CI-only
-    # overhead (checkout, npm install, browser install) a local timing
-    # probe doesn't include, while still failing fast and loudly -- not
-    # the full workflow's 360 -- if a combo turns out slower than measured.
-    timeout-minutes: 14
+    # Matches multi_year_backtest.yml's own convention now that this
+    # workflow relies on the script's real defaults (90-minute Analyze,
+    # dynamic generation budget) rather than a tight manual override --
+    # those defaults themselves assume a 360-minute per-job ceiling (see
+    # GITHUB_JOB_CEILING_MS in ci/multi_year_backtest.mjs), so the job
+    # timeout has to match it or the script's own budget math would be
+    # wrong. Most combos finish in single-digit minutes in practice (per
+    # this workflow's own prior measurements); this is a safety ceiling,
+    # not an expected runtime.
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
         year: [2015, 2022, 2023, 2024, 2025, 2026]
         stack: [old, old_pos, old_all, extra]
+        locks: ["off", "on"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,16 +120,18 @@ jobs:
           node-version: lts/*
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: >
-          node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }}
-          --model=${{ inputs.model }} --count=200
-          --genTimeBudgetMinutes=3 --analyzeTimeBudgetMinutes=3
-          --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json docs/simulator.html
+      - run: |
+          LOCKS_FLAG=""
+          if [ "${{ matrix.locks }}" = "on" ]; then LOCKS_FLAG="--experimentalLocks"; fi
+          node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }} \
+            --model=${{ inputs.model }} --count=200 $LOCKS_FLAG \
+            --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_locks-${{ matrix.locks }}.json \
+            docs/simulator.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-${{ matrix.year }}-${{ matrix.stack }}
-          path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json
+          name: results-${{ matrix.year }}-${{ matrix.stack }}-locks-${{ matrix.locks }}
+          path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}_locks-${{ matrix.locks }}.json
           if-no-files-found: ignore
 
   build-pdf:
