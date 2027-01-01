@@ -56072,6 +56072,46 @@
   // the genuinely-blind 24-fold test for "extra" + these 2 candidates
   // restores literal 24/24 -- see ci/stack_dependence_analysis.mjs's own
   // methodology, applied the same way.
+  // 5 candidates found by a fresh research pass over previously-unexplored
+  // (stat, stage, kind) combinations in the "maxrank"/"range"/"spread"/
+  // "median" aggregate-of-cohort shapes (the same shapes CANDGROUP_EXTRA_
+  // ZIMBALANCE/NATRANK's own neighbors above use), explicit request:
+  // "look into if there is any more worthy new checks we should consider
+  // adding to restrict the space more", then "implement the checks into
+  // the extra stack or the all stack, whichever you think is best".
+  // Validated differently from the bank-based positive/negative/
+  // neutral_shaky pipeline above (no offline bank file for these): each
+  // candidate's own cutoff was measured from the real 24-season aggregate
+  // value (rank-space, matching this file's own "transform: rank"
+  // convention), then its true reject rate was measured against 24,000
+  // REAL model-generated trials (simulateOnce() on the real golden-model
+  // probabilities, no check-stack filtering -- pooled across all 24
+  // seasons, 1,000 trials/season), giving a number directly comparable to
+  // every other candidate's own incrementalRejectPct here. Every one also
+  // passed a genuinely blind leave-one-year-out re-check (cutoff re-
+  // derived from the other 23 seasons' own real historical aggregate each
+  // time, same methodology as the rest of this file): 0 failures across
+  // all 24 seasons for every single one -- stricter than CANDGROUP_EXTRA_
+  // ZIMBALANCE/NATRANK's own 1-failure tolerance just below, so these need
+  // no separate decoupled tolerance pot; they fold into the same 0-
+  // tolerance main tally every other old_all-level candidate already
+  // uses. Placed in "extra" rather than "old_all" to keep old_all as the
+  // stable, heavily-tested reference point every stack comparison in this
+  // file's own history measures against, consistent with how
+  // CANDGROUP_EXTRA_ZIMBALANCE/NATRANK were placed here for the same
+  // reason -- "extra" is this file's own designated home for research
+  // additions layered on top of old_all, not old_all itself. Re-verified
+  // live on a harness copy before shipping here, using this file's own
+  // ci/stack_dependence_analysis.mjs methodology: "extra" + these 5 is
+  // still a genuinely blind 24/24 (see that script's own output for the
+  // re-run).
+  const CANDGROUP_EXTRA_NEWCHECKS = [
+    { kind: "median", stage: "S16", transform: "rank", si: 11, direction: "ceiling", cutoff: 46.45, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 4.18, blindLooFailures: 0 },
+    { kind: "spread", stage: "R32", transform: "rank", si: 9, direction: "ceiling", cutoff: 20.23, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 2.68, blindLooFailures: 0 },
+    { kind: "median", stage: "S16", transform: "rank", si: 7, direction: "ceiling", cutoff: 44.1, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 1.66, blindLooFailures: 0 },
+    { kind: "median", stage: "R32", transform: "rank", si: 8, direction: "ceiling", cutoff: 40.8, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 1.13, blindLooFailures: 0 },
+    { kind: "spread", stage: "E8", transform: "rank", si: 15, direction: "ceiling", cutoff: 23.353, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 0.34, blindLooFailures: 0 },
+  ];
   const CANDGROUP_SAFETY_T_EXTRA_NATRANK_MARGIN = (1 - 0) * 2.0;
   const CANDGROUP_EXTRA_NATRANK = [
     { kind: "natimbalance", stage: "R32", mode: "max", a: 3, b: 4, direction: "ceiling", cutoff: 239, robust: false, category: "extra_natrank", alreadyShipped: false, incrementalRejectPct: 1.1666666666666667, blindLooFailures: 1 },
@@ -56463,7 +56503,7 @@
     old_all: Object.assign({ key: 'old_all', label: 'OLD + ALL qualifying (research, +1,661, negative included)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative])),
     extra: Object.assign({ key: 'extra', label: 'OLD + ALL qualifying + 200 extra (research, zimbalance, tolerant)' },
-      buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative, ...CANDGROUP_EXTRA_ZIMBALANCE, ...CANDGROUP_EXTRA_NATRANK])),
+      buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative, ...CANDGROUP_EXTRA_ZIMBALANCE, ...CANDGROUP_EXTRA_NATRANK, ...CANDGROUP_EXTRA_NEWCHECKS])),
   };
   let activeCheckStack = "old"; // default -- byte-identical to the shipped 404-check behavior
   // Retry budget multipliers for MAX_PROFILE_RETRIES (see setCheckStack()
@@ -59412,6 +59452,33 @@
       }
     }
     if (pick == null || fireCount < 2) return null; // require >=2-of-3 stats to independently agree
+    // Active-model-agreement guard, added after live testing on real field
+    // data found this lock CAN disagree with the model actually driving
+    // generation on an extreme mismatch -- two real pairs (2025 Auburn/
+    // Alabama St., 2026 Duke/Siena) where the rules' raw, opponent-blind
+    // absolute thresholds picked the side the model put at ~1e-8 to
+    // ~1e-20 win probability, directly contradicting it and the existing
+    // shipped "safe union" mechanism (which simply confirms the model's
+    // own pick and agreed with it here, not with this lock). Checks
+    // currentProbFn() -- whichever model is actually active (Diamond by
+    // default, the live page's own flagship/shipped default; Golden or
+    // any other selectable model if the user or a CI run picked it) --
+    // not a hardcoded model, so this guard can never fight the very model
+    // generating the bracket it's firing inside of. The rules were only
+    // ever validated on moderate, real S16-level matchups (2026 backtest
+    // data), never on lopsided pairs, so failing closed here rather than
+    // trusting an absolute, opponent-blind threshold against an
+    // unvalidated case.
+    const ROUND_IDX_BY_STAGE = { S16: 2, E8: 3 };
+    const roundIdx = ROUND_IDX_BY_STAGE[stageKey];
+    if (roundIdx != null) {
+      const activeP = currentProbFn()(a, b, roundIdx);
+      const activePickName = activeP >= 0.5 ? a.name : b.name;
+      if (pick !== activePickName) {
+        console.warn("[experimental abs-lock] pick disagreed with the active model for", a.name, "vs", b.name, "at stage", stageKey, "-- no lock applied (failing closed)");
+        return null;
+      }
+    }
     experimentalAbsLocksFired++;
     return { name: pick, type: "expabslock" };
   }
@@ -63955,6 +64022,68 @@
     // extra sampling cost -- same draws, just two counters instead of one.
     const r32Rates = [];
     let r32PassingSum = 0, r32ConsideredSum = 0;
+
+    // "Phase sixty-eight" rewrite, explicit request: "it often timeouts or
+    // have weird numbers" -- this function used to enumerate the FULL 4-
+    // region cross product three times per attempt (e8Combos, s16Combos,
+    // and the final round64-level candLists pass-count) just to make one
+    // weighted pick or count one pass rate. For any stack with region-
+    // level candidates (i.e. every stack except plain OLD, which doesn't
+    // even reach this function -- see the ctx null-check above), table
+    // sizes of even a few dozen per region make that O(n^4), which blew
+    // the 15s budget on a single attempt (measured up to 44.8s on one
+    // draw) and, combined with the 400-attempt cap, meant almost the
+    // whole budget could be spent on ONE attempt -- landing a final
+    // sample size of 1-5 draws (out of the requested 20), each wildly
+    // different (observed meanRate swinging from 0 to 0.34 across runs),
+    // which is what "weird numbers" was actually measuring: not a bug in
+    // the math, a sample size too small to mean anything.
+    //
+    // Fix: replace the exhaustive enumerate-then-pick with the SAME
+    // rejection-sampling pattern already used one level up for
+    // ctx.scenarios/ffCombo/the outer attempt loop -- draw each region
+    // independently, weighted by its own row's probability (the joint
+    // weight is just the product of the 4 independent weights, so this
+    // draws from the identical distribution enumeration did), then check
+    // the joint filter and retry on a miss. pickJointCombo below is that:
+    // O(1) per try instead of O(n^4) per attempt, so it can afford to
+    // retry far more before giving up (maxTries below) than the old code
+    // could ever afford to enumerate.
+    //
+    // The two RATES this function reports (round32-level and round64-
+    // level) are different: they need to know what FRACTION of the full
+    // cross product passes, not just one passing member of it. Exact
+    // enumeration is the same O(n^4) cost either way, so estimatePassFraction
+    // replaces it with a uniform (unweighted -- these are raw combinatorial
+    // fractions, matching how every other "Estimated possibilities" count
+    // on this page already works, not probability-weighted averages)
+    // random sample of RATE_SAMPLE_K index-tuples, same idea as the rest
+    // of this function: an honest estimate, with its own (much smaller,
+    // because K=300 beats a handful of outer draws) sampling error, in
+    // place of an exact count this data simply can't afford everywhere.
+    const RATE_SAMPLE_K = 300;
+    function pickJointCombo(tables, checkFn) {
+      const maxTries = 3000;
+      for (let tries = 0; tries < maxTries; tries++) {
+        if (tries % 200 === 0 && Date.now() - startTime > budget) return { budgetHit: true };
+        const picks = tables.map(t => weightedPick(t, x => x.prob));
+        if (picks.some(p => !p)) return null; // a region has no rows at all -- no combo can ever exist
+        if (checkFn(picks)) return { picks };
+      }
+      return null; // genuinely infeasible (or just unlucky past maxTries) -- same as the old "no valid combo" case
+    }
+    function estimatePassFraction(tables, checkFn, K) {
+      const lens = tables.map(t => t.length);
+      if (lens.some(l => l === 0)) return { passing: 0, k: 0, budgetHit: false };
+      let hits = 0, k = 0;
+      for (; k < K; k++) {
+        if (k % 50 === 0 && Date.now() - startTime > budget) return { passing: hits, k, budgetHit: true };
+        const picks = tables.map((t, i) => t[Math.floor(Math.random() * lens[i])]);
+        if (checkFn(picks)) hits++;
+      }
+      return { passing: hits, k, budgetHit: false };
+    }
+
     for (let draw = 0; draw < sampleSize; draw++) {
       if (Date.now() - startTime > budget) { timedOut = true; break; }
       let drewOne = false;
@@ -63965,16 +64094,17 @@
         const ffCombo = weightedPick(scenCtx.ffCombos, c => c.mass);
         if (!ffCombo) continue;
         const sweet16Tables = [0, 1, 2, 3].map(ri => scenCtx.sweet16RowsByChamp[ri].get(ffCombo.champs[ri]) || []);
-        const e8Combos = [];
-        for (const c0 of sweet16Tables[0]) for (const c1 of sweet16Tables[1]) for (const c2 of sweet16Tables[2]) for (const c3 of sweet16Tables[3]) {
-          const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
-          const regionOutLike = [{ sweet16: c0.teams }, { sweet16: c1.teams }, { sweet16: c2.teams }, { sweet16: c3.teams }];
-          if (!e8StageCheckOk(cohort, regionOutLike)) continue;
-          if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) continue;
-          e8Combos.push({ sweet16: [c0.teams, c1.teams, c2.teams, c3.teams], mass: c0.prob * c1.prob * c2.prob * c3.prob });
-        }
-        const e8Combo = weightedPick(e8Combos, c => c.mass);
-        if (!e8Combo) continue;
+
+        const e8Pick = pickJointCombo(sweet16Tables, (picks) => {
+          const cohort = [].concat(...picks.map(c => c.teams));
+          const regionOutLike = picks.map(c => ({ sweet16: c.teams }));
+          if (!e8StageCheckOk(cohort, regionOutLike)) return false;
+          if (e8Cand.length && !candGroupTrialPassesGroup(e8Cand, { E8: cohort })) return false;
+          return true;
+        });
+        if (e8Pick && e8Pick.budgetHit) { timedOut = true; break; }
+        if (!e8Pick) continue;
+        const e8Combo = { sweet16: e8Pick.picks.map(c => c.teams) };
 
         const round32Tables = [0, 1, 2, 3].map(ri => {
           const sweet16Key = e8Combo.sweet16[ri].map(t => t.name).sort().join('|');
@@ -63982,20 +64112,26 @@
             regionPathCheckOk(l.games, l.champion) && l.sweet16.map(t => t.name).sort().join('|') === sweet16Key);
           return collapseLeavesByCohort(leaves, 'round32');
         });
-        const s16Combos = [];
-        for (const c0 of round32Tables[0]) for (const c1 of round32Tables[1]) for (const c2 of round32Tables[2]) for (const c3 of round32Tables[3]) {
-          const cohort = [...c0.teams, ...c1.teams, ...c2.teams, ...c3.teams];
-          const regionOutLike = [{ round32: c0.teams }, { round32: c1.teams }, { round32: c2.teams }, { round32: c3.teams }];
-          if (!s16StageCheckOk(cohort, regionOutLike)) continue;
-          if (s16Cand.length && !candGroupTrialPassesGroup(s16Cand, { S16: cohort })) continue;
-          s16Combos.push({ round32: [c0.teams, c1.teams, c2.teams, c3.teams], mass: c0.prob * c1.prob * c2.prob * c3.prob });
-        }
-        const s16Combo = weightedPick(s16Combos, c => c.mass);
-        if (!s16Combo) continue;
+        const s16CheckFn = (picks) => {
+          const cohort = [].concat(...picks.map(c => c.teams));
+          const regionOutLike = picks.map(c => ({ round32: c.teams }));
+          if (!s16StageCheckOk(cohort, regionOutLike)) return false;
+          if (s16Cand.length && !candGroupTrialPassesGroup(s16Cand, { S16: cohort })) return false;
+          return true;
+        };
+        const s16Pick = pickJointCombo(round32Tables, s16CheckFn);
+        if (s16Pick && s16Pick.budgetHit) { timedOut = true; break; }
+        if (!s16Pick) continue;
+        const s16Combo = { round32: s16Pick.picks.map(c => c.teams) };
+
         const r32Total = round32Tables.reduce((p, t) => p * t.length, 1);
         if (r32Total > 0) {
-          r32Rates.push(s16Combos.length / r32Total);
-          r32PassingSum += s16Combos.length; r32ConsideredSum += r32Total;
+          const r32Est = estimatePassFraction(round32Tables, s16CheckFn, RATE_SAMPLE_K);
+          if (r32Est.budgetHit) { timedOut = true; break; }
+          if (r32Est.k > 0) {
+            r32Rates.push(r32Est.passing / r32Est.k);
+            r32PassingSum += (r32Est.passing / r32Est.k) * r32Total; r32ConsideredSum += r32Total;
+          }
         }
 
         const candLists = [0, 1, 2, 3].map(ri => {
@@ -64016,15 +64152,16 @@
           const invariantTeams = [...s16TeamsInv, ...e8TeamsInv, ...ffCombo.teams];
           bracketCandInvariantPartials = buildBracketCandInvariantPartials(bracketCand, invariantTeams);
         }
-        let passing = 0;
-        for (const l0 of candLists[0]) for (const l1 of candLists[1]) for (const l2 of candLists[2]) for (const l3 of candLists[3]) {
-          const leaves = [l0, l1, l2, l3];
+        const round64CheckFn = (leaves) => {
           const regionOutCand = leaves.map(l => ({ round64: l.round64, round32: l.round32, sweet16: l.sweet16, finalFourTeam: l.champion, games: l.games, opening: [] }));
           const ffTeamsCand = regionOutCand.map(r => r.finalFourTeam);
-          if (regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand, bracketCandInvariantPartials)) passing++;
-        }
-        rates.push(passing / total);
-        totalPassingSum += passing; totalConsideredSum += total;
+          return regionStageOkRoundOf64Remainder(regionOutCand, ffTeamsCand, r32Cand, bracketCand, bracketCandInvariantPartials);
+        };
+        const r64Est = estimatePassFraction(candLists, round64CheckFn, RATE_SAMPLE_K);
+        if (r64Est.budgetHit) { timedOut = true; break; }
+        if (r64Est.k === 0) continue;
+        rates.push(r64Est.passing / r64Est.k);
+        totalPassingSum += (r64Est.passing / r64Est.k) * total; totalConsideredSum += total;
         drewOne = true;
       }
     }
