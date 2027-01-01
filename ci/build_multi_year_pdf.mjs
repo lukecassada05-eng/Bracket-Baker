@@ -248,40 +248,64 @@ for (const year of years) {
         // identical to "no champion-level checks to condition on."
         if (a && a.skippedByBudget) return '<span class="na">not completed (time budget reached)</span>';
         if (!a || !a.baselineCombinations) return '<span class="na">n/a</span>';
-        // "Phase fifty-six" explicit complaint: "natty game should not have
-        // more than ff since its less team and 1 team is already always in
-        // it." Championship's distinct-Final-Four-combo count
-        // (baselineDistinctCombinations, only present for 'nc') is now the
-        // PRIMARY number shown for that row -- it's bounded by Final
-        // Four's own count by construction (reverseStageSearchNC in
-        // docs/simulator.html), unlike the raw per-outcome count below.
-        const b = (key === 'nc' && a.baselineDistinctCombinations) ? a.baselineDistinctCombinations : a.baselineCombinations;
+        // Explicit user correction: Final Four (2 games, 4 teams) and the
+        // championship game (1 game, 2 teams) cannot share a combination
+        // count. baselineGameCombinations (only present for 'nc') is now
+        // the PRIMARY number shown for that row -- a distinct count of
+        // (sf1Winner, sf2Winner) PAIRINGS, i.e. the actual 2 teams that
+        // would play that one game, deduplicated across every Final Four
+        // combo that can produce them -- see reverseStageSearchNC's own
+        // long comment in docs/simulator.html for why this (not the old
+        // FF-combo-unit count, kept below as secondary context) is the
+        // right unit for "how many different championship games could
+        // happen."
+        const b = (key === 'nc' && a.baselineGameCombinations) ? a.baselineGameCombinations : a.baselineCombinations;
         const caught = a.baselineCaughtCount != null
           ? ` <span class="fine">(caught ${a.baselineCaughtCount.toLocaleString()} dead end${a.baselineCaughtCount === 1 ? '' : 's'} of ${a.baselinePreNestPassCount.toLocaleString()})</span>`
           : '';
-        const condSrc = (key === 'nc' && a.conditionedDistinctCombinations) ? a.conditionedDistinctCombinations : a.conditionedCombinations;
+        const condSrc = (key === 'nc' && a.conditionedGameCombinations) ? a.conditionedGameCombinations : a.conditionedCombinations;
         const cond = condSrc ? ` <span class="fine">(conditioned: ${condSrc.passing.toLocaleString()} / ${condSrc.total.toLocaleString()})</span>` : '';
-        // Raw per-outcome enumeration still shown for 'nc' specifically,
-        // clearly labeled -- it answers a different, still-real question
-        // (how many of a Final-Four combo's up to 8 raw semifinal+
-        // championship outcomes pass), it's just no longer the number
-        // compared 1:1 against Final Four's own count.
-        const raw = (key === 'nc' && a.baselineDistinctCombinations)
+        // Both the old FF-combo-unit count and the raw per-outcome
+        // enumeration are still shown for 'nc' specifically, clearly
+        // labeled -- they answer different, still-real questions (how many
+        // Final Four combos lead anywhere in the title game; how many of a
+        // combo's up to 8 raw semifinal+championship outcomes pass) --
+        // just neither is "how many different championship games."
+        const distinctUnit = (key === 'nc' && a.baselineGameCombinations && a.baselineDistinctCombinations)
+          ? ` <span class="fine">(Final-Four-combo-unit count: ${a.baselineDistinctCombinations.passing.toLocaleString()} / ${a.baselineDistinctCombinations.total.toLocaleString()})</span>`
+          : '';
+        const raw = (key === 'nc' && a.baselineGameCombinations)
           ? ` <span class="fine">(raw semifinal+championship outcomes, up to 8 per Final Four combo: ${a.baselineCombinations.passing.toLocaleString()} / ${a.baselineCombinations.total.toLocaleString()})</span>`
           : '';
-        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${caught}${cond}${raw}`;
+        return `${b.passing.toLocaleString()} / ${b.total.toLocaleString()}${caught}${cond}${distinctUnit}${raw}`;
       })}</td>`).join('') + '</tr>';
   }
   // "Phase fifty-six" explicit request: "natty game should not have more
   // than ff since its less team and 1 team is already always in it" --
   // a visible, per-year sanity-check row confirming the invariant
   // actually holds for every stack that completed both stages this run,
-  // rather than asking the reader to compare two rows above by eye.
-  html += '<tr><td class="rowlabel">&nbsp;&nbsp;Championship &le; Final Four? (sanity check)</td>' +
+  // rather than asking the reader to compare two rows above by eye. This
+  // checks the Final-Four-combo-UNIT count specifically (distinctCombinations,
+  // now secondary context in the row above, not the primary game-pairing
+  // number) -- that's the metric this particular invariant was ever about;
+  // the new game-pairing count is a different unit with no such bound
+  // against Final Four's own count (see the row below instead).
+  html += '<tr><td class="rowlabel">&nbsp;&nbsp;Championship &le; Final Four (FF-combo-unit count)? (sanity check)</td>' +
     STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
       const ff = s.analyze && s.analyze.ff, nc = s.analyze && s.analyze.nc;
       if (!ff || !nc || nc.skippedByBudget || !nc.baselineDistinctCombinations || !ff.baselineCombinations) return '<span class="na">n/a</span>';
       const ok = nc.baselineDistinctCombinations.total <= ff.baselineCombinations.total && nc.baselineDistinctCombinations.passing <= ff.baselineCombinations.passing;
+      return ok ? '<span class="fine">yes</span>' : '<span class="errcell">NO -- invariant violated, see docs/simulator.html</span>';
+    })}</td>`).join('') + '</tr>';
+  // Companion sanity check for the NEW primary metric: passing game
+  // pairings can never exceed total game pairings, by construction (same
+  // discipline as every other invariant on this page -- verified live, not
+  // just assumed).
+  html += '<tr><td class="rowlabel">&nbsp;&nbsp;Championship game pairings: passing &le; total? (sanity check)</td>' +
+    STACK_ORDER.map(k => `<td>${cellContent(ps[k], s => {
+      const nc = s.analyze && s.analyze.nc;
+      if (!nc || nc.skippedByBudget || !nc.baselineGameCombinations) return '<span class="na">n/a</span>';
+      const ok = nc.baselineGameCombinations.passing <= nc.baselineGameCombinations.total;
       return ok ? '<span class="fine">yes</span>' : '<span class="errcell">NO -- invariant violated, see docs/simulator.html</span>';
     })}</td>`).join('') + '</tr>';
 

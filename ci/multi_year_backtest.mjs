@@ -339,6 +339,19 @@ function emptyResult(extra) {
             // null for every other stage (they have no such field).
             baselineDistinctCombinations: s.baseline && s.baseline.distinctTotalCount != null ? { passing: s.baseline.distinctPassCount, total: s.baseline.distinctTotalCount } : null,
             conditionedDistinctCombinations: s.conditioned && s.conditioned.distinctTotalCount != null ? { passing: s.conditioned.distinctPassCount, total: s.conditioned.distinctTotalCount } : null,
+            // Explicit user correction: Final Four and the championship
+            // game are 2 different units (2 games/4 teams vs 1 game/2
+            // teams) and cannot share a combination count -- the
+            // distinctCombinations fields above count FF-combo instances
+            // (always == ff's own count by construction, not a genuine
+            // championship-game count). baselineGameCombinations/
+            // conditionedGameCombinations are the real fix: a distinct
+            // count of (sf1Winner, sf2Winner) PAIRINGS -- the actual 2
+            // teams that would play that one game -- see
+            // reverseStageSearchNC's own long comment in docs/simulator.html.
+            // null for every stage but 'nc' (they have no such field).
+            baselineGameCombinations: s.baseline && s.baseline.gameTotalCount != null ? { passing: s.baseline.gamePassCount, total: s.baseline.gameTotalCount } : null,
+            conditionedGameCombinations: s.conditioned && s.conditioned.gameTotalCount != null ? { passing: s.conditioned.gamePassCount, total: s.conditioned.gameTotalCount } : null,
             baselineCaughtCount: s.baseline ? s.baseline.caughtCount : null,
             baselinePreNestPassCount: s.baseline ? s.baseline.preNestPassCount : null,
             conditionedCaughtCount: s.conditioned ? s.conditioned.caughtCount : null,
