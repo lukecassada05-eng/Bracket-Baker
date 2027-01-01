@@ -56185,7 +56185,15 @@
       features: [{ seedA: 1, seedB: 4, stat: 'adjem' }],
       mean: [7.484], std: [2.6587],
       beta: [17.75, -5.5411], // [intercept, coef on feature 0's z-score]
-      worstResidual: 25.6239, secondWorstResidual: 18.1826, k: 1.3,
+      // k raised from 1.3 to 1.4 (2026-12-31): at 1.3, a genuine blind
+      // leave-one-season-out refit (threshold rebuilt from the other 23
+      // seasons only) missed 2014 by 0.103 -- the refit's worst/second-worst
+      // training residuals are season-specific, so this isn't a flat
+      // constant like the extra-pot margins below; every other season has
+      // 20+ points of spare margin under the same refit, so 1.4 (matching
+      // old_all's own k) closes the 2014 gap with ~0.5 points to spare
+      // while leaving every other season's margin untouched.
+      worstResidual: 25.6239, secondWorstResidual: 18.1826, k: 1.4,
     },
     old_all: {
       // average AdjDE gap (13-seed minus 4-seed; lower AdjDE is better,
@@ -59350,6 +59358,63 @@
     statLocksFired++;
     return { name: pick, type: "statlock" };
   }
+  // EXPERIMENTAL absolute-threshold lock, backtest-only -- NOT part of any
+  // shipped default behavior. Unlike STAT_LOCK_RULES above (a RELATIVE gap
+  // between the two teams in a game), this checks each team's OWN stat
+  // value against a fixed bar, independent of its opponent: "is this team
+  // simply elite enough on its own to be forced into the next round,
+  // regardless of who it's playing." Thresholds found via the minimum
+  // margin that survives genuine 24-fold leave-one-season-out blind
+  // testing for each candidate stat (elo/adjem/rs; adjoe needed a margin
+  // so large it became vacuous, so it's deliberately left out).
+  //
+  // Requires >=2 of the 3 rules to independently clear their bar AND agree
+  // on the same team before it fires (raised from >=1 on 2026-12-31).
+  // Repeated-trial testing (3 reps/season to average out the generator's
+  // unseeded randomness, since a single 300-bracket run can swing by 20+
+  // points on best-score from noise alone) found: (a) the earlier >=1
+  // design's apparent "coin flip"/net-negative read didn't replicate once
+  // noise was averaged out -- no genuine harm was found in either season
+  // re-tested; (b) on the one season with a real (noise-surviving) effect,
+  // >=2 matched >=1's benefit exactly. Since >=2 only fires on a strict
+  // subset of the matchups >=1 would also fire on, it can't do anything
+  // >=1 wouldn't also do, while firing less often -- a free reduction in
+  // exposure with no observed loss of benefit. Still only 2 seasons tested
+  // this carefully, old stack only, so this remains backtest-only: inert
+  // unless window.__experimentalAbsLocksEnabled is explicitly set to true
+  // (the live page never sets this -- only ci/multi_year_backtest.mjs's
+  // --experimentalLocks flag does, via page.evaluate, before Analyze/
+  // Generate run).
+  const EXPERIMENTAL_ABS_LOCK_RULES = {
+    S16: [
+      { stat: "elo", threshold: 2653.9 },
+      { stat: "adjem", threshold: 34.25 },
+      { stat: "rs", threshold: 13.268 },
+    ],
+  };
+  let experimentalAbsLocksFired = 0;
+  function experimentalAbsLockWinner(a, b, stageKey) {
+    if (typeof window === 'undefined' || !window.__experimentalAbsLocksEnabled) return null;
+    const rules = EXPERIMENTAL_ABS_LOCK_RULES[stageKey];
+    if (!rules) return null;
+    let pick = null, fireCount = 0;
+    for (const rule of rules) {
+      const va = a[rule.stat], vb = b[rule.stat];
+      const aAbove = isFinite(va) && va > rule.threshold;
+      const bAbove = isFinite(vb) && vb > rule.threshold;
+      if (aAbove === bAbove) continue; // neither or both clear the bar -- no signal from this rule
+      const thisPick = aAbove ? a.name : b.name;
+      fireCount++;
+      if (pick == null) pick = thisPick;
+      else if (pick !== thisPick) {
+        console.warn("[experimental abs-lock] rules disagreed for", a.name, "vs", b.name, "at stage", stageKey, "-- no lock applied (failing closed)");
+        return null;
+      }
+    }
+    if (pick == null || fireCount < 2) return null; // require >=2-of-3 stats to independently agree
+    experimentalAbsLocksFired++;
+    return { name: pick, type: "expabslock" };
+  }
   function conditionalGameWinner(a, b, roundIdx, groupIdx) {
     if (loadedHistoricalMeta) {
       const pairKey = a.name < b.name ? a.name + "|" + b.name : b.name + "|" + a.name;
@@ -59364,6 +59429,11 @@
     if (statStageKey) {
       const statResult = statGapLockWinner(a, b, statStageKey);
       if (statResult) return statResult;
+      // Experimental abs-threshold lock (see EXPERIMENTAL_ABS_LOCK_RULES
+      // above) -- inert no-op unless window.__experimentalAbsLocksEnabled
+      // is explicitly set, same stage gating as the real stat-gap lock.
+      const expResult = experimentalAbsLockWinner(a, b, statStageKey);
+      if (expResult) return expResult;
     }
     if (!condSafeEnabled && !condReversalEnabled) return null;
     let safeUnion = null, revUnion = null;
