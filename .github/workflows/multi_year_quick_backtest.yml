@@ -1,0 +1,124 @@
+name: Multi-year quick backtest + PDF
+
+# Explicit request: "make me a workflow that is multi-year but have the
+# ones that are really quick at finishing, make this a new workflow,
+# multi-year quick" -- then corrected, twice: "this should not take this
+# long, just give me the years that finish all stacks in like 15 mins."
+# The full multi_year_backtest.yml covers all 11 real seasons (2015-2026,
+# excluding 2020) at 1,000 brackets/combo with 360-minute job timeouts,
+# precisely because several (year, stack) combos are genuinely slow or
+# fragile -- this workflow is the fast, narrower sibling: fewer years, a
+# much smaller per-combo bracket count, and tight time budgets everywhere,
+# so a run finishes in minutes, not hours.
+#
+# YEAR SELECTION -- measured with a generation-only probe (10
+# brackets/combo, --skipAnalyze, timed individually, all 11 years x 4
+# stacks): 2015/2022/2023/2024/2025/2026 all finished their slowest stack
+# in <=32s; 2016/2017/2019/2021 were a clearly separate, ~3x-slower
+# cluster; and 2018 failed outright under "extra" -- reproduced twice,
+# including once run completely alone with no other job competing for
+# resources (page.waitForFunction hung past a 280s hard kill). So the 6
+# fastest, cleanly-passing years are what this workflow runs: 2015, 2022,
+# 2023, 2024, 2025, 2026. The other 5 years are deliberately left to the
+# full workflow, not dropped from the project -- this is a fast subset,
+# not a replacement.
+#
+# STACK SELECTION -- all 4 (old, old_pos, old_all, extra) are included.
+#
+# TIME BUDGETS -- the FIRST version of this workflow used the main
+# workflow's convention of generous 10+10 minute gen/analyze budgets,
+# sized off the generation-only probe above. That was wrong: a live
+# smoke test of the real command (2026/extra, count=200,
+# genTimeBudgetMinutes=10, analyzeTimeBudgetMinutes=10) blew well past 15
+# minutes, because the generation-only probe said nothing about Analyze's
+# own S16/E8 combinatorial search cost, which is driven by how many
+# candidate checks a stack carries (highest for "extra"), not by which
+# year's field is loaded -- Analyze reliably consumes close to its full
+# allotted budget for the heavier stacks, regardless of year. Direct,
+# repeated measurement on 2026/extra (the fastest-measured generation
+# year, so as close to a best case as this workflow has) pinned down a
+# budget that actually holds:
+#   - count=50,  gen=2min, analyze=2min  -> 4m17s wall-clock
+#   - count=200, gen=5min, analyze=5min  -> still running past 10 minutes
+#     when checked (not a usable budget)
+#   - count=200, gen=3min, analyze=3min  -> 6m27s wall-clock (verified)
+# So this workflow ships with a 3-minute generation budget and a
+# 3-minute analyze budget: a ~6-7 minute worst case on "extra" (the
+# heaviest stack), leaving real margin under the user's 15-minute target
+# even accounting for CI overhead (checkout, npm install, browser
+# install) that a local timing probe doesn't include. Both budgets rely
+# on the page's own existing graceful-truncation mechanism (same one the
+# main workflow uses for its hardest combos), so a run that hits the
+# budget still finishes with a real, if smaller, result instead of
+# hanging.
+#
+# BRACKET COUNT -- 200/combo (vs. the main workflow's 1,000): with tight
+# time budgets capping both phases, this is a target count Analyze/
+# generation aim for, not a guarantee -- a combo that hits its time
+# budget first finishes with however many brackets it completed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Which win-probability model to run this quick report against"
+        required: true
+        default: "golden"
+        type: choice
+        options: ["golden", "golden_v2", "diamond", "baseline", "threeway", "hybrid", "hybrid2", "hybrid2recal", "roundopt",
+                   "search1", "search2", "search3", "search4", "search5"]
+
+jobs:
+  backtest_quick:
+    runs-on: ubuntu-latest
+    # Measured worst case (2026/extra, count=200, gen=3min, analyze=3min)
+    # is 6m27s wall-clock. 14 minutes leaves real margin for CI-only
+    # overhead (checkout, npm install, browser install) a local timing
+    # probe doesn't include, while still failing fast and loudly -- not
+    # the full workflow's 360 -- if a combo turns out slower than measured.
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2015, 2022, 2023, 2024, 2025, 2026]
+        stack: [old, old_pos, old_all, extra]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: >
+          node ci/multi_year_backtest.mjs --year=${{ matrix.year }} --stack=${{ matrix.stack }}
+          --model=${{ inputs.model }} --count=200
+          --genTimeBudgetMinutes=3 --analyzeTimeBudgetMinutes=3
+          --out=ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json docs/simulator.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.year }}-${{ matrix.stack }}
+          path: ci/output/results_${{ matrix.year }}_${{ matrix.stack }}.json
+          if-no-files-found: ignore
+
+  build-pdf:
+    needs: [backtest_quick]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci-artifacts
+          pattern: results-*
+      - run: node ci/build_multi_year_pdf.mjs ci-artifacts multi_year_quick_backtest_report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-year-quick-backtest-report
+          path: multi_year_quick_backtest_report.pdf
