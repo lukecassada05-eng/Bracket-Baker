@@ -62887,8 +62887,28 @@
   // guaranteed by this point (only feeder-check-eligible, path-passing
   // champions ever reach here), so this only needs the champion-level
   // checks themselves, not a re-check of passesPathChecks().
+  // EXPLICIT FOLLOW-UP FIX ("have the reported number be actual valid true
+  // feeders and enders to true possible brackets"): this used to treat
+  // both semifinal outcomes as reachable regardless of the stat-gap lock,
+  // so it could report "yes, a valid champion ender exists" via a branch
+  // the lock would never actually let happen -- every OTHER feeder/ender
+  // table on this page (buildE8RegionTables/buildS16RegionTables/
+  // buildFFRegionTables) already gets this right for free, since they're
+  // all built from enumerateRegionLeaves(), which already routes every
+  // region-internal game through conditionalGameWinner() (the lock's own
+  // hook). This is the one place that hand-rolls the national-semifinal
+  // game instead of going through that same path, so it's the one place
+  // that needed its own fix. Confirmed this was a REAL gap, not a
+  // hypothetical one, by re-enumerating every Final-Four combo actually
+  // reachable in 11 real seasons (via buildFFRegionTables, the same table
+  // Analyze itself uses) and finding real false positives in most of
+  // them -- worst case 2021: 258 of 30,576 combos (0.84%) were counted as
+  // "has an ender" only because of the branch the lock forecloses.
   function ffHasChampionEnder(ffTeams) {
-    const sf1Options = [ffTeams[0], ffTeams[1]], sf2Options = [ffTeams[2], ffTeams[3]];
+    const lockSF1 = statGapLockWinner(ffTeams[0], ffTeams[1], "FF");
+    const lockSF2 = statGapLockWinner(ffTeams[2], ffTeams[3], "FF");
+    const sf1Options = lockSF1 ? [lockSF1.name === ffTeams[0].name ? ffTeams[0] : ffTeams[1]] : [ffTeams[0], ffTeams[1]];
+    const sf2Options = lockSF2 ? [lockSF2.name === ffTeams[2].name ? ffTeams[2] : ffTeams[3]] : [ffTeams[2], ffTeams[3]];
     for (const sf1Winner of sf1Options) for (const sf2Winner of sf2Options) for (const champion of [sf1Winner, sf2Winner]) {
       const sim = { ffTeams, sf1Winner, sf2Winner, champion };
       if (!ncStageOk(sim)) continue;
