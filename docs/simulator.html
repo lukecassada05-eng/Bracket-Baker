@@ -56112,6 +56112,97 @@
     { kind: "median", stage: "R32", transform: "rank", si: 8, direction: "ceiling", cutoff: 40.8, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 1.13, blindLooFailures: 0 },
     { kind: "spread", stage: "E8", transform: "rank", si: 15, direction: "ceiling", cutoff: 23.353, robust: true, category: "extra_newchecks", alreadyShipped: false, incrementalRejectPct: 0.34, blindLooFailures: 0 },
   ];
+  // Explicit follow-up request: "look into any more possible checks that
+  // would help reduce the possible outcomes... get creative", then "yes
+  // test these see what the performance and tradeoffs look like, make
+  // sure they are safe". A genuinely new check SHAPE (kind: "stagedelta",
+  // see candGroupCandidatePasses above) -- compares a stat's cohort
+  // average BETWEEN two consecutive real stages of the same bracket
+  // (e.g. "how much can the Elite-8 cohort's seed-rank regress relative
+  // to the Sweet-16 cohort it came from") rather than within one stage,
+  // a comparison nothing in the existing 1,330+ candidates makes. All 6
+  // measured 24/24 genuinely-blind leave-one-year-out (margin = (worst -
+  // second-worst)*1.3 over the OTHER 23 real seasons each time, same
+  // formula this file's own candidates are built from) and, more
+  // important, a real INCREMENTAL reject rate measured on live model
+  // trials that ALREADY pass every other "extra" check (not just raw
+  // unfiltered trials, to rule out redundancy with what's already
+  // shipped) -- between ~7% and ~14% incremental, not near-zero. Two
+  // siblings from the same sweep (adjem_E8toFF/natrank_E8toFF, and
+  // adjde_R32toS16/luck_R32toS16) were deliberately left out: the first
+  // pair is likely redundant with each other (AdjEM is a major input to
+  // NatRank, near-identical cutoffs), the second pair measured ~0%
+  // incremental against the already-passing bank despite looking
+  // promising on raw trials. stage: 'BRACKET' (not a new CANDGROUP_
+  // REGION_STAGES entry) purely for buildCheckStack()'s own region/champ
+  // classification -- candGroupCandidatePasses reads c.stageA/c.stageB
+  // directly off `cohorts`, which always carries every stage at once
+  // (see candGroupRegionCohorts). Safety note verified directly, not
+  // assumed: "stagedelta" is absent from buildBracketCandInvariantPartials'
+  // known kinds, so it returns null there by design ("unsupported kind --
+  // signals the caller to fall back") and bracketCandFastPasses' own
+  // `if (inv === null) return undefined` sends every trial through the
+  // original, always-correct candGroupTrialPassesGroup() path -- this can
+  // never be silently fast-pathed into a wrong answer.
+  const CANDGROUP_EXTRA_STAGEDELTA = [
+    { kind: "stagedelta", stage: "BRACKET", stageA: "S16", stageB: "E8", transform: "rank", si: 0, direction: "floor", cutoff: -8.075, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 10.71, blindLooFailures: 0 },
+    { kind: "stagedelta", stage: "BRACKET", stageA: "S16", stageB: "E8", transform: "rank", si: 6, direction: "floor", cutoff: -6.8062, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 10.71, blindLooFailures: 0 },
+    { kind: "stagedelta", stage: "BRACKET", stageA: "E8", stageB: "FF", transform: "rank", si: 13, direction: "floor", cutoff: -7.6625, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 14.29, blindLooFailures: 0 },
+    { kind: "stagedelta", stage: "BRACKET", stageA: "R32", stageB: "S16", transform: "rank", si: 14, direction: "ceiling", cutoff: 3.8965, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 10.71, blindLooFailures: 0 },
+    { kind: "stagedelta", stage: "BRACKET", stageA: "S16", stageB: "E8", transform: "rank", si: 11, direction: "ceiling", cutoff: 5.9375, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 7.14, blindLooFailures: 0 },
+    { kind: "stagedelta", stage: "BRACKET", stageA: "E8", stageB: "FF", transform: "rank", si: 2, direction: "floor", cutoff: -8.4, robust: true, category: "extra_stagedelta", alreadyShipped: false, incrementalRejectPct: 10.71, blindLooFailures: 0 },
+  ];
+  // "imbdelta"/"traj3" -- explicit request to look for more check shapes
+  // beyond stagedelta. Swept every stat-pair x stage-pair x mean/max mode
+  // for imbdelta (884 series), and every stat x 3-stage window for traj3,
+  // against all 24 historical seasons. Of 362 series with a non-trivial
+  // (3-60%) reject rate against the unconstrained model, 242 survived blind
+  // leave-one-year-out (0/24 failures each). Deduped to one candidate per
+  // stat-pair/stat+window concept (123 left), then the top, most-diverse 11
+  // were checked for INCREMENTAL value against the live "extra" stack
+  // (400+ real generated trials per year, all of which already pass every
+  // existing check) -- 6 of those 11 turned out fully redundant (0%
+  // incremental reject: the existing checks already catch everything they
+  // would), so only the 5 imbdelta + 1 traj3 below, which each reject a
+  // real, non-zero share of "extra"-passing trials, are shipped.
+  const CANDGROUP_EXTRA_NEWSHAPES2 = [
+    { kind: "imbdelta", stage: "BRACKET", stageA: "R32", stageB: "S16", a: 2, b: 10, mode: "mean", direction: "ceiling", cutoff: 4.665625, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 12.49, blindLooFailures: 0 },
+    { kind: "imbdelta", stage: "BRACKET", stageA: "R32", stageB: "S16", a: 5, b: 16, mode: "max", direction: "floor", cutoff: -12, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 16.16, blindLooFailures: 0 },
+    { kind: "imbdelta", stage: "BRACKET", stageA: "E8", stageB: "FF", a: 0, b: 3, mode: "mean", direction: "ceiling", cutoff: 1.6625, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 6.29, blindLooFailures: 0 },
+    { kind: "imbdelta", stage: "BRACKET", stageA: "S16", stageB: "E8", a: 6, b: 7, mode: "mean", direction: "floor", cutoff: -4.18125, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 9.31, blindLooFailures: 0 },
+    { kind: "imbdelta", stage: "BRACKET", stageA: "E8", stageB: "FF", a: 4, b: 5, mode: "max", direction: "floor", cutoff: -20, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 9.22, blindLooFailures: 0 },
+    { kind: "traj3", stage: "BRACKET", stages: ["R32", "S16", "E8"], si: 13, direction: "ceiling", cutoff: 15.6625, robust: true, category: "extra_newshapes2", alreadyShipped: false, incrementalRejectPct: 8.83, blindLooFailures: 0 },
+  ];
+  // "regspread"/"traj4"/"resid" -- three more new check shapes, explicit
+  // follow-up request ("region to region", "4 stage trajectory", "strength
+  // of each seedline / difference between a team and their seedline
+  // average"). Explicitly dropped a 4th idea mid-sweep ("gamemargin": per-
+  // game winner-vs-loser stat gap) on direct user feedback -- "I only care
+  // about who wins", not by how much -- since it still encoded a notion of
+  // degree/margin, unlike every other check here which is purely about
+  // cohort membership. Same sweep/validation provenance as imbdelta/traj3
+  // above: swept every stat x stage (regspread, resid) and every stat
+  // (traj4) against all 24 historical seasons, kept only candidates that
+  // are true-by-construction + survive blind leave-one-year-out (0/24),
+  // then checked the top, diverse picks against 642 real "extra"-passing
+  // trials for genuine incremental value -- unlike the first newshapes2
+  // batch, EVERY one of the 15 tested this time rejected a real, non-zero
+  // share (0.6%-12.5%), so this is a curated diverse subset of those 15,
+  // not the full set, to avoid piling on near-duplicate variants of the
+  // same stat+stage. "resid" in particular validates machinery
+  // (candGroupSeedCurves, seed-expectation-deviation) that existed in this
+  // codebase but had never shipped a single real candidate before now.
+  const CANDGROUP_EXTRA_NEWSHAPES3 = [
+    { kind: "resid", stage: "R32", si: 8, mode: "mean", direction: "ceiling", cutoff: 2.20078125, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 12.46, blindLooFailures: 0 },
+    { kind: "resid", stage: "E8", si: 13, mode: "mean", direction: "floor", cutoff: -2.778125, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 10.90, blindLooFailures: 0 },
+    { kind: "regspread", stage: "E8", si: 3, direction: "floor", cutoff: 9.35, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 10.59, blindLooFailures: 0 },
+    { kind: "resid", stage: "R32", si: 7, mode: "max", direction: "floor", cutoff: 27.5, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 11.53, blindLooFailures: 0 },
+    { kind: "resid", stage: "R32", si: 4, mode: "mean", direction: "ceiling", cutoff: 0.97109375, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 9.35, blindLooFailures: 0 },
+    { kind: "resid", stage: "E8", si: 6, mode: "mean", direction: "ceiling", cutoff: 4.28125, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 7.17, blindLooFailures: 0 },
+    { kind: "regspread", stage: "S16", si: 0, direction: "floor", cutoff: 6, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 5.45, blindLooFailures: 0 },
+    { kind: "traj4", stage: "BRACKET", si: 11, shape: "spread", direction: "ceiling", cutoff: 15.05625, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 5.76, blindLooFailures: 0 },
+    { kind: "regspread", stage: "R32", si: 5, direction: "ceiling", cutoff: 14.1125, robust: true, category: "extra_newshapes3", alreadyShipped: false, incrementalRejectPct: 4.21, blindLooFailures: 0 },
+  ];
   const CANDGROUP_SAFETY_T_EXTRA_NATRANK_MARGIN = (1 - 0) * 2.0;
   const CANDGROUP_EXTRA_NATRANK = [
     { kind: "natimbalance", stage: "R32", mode: "max", a: 3, b: 4, direction: "ceiling", cutoff: 239, robust: false, category: "extra_natrank", alreadyShipped: false, incrementalRejectPct: 1.1666666666666667, blindLooFailures: 1 },
@@ -56503,7 +56594,7 @@
     old_all: Object.assign({ key: 'old_all', label: 'OLD + ALL qualifying (research, +1,661, negative included)' },
       buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative])),
     extra: Object.assign({ key: 'extra', label: 'OLD + ALL qualifying + 200 extra (research, zimbalance, tolerant)' },
-      buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative, ...CANDGROUP_EXTRA_ZIMBALANCE, ...CANDGROUP_EXTRA_NATRANK, ...CANDGROUP_EXTRA_NEWCHECKS])),
+      buildCheckStack([...CANDIDATE_GROUPS.positive, ...CANDIDATE_GROUPS.neutral_shaky, ...CANDIDATE_GROUPS.negative, ...CANDGROUP_EXTRA_ZIMBALANCE, ...CANDGROUP_EXTRA_NATRANK, ...CANDGROUP_EXTRA_NEWCHECKS, ...CANDGROUP_EXTRA_STAGEDELTA, ...CANDGROUP_EXTRA_NEWSHAPES2, ...CANDGROUP_EXTRA_NEWSHAPES3])),
   };
   let activeCheckStack = "old"; // default -- byte-identical to the shipped 404-check behavior
   // Retry budget multipliers for MAX_PROFILE_RETRIES (see setCheckStack()
@@ -56734,6 +56825,144 @@
         m = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
       }
       return c.direction === "ceiling" ? m <= c.cutoff : m >= c.cutoff;
+    }
+    // "extra_newchecks" follow-up, explicit request: "look into any more
+    // possible checks that would help reduce the possible outcomes... get
+    // creative" -- a genuinely new shape, never tried before. Every kind
+    // above compares teams WITHIN one stage's own cohort; this compares a
+    // stat's cohort-average BETWEEN two different (consecutive) stages of
+    // the SAME bracket -- e.g. does the Elite-8 cohort's average AdjEM
+    // regress past some real historical bound relative to the Sweet-16
+    // cohort that produced it. cohorts always carries R32/S16/E8/FF/
+    // BRACKET simultaneously (see candGroupRegionCohorts), so c.stageA/
+    // c.stageB are read directly off it, independent of c.stage (which
+    // stays 'BRACKET' purely for buildCheckStack()'s own region/champ
+    // classification, same convention CANDGROUP_EXTRA_ZIMBALANCE's own
+    // BRACKET-stage entries already use). Same vacuous-pass convention as
+    // every kind above: missing data on either side never hard-fails.
+    if (c.kind === "stagedelta") {
+      const cohortA = cohorts[c.stageA], cohortB = cohorts[c.stageB];
+      if (!cohortA || !cohortB) return true;
+      const map = c.transform === "rank" ? candGroupRankMaps[CANDGROUP_STATS[c.si]] : candGroupZMaps[CANDGROUP_STATS[c.si]];
+      function avgOfCohort(cohort) {
+        let sum = 0, cnt = 0;
+        for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        return cnt ? sum / cnt : null;
+      }
+      const va = avgOfCohort(cohortA), vb = avgOfCohort(cohortB);
+      if (va == null || vb == null) return true;
+      const delta = vb - va;
+      return c.direction === "ceiling" ? delta <= c.cutoff : delta >= c.cutoff;
+    }
+    // "imbdelta" -- cross-stage version of the existing "imbalance"/
+    // "zimbalance" two-stat-gap idea: instead of checking the |gap| between
+    // two stats' ranks WITHIN one stage (imbalance), this checks how that
+    // SAME |gap| aggregate changes BETWEEN two stages -- does the field's
+    // own internal inconsistency between these two measures widen or
+    // narrow round to round. Explored alongside "traj3" below after an
+    // explicit request to look for more check shapes; found via a sweep of
+    // every stat pair x stage pair x mean/max mode, filtered to true-by-
+    // construction (fits all 24 historical seasons with margin) + blind
+    // leave-one-year-out (0/24 failures) + genuinely incremental against
+    // the live "extra" stack (most candidates from this same sweep turned
+    // out fully redundant -- already caught by existing checks under a
+    // different name -- and were dropped; only real incremental ones ship).
+    if (c.kind === "imbdelta") {
+      const cohortA = cohorts[c.stageA], cohortB = cohorts[c.stageB];
+      if (!cohortA || !cohortB) return true;
+      const mapA = candGroupRankMaps[CANDGROUP_STATS[c.a]], mapB = candGroupRankMaps[CANDGROUP_STATS[c.b]];
+      const gapOf = (cohort) => {
+        const vals = [];
+        for (const team of cohort) { const x = mapA.get(team.name), y = mapB.get(team.name); if (x != null && y != null) vals.push(Math.abs(x - y)); }
+        if (!vals.length) return null;
+        return c.mode === "max" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length;
+      };
+      const ga = gapOf(cohortA), gb = gapOf(cohortB);
+      if (ga == null || gb == null) return true;
+      const delta = gb - ga;
+      return c.direction === "ceiling" ? delta <= c.cutoff : delta >= c.cutoff;
+    }
+    // "traj3" -- single-stat trajectory across 3 CONSECUTIVE stages (one
+    // more point than "stagedelta"'s 2), checking the total swing (max-min
+    // of the 3 stage averages) across the whole window rather than just one
+    // stage-to-stage step. Same sweep/validation provenance as "imbdelta"
+    // above.
+    if (c.kind === "traj3") {
+      const c1 = cohorts[c.stages[0]], c2 = cohorts[c.stages[1]], c3 = cohorts[c.stages[2]];
+      if (!c1 || !c2 || !c3) return true;
+      const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+      const avgOf = (cohort) => {
+        let sum = 0, cnt = 0;
+        for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        return cnt ? sum / cnt : null;
+      };
+      const v1 = avgOf(c1), v2 = avgOf(c2), v3 = avgOf(c3);
+      if (v1 == null || v2 == null || v3 == null) return true;
+      const spread = Math.max(v1, v2, v3) - Math.min(v1, v2, v3);
+      return c.direction === "ceiling" ? spread <= c.cutoff : spread >= c.cutoff;
+    }
+    // "regspread" -- region-to-region comparison: per-region cohort average
+    // for one stat/stage, then max-min across the 4 regions. A genuinely
+    // new axis (every other kind pools regions together or compares
+    // stages/stats, never one region against the others), added after an
+    // explicit request to look for more check shapes.
+    if (c.kind === "regspread") {
+      const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+      if (!map || !cohorts.REGIONS) return true;
+      const avgOf = (cohort) => {
+        let sum = 0, cnt = 0;
+        for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        return cnt ? sum / cnt : null;
+      };
+      const perRegion = [];
+      for (const region of cohorts.REGIONS) {
+        const v = avgOf(region[c.stage]);
+        if (v != null) perRegion.push(v);
+      }
+      if (perRegion.length < 2) return true;
+      const spread = Math.max(...perRegion) - Math.min(...perRegion);
+      return c.direction === "ceiling" ? spread <= c.cutoff : spread >= c.cutoff;
+    }
+    // "traj4" -- full 4-stage trajectory (R32->S16->E8->FF), the natural
+    // extension of "traj3" to all 4 points instead of 3.
+    if (c.kind === "traj4") {
+      const c1 = cohorts.R32, c2 = cohorts.S16, c3 = cohorts.E8, c4 = cohorts.FF;
+      if (!c1 || !c2 || !c3 || !c4) return true;
+      const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+      const avgOf = (cohort) => {
+        let sum = 0, cnt = 0;
+        for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+        return cnt ? sum / cnt : null;
+      };
+      const v1 = avgOf(c1), v2 = avgOf(c2), v3 = avgOf(c3), v4 = avgOf(c4);
+      if (v1 == null || v2 == null || v3 == null || v4 == null) return true;
+      const val = c.shape === "net" ? (v4 - v1) : (Math.max(v1, v2, v3, v4) - Math.min(v1, v2, v3, v4));
+      return c.direction === "ceiling" ? val <= c.cutoff : val >= c.cutoff;
+    }
+    // "resid" -- how far a team's own-field rank deviates from its seed's
+    // expectation curve (candGroupSeedCurves), aggregated across one
+    // stage's cohort either by the single biggest over/under-performer
+    // ("max", the existing but never-validated "residual" kind's own
+    // convention) or the whole cohort's average deviation ("mean", new).
+    // Explicit request to look at "the difference between a team and
+    // their seedline average" -- the machinery already existed
+    // (candGroupSeedCurves, the "residual" kind) but had never shipped a
+    // single validated candidate; "resid" is the validated version with
+    // both aggregation modes swept and tested.
+    if (c.kind === "resid") {
+      const cohort = cohorts[c.stage];
+      if (!cohort) return true;
+      const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+      const curve = candGroupSeedCurves[CANDGROUP_STATS[c.si]];
+      if (!map || !curve) return true;
+      const vals = [];
+      for (const team of cohort) {
+        const v = map.get(team.name), exp = curve.get(team.seed);
+        if (v != null && exp != null) vals.push(v - exp);
+      }
+      if (!vals.length) return true;
+      const val = c.mode === "max" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length;
+      return c.direction === "ceiling" ? val <= c.cutoff : val >= c.cutoff;
     }
     if (c.kind === "count") {
       const cohort = cohorts[c.stage];
@@ -57072,12 +57301,21 @@
   }
   function candGroupRegionCohorts(regionOut, ffTeams) {
     const r32 = [], s16 = [], e8 = [];
+    const REGIONS = [];
     for (let ri = 0; ri < 4; ri++) {
       r32.push(...regionOut[ri].round64);
       s16.push(...regionOut[ri].round32);
       e8.push(...regionOut[ri].sweet16);
+      // Per-region breakdown, added for the "regspread" check kind (region-
+      // to-region comparison -- never tried before this: every other check
+      // kind pools all 4 regions together or compares stages/stats, never
+      // one region's own cohort against the others). Purely additive: no
+      // existing caller looks up cohorts by anything but a known stage name
+      // (R32/S16/E8/FF/BRACKET/CHAMP), so this extra key changes nothing
+      // for them.
+      REGIONS.push({ R32: regionOut[ri].round64, S16: regionOut[ri].round32, E8: regionOut[ri].sweet16, FF: [ffTeams[ri]] });
     }
-    return { R32: r32, S16: s16, E8: e8, FF: ffTeams, BRACKET: [...r32, ...s16, ...e8, ...ffTeams] };
+    return { R32: r32, S16: s16, E8: e8, FF: ffTeams, BRACKET: [...r32, ...s16, ...e8, ...ffTeams], REGIONS };
   }
   function candGroupRegionStageOk(regionOut, ffTeams) {
     const stack = CHECK_STACKS[activeCheckStack];
@@ -58140,6 +58378,85 @@
         const sorted = ranks.slice().sort((a, b) => a - b);
         const mid = Math.floor(sorted.length / 2);
         return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+      if (c.kind === "stagedelta") {
+        const cohortA = regionCohorts[c.stageA], cohortB = regionCohorts[c.stageB];
+        if (!cohortA || !cohortB) return null;
+        const map = c.transform === "rank" ? candGroupRankMaps[CANDGROUP_STATS[c.si]] : candGroupZMaps[CANDGROUP_STATS[c.si]];
+        function avgOfCohort(cohort) {
+          let sum = 0, cnt = 0;
+          for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+          return cnt ? sum / cnt : null;
+        }
+        const va = avgOfCohort(cohortA), vb = avgOfCohort(cohortB);
+        return (va == null || vb == null) ? null : vb - va;
+      }
+      if (c.kind === "imbdelta") {
+        const cohortA = regionCohorts[c.stageA], cohortB = regionCohorts[c.stageB];
+        if (!cohortA || !cohortB) return null;
+        const mapA = candGroupRankMaps[CANDGROUP_STATS[c.a]], mapB = candGroupRankMaps[CANDGROUP_STATS[c.b]];
+        const gapOf = (cohort) => {
+          const vals = [];
+          for (const team of cohort) { const x = mapA.get(team.name), y = mapB.get(team.name); if (x != null && y != null) vals.push(Math.abs(x - y)); }
+          if (!vals.length) return null;
+          return c.mode === "max" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length;
+        };
+        const ga = gapOf(cohortA), gb = gapOf(cohortB);
+        return (ga == null || gb == null) ? null : gb - ga;
+      }
+      if (c.kind === "traj3") {
+        const c1 = regionCohorts[c.stages[0]], c2 = regionCohorts[c.stages[1]], c3 = regionCohorts[c.stages[2]];
+        if (!c1 || !c2 || !c3) return null;
+        const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+        const avgOf = (cohort) => {
+          let sum = 0, cnt = 0;
+          for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+          return cnt ? sum / cnt : null;
+        };
+        const v1 = avgOf(c1), v2 = avgOf(c2), v3 = avgOf(c3);
+        return (v1 == null || v2 == null || v3 == null) ? null : Math.max(v1, v2, v3) - Math.min(v1, v2, v3);
+      }
+      if (c.kind === "regspread") {
+        const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+        if (!map || !regionCohorts.REGIONS) return null;
+        const avgOf = (cohort) => {
+          let sum = 0, cnt = 0;
+          for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+          return cnt ? sum / cnt : null;
+        };
+        const perRegion = [];
+        for (const region of regionCohorts.REGIONS) {
+          const v = avgOf(region[c.stage]);
+          if (v != null) perRegion.push(v);
+        }
+        return perRegion.length < 2 ? null : Math.max(...perRegion) - Math.min(...perRegion);
+      }
+      if (c.kind === "traj4") {
+        const c1 = regionCohorts.R32, c2 = regionCohorts.S16, c3 = regionCohorts.E8, c4 = regionCohorts.FF;
+        if (!c1 || !c2 || !c3 || !c4) return null;
+        const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+        const avgOf = (cohort) => {
+          let sum = 0, cnt = 0;
+          for (const team of cohort) { const v = map.get(team.name); if (v != null) { sum += v; cnt++; } }
+          return cnt ? sum / cnt : null;
+        };
+        const v1 = avgOf(c1), v2 = avgOf(c2), v3 = avgOf(c3), v4 = avgOf(c4);
+        if (v1 == null || v2 == null || v3 == null || v4 == null) return null;
+        return c.shape === "net" ? (v4 - v1) : (Math.max(v1, v2, v3, v4) - Math.min(v1, v2, v3, v4));
+      }
+      if (c.kind === "resid") {
+        const cohort = (c.stage === 'CHAMP') ? (champTeam ? [champTeam] : null) : regionCohorts[c.stage];
+        if (!cohort) return null;
+        const map = candGroupRankMaps[CANDGROUP_STATS[c.si]];
+        const curve = candGroupSeedCurves[CANDGROUP_STATS[c.si]];
+        if (!map || !curve) return null;
+        const vals = [];
+        for (const team of cohort) {
+          const v = map.get(team.name), exp = curve.get(team.seed);
+          if (v != null && exp != null) vals.push(v - exp);
+        }
+        if (!vals.length) return null;
+        return c.mode === "max" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length;
       }
       if (c.kind === "count") {
         const cohort = (c.stage === 'CHAMP') ? (champTeam ? [champTeam] : null) : regionCohorts[c.stage];
@@ -63481,7 +63798,13 @@
     // champion-conditioning exists to sample from (plain OLD) -- clearly
     // flagged via estimateSource so the PDF never presents the fallback as
     // a measured number.
-    const r64Sample = estimateRound64PassRate(currentProbFn(), 20, window.__round64EstimateTimeBudgetMs || 15000);
+    // Sample count raised from 20 to 100 -- measured live (2022/"extra"):
+    // the run-to-run spread in this estimate comes from which scenarios
+    // get drawn at the outer level, not from inner per-scenario precision,
+    // so more outer draws is the lever that actually reduces it. 100
+    // draws cost ~8s measured, against a ~5-10 minute full Analyze run --
+    // negligible. Budget raised to match (60s is still far inside that).
+    const r64Sample = estimateRound64PassRate(currentProbFn(), 100, window.__round64EstimateTimeBudgetMs || 60000);
     const firstRoundFraction = r64Sample ? r64Sample.meanRate : FIRST_ROUND_HEURISTIC_FRACTION;
     out.round64Estimate = r64Sample ? { ...r64Sample, estimateSource: 'measured' } : { estimateSource: 'heuristic', heuristicFraction: FIRST_ROUND_HEURISTIC_FRACTION };
     out.bracketEstimate = {
@@ -64280,7 +64603,27 @@
     resetResults();
     RECENT_TRIALS_CAP = n;
     exactGenFallbackCount = 0;
-    const timeBudgetMs = (typeof window !== 'undefined' && window.__exactGenTimeBudgetMs) || Infinity;
+    // Explicit follow-up request, after live-testing 2018/"extra" hung the
+    // whole page for 30+ minutes unbounded ("is more time needed... fix the
+    // hang up"), then "implement it if it does not hurt any of the
+    // backtesting workflows we have or the performance of the simulator":
+    // a human clicking this button got window.__exactGenTimeBudgetMs's
+    // Infinity fallback, the one caller of this function that never set it
+    // (every CI script that drives this button -- ci/multi_year_backtest.mjs,
+    // ci/imbalance_zscore_feasibility_check.mjs -- already sets its own
+    // real value before every click, so this default can never apply
+    // there; ci/regression_smoke_test.mjs sets none either, but its own
+    // runs finish in single-digit seconds, nowhere near this floor).
+    // DEFAULT_LIVE_EXACT_GEN_BUDGET_MS only ever matters for that one
+    // unset-budget case, and only once a run has already been going this
+    // long -- a normal run finishing in seconds, as every non-pathological
+    // year/stack combination measured on this page always has, never
+    // reaches it, so this is not a performance change for the simulator's
+    // ordinary case, only a graceful ceiling on the small number of
+    // genuinely pathological ones (2018/"extra" among them) that would
+    // otherwise never return at all.
+    const DEFAULT_LIVE_EXACT_GEN_BUDGET_MS = 5 * 60 * 1000;
+    const timeBudgetMs = (typeof window !== 'undefined' && window.__exactGenTimeBudgetMs) || DEFAULT_LIVE_EXACT_GEN_BUDGET_MS;
     const genStart = performance.now();
     let truncated = false, completed = 0;
     // The precompute above is normally a small, fixed share of the total
